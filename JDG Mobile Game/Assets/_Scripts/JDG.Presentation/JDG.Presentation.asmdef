@@ -2,7 +2,9 @@
     "name": "JDG.Presentation",
     "rootNamespace": "JDG.Presentation",
     "references": [
+        "JDG.Domain",
         "JDG.Application",
+        "JDG.Infrastructure",
         "VContainer",
         "Unity.TextMeshPro"
     ],
