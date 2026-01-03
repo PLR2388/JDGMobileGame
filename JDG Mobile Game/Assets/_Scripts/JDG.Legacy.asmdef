@@ -10,7 +10,8 @@
         "JDG.Infrastructure",
         "JDG.Presentation",
         "JDG.UI",
-        "JDG.Cards"
+        "JDG.Cards",
+        "JDG.Bridge"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],
