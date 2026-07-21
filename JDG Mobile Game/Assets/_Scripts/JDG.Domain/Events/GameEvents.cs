@@ -596,6 +596,29 @@ namespace JDG.Domain.Events
         public CardOwner Owner;
     }
 
+    /// <summary>
+    /// Published after a Contre card has been resolved by the ContreCardResolutionService.
+    /// Subscribers (UI, tests, logging) can observe which counter effect ran and its outcome.
+    /// The Contre card has already been discarded to the graveyard when this fires.
+    /// </summary>
+    public struct ContreCardResolvedEvent
+    {
+        /// <summary>The contre card that was played. Runtime type: IInGameCard.</summary>
+        public object ContreCard;
+
+        /// <summary>The player who played the contre card.</summary>
+        public CardOwner Owner;
+
+        /// <summary>The resolved counter effect (None if the card title could not be mapped).</summary>
+        public ContreAbilityName Ability;
+
+        /// <summary>True if the effect activated and executed successfully.</summary>
+        public bool Executed;
+
+        /// <summary>Human-readable result / reason.</summary>
+        public string Message;
+    }
+
     // ============================================
     // CARD STATE EVENTS
     // Phase 75: Added for UseCase migration

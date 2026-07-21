@@ -283,6 +283,37 @@ namespace JDG.DI
             // ICardPlacementService - depends on ICardCollectionService, IPlayerStatusProvider
             builder.Register<ICardPlacementService, CardPlacementService>(Lifetime.Scoped);
 
+            // ============================================
+            // CONTRE (COUNTER) CARD RESOLUTION
+            // Wires ContreCardPlayRequestedEvent (published by ContreCardHandler) to real
+            // counter-effect resolution. Depends on scene-scoped ICardCollectionService.
+            // ============================================
+            builder.Register<JDG.Application.Abilities.Contre.ContreAbilityRegistry>(Lifetime.Scoped);
+            builder.Register<JDG.Application.Abilities.Contre.ContreAbilityResolver>(Lifetime.Scoped);
+            builder.Register<Services.ContreCardZonesAdapter>(Lifetime.Scoped);
+            builder.Register<JDG.Application.Abilities.Contre.IContreCardZones>(
+                container => container.Resolve<Services.ContreCardZonesAdapter>(), Lifetime.Scoped);
+            builder.Register<JDG.Application.Abilities.Contre.ContreReactionTracker>(Lifetime.Scoped);
+            builder.Register<JDG.Application.Abilities.Contre.IContreReactionSnapshot>(
+                container => container.Resolve<JDG.Application.Abilities.Contre.ContreReactionTracker>(), Lifetime.Scoped);
+            builder.Register<JDG.Application.Abilities.Contre.ContreCardResolutionService>(Lifetime.Scoped);
+
+            // Populate the registry and eagerly resolve the event subscribers so they start
+            // observing the EventBus before gameplay begins.
+            builder.RegisterBuildCallback(container =>
+            {
+                var contreRegistry = container.Resolve<JDG.Application.Abilities.Contre.ContreAbilityRegistry>();
+                JDG.Application.Abilities.Contre.ContreAbilityRegistrar.RegisterAll(contreRegistry);
+
+                // Resolving these activates their EventBus subscriptions (constructors subscribe).
+                container.Resolve<JDG.Application.Abilities.Contre.ContreReactionTracker>();
+                container.Resolve<JDG.Application.Abilities.Contre.ContreCardResolutionService>();
+
+#if UNITY_EDITOR
+                Debug.Log($"GameSceneScope: Contre resolution ready ({contreRegistry.Count} counter effects registered)");
+#endif
+            });
+
             // CombatService - depends on ICardCollectionService, IPlayerStatusProvider, Transform
             builder.Register<CombatService>(Lifetime.Scoped);
             builder.Register<ICombatService>(c => c.Resolve<CombatService>(), Lifetime.Scoped);

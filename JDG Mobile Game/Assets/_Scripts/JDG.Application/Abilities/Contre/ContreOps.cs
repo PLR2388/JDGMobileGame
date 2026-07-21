@@ -1,0 +1,59 @@
+using System.Collections.Generic;
+using System.Linq;
+using JDG.Application.Cards;
+using JDG.Domain.Enums;
+
+namespace JDG.Application.Abilities.Contre
+{
+    /// <summary>
+    /// Shared helpers for Contre abilities so each effect stays small and reads like its rules text.
+    /// </summary>
+    internal static class ContreOps
+    {
+        public const int MaxFieldInvocations = 4;
+
+        /// <summary>The strongest (highest ATK) invocation on a collection's field, or null.</summary>
+        public static IInGameInvocationCard Strongest(IPlayerCardCollection cards)
+            => cards.InvocationCards.OrderByDescending(i => i.Attack).FirstOrDefault();
+
+        /// <summary>The most recently added invocation on a collection's field, or null.</summary>
+        public static IInGameInvocationCard LastSummoned(IPlayerCardCollection cards)
+        {
+            var list = cards.InvocationCards;
+            return list.Count > 0 ? list[list.Count - 1] : null;
+        }
+
+        /// <summary>Moves an invocation from field to graveyard. No-op if null.</summary>
+        public static void FieldToGraveyard(IPlayerCardCollectionMutable cards, IInGameInvocationCard invocation)
+        {
+            if (invocation == null) return;
+            cards.RemoveFromField(invocation);
+            cards.AddToGraveyard(invocation);
+        }
+
+        /// <summary>Blocks every invocation on a field from attacking (cancels the attack phase).</summary>
+        public static void BlockAllAttacks(IPlayerCardCollection cards)
+        {
+            foreach (var invocation in cards.InvocationCards.ToList())
+            {
+                invocation.BlockAttack();
+            }
+        }
+
+        /// <summary>Invocation cards currently in a collection's graveyard, most recent last.</summary>
+        public static List<IInGameInvocationCard> GraveyardInvocations(IPlayerCardCollection cards)
+            => cards.GraveyardCards.OfType<IInGameInvocationCard>().ToList();
+
+        /// <summary>Whether a field has room for another invocation.</summary>
+        public static bool HasFieldRoom(IPlayerCardCollection cards)
+            => cards.InvocationCards.Count < MaxFieldInvocations;
+
+        /// <summary>First invocation card sitting in a collection's hand, or null.</summary>
+        public static IInGameInvocationCard FirstHandInvocation(IPlayerCardCollection cards)
+            => cards.HandCards.OfType<IInGameInvocationCard>().FirstOrDefault();
+
+        /// <summary>Whether a collection holds a Contre card in hand.</summary>
+        public static IInGameCard FirstHandContre(IPlayerCardCollection cards)
+            => cards.HandCards.FirstOrDefault(c => c.Type == CardType.Contre);
+    }
+}

@@ -1,0 +1,93 @@
+using JDG.Application.Cards;
+using JDG.Application.Services;
+using JDG.Domain;
+
+namespace JDG.Application.Abilities.Contre
+{
+    /// <summary>
+    /// Result of executing a Contre (counter) ability.
+    /// Mirrors <see cref="AbilityResult"/> for the invocation ability system.
+    /// </summary>
+    public sealed class ContreAbilityResult
+    {
+        public bool IsSuccess { get; }
+        public string Message { get; }
+
+        private ContreAbilityResult(bool isSuccess, string message)
+        {
+            IsSuccess = isSuccess;
+            Message = message ?? string.Empty;
+        }
+
+        public static ContreAbilityResult Success(string message = "") => new ContreAbilityResult(true, message);
+        public static ContreAbilityResult Failure(string message) => new ContreAbilityResult(false, message);
+    }
+
+    /// <summary>
+    /// All game state a Contre ability needs to resolve its effect.
+    /// Uses only pure abstractions so abilities stay Unity-independent and unit-testable.
+    /// </summary>
+    public sealed class ContreAbilityContext
+    {
+        /// <summary>The player who played the Contre card.</summary>
+        public CardOwner Owner { get; }
+
+        /// <summary>The opposing player.</summary>
+        public CardOwner Opponent { get; }
+
+        /// <summary>Mutable card collection of the Contre card's owner.</summary>
+        public IPlayerCardCollectionMutable OwnerCards { get; }
+
+        /// <summary>Mutable card collection of the opponent.</summary>
+        public IPlayerCardCollectionMutable OpponentCards { get; }
+
+        /// <summary>Service used to change life points / shields.</summary>
+        public IPlayerService PlayerService { get; }
+
+        /// <summary>Snapshot of what happened during the current turn (damage, plays, summons).</summary>
+        public IContreReactionSnapshot Reaction { get; }
+
+        /// <summary>The Contre card being played.</summary>
+        public IInGameCard ContreCard { get; }
+
+        public ContreAbilityContext(
+            CardOwner owner,
+            CardOwner opponent,
+            IPlayerCardCollectionMutable ownerCards,
+            IPlayerCardCollectionMutable opponentCards,
+            IPlayerService playerService,
+            IContreReactionSnapshot reaction,
+            IInGameCard contreCard)
+        {
+            Owner = owner;
+            Opponent = opponent;
+            OwnerCards = ownerCards;
+            OpponentCards = opponentCards;
+            PlayerService = playerService;
+            Reaction = reaction;
+            ContreCard = contreCard;
+        }
+    }
+
+    /// <summary>
+    /// A counter effect carried by a Contre card.
+    /// Pure logic: mutates game state only through the abstractions in <see cref="ContreAbilityContext"/>.
+    /// </summary>
+    public interface IContreAbility
+    {
+        /// <summary>Stable identifier of this counter effect.</summary>
+        ContreAbilityName Name { get; }
+
+        /// <summary>Human-readable description of what the effect does.</summary>
+        string Description { get; }
+
+        /// <summary>
+        /// Returns true if the effect has a valid target / precondition given current state.
+        /// When false, the Contre card is still discarded but no state change occurs (fizzle).
+        /// </summary>
+        bool CanActivate(ContreAbilityContext context);
+
+        /// <summary>Applies the counter effect to game state.</summary>
+        ContreAbilityResult Execute(ContreAbilityContext context);
+    }
+}

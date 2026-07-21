@@ -1,0 +1,321 @@
+using System.Linq;
+using NSubstitute;
+using NUnit.Framework;
+using JDG.Application.Abilities.Contre;
+using JDG.Application.Cards;
+using JDG.Application.Services;
+using JDG.Domain;
+using JDG.Domain.Enums;
+
+namespace JDG.Application.Tests.Abilities.Contre
+{
+    /// <summary>
+    /// End-to-end resolution of a representative sample of Contre effects across every
+    /// category: life gain/loss, destruction, revival, swap, bounce, cancel, and control.
+    /// </summary>
+    [TestFixture]
+    public class ContreAbilityTests
+    {
+        private const CardOwner Me = CardOwner.Player1;
+        private const CardOwner Foe = CardOwner.Player2;
+
+        private FakePlayerCards _mine;
+        private FakePlayerCards _foe;
+        private FakeReactionSnapshot _reaction;
+        private IPlayerService _playerService;
+
+        [SetUp]
+        public void SetUp()
+        {
+            _mine = new FakePlayerCards(Me);
+            _foe = new FakePlayerCards(Foe);
+            _reaction = new FakeReactionSnapshot();
+            _playerService = Substitute.For<IPlayerService>();
+        }
+
+        private ContreAbilityContext Ctx()
+            => new ContreAbilityContext(Me, Foe, _mine, _foe, _playerService, _reaction, null);
+
+        private static IInGameInvocationCard Inv(string title, float atk = 1, float def = 1, bool collector = false)
+        {
+            var card = Substitute.For<IInGameInvocationCard>();
+            card.Title.Returns(title);
+            card.Attack.Returns(atk);
+            card.Defense.Returns(def);
+            card.Collector.Returns(collector);
+            card.Type.Returns(CardType.Invocation);
+            return card;
+        }
+
+        private static IInGameCard Plain(string title, CardType type)
+        {
+            var card = Substitute.For<IInGameCard>();
+            card.Title.Returns(title);
+            card.Type.Returns(type);
+            return card;
+        }
+
+        private static IInGameEffectCard Effect(string title)
+        {
+            var card = Substitute.For<IInGameEffectCard>();
+            card.Title.Returns(title);
+            card.Type.Returns(CardType.Effect);
+            return card;
+        }
+
+        // ---------- Life gain / loss ----------
+
+        [Test]
+        public void CrotteDeNez_DealsThreeDamagePerSummon()
+        {
+            _reaction.Summoned[Foe] = 2;
+            var ability = new CrotteDeNezAbility();
+
+            Assert.IsTrue(ability.CanActivate(Ctx()));
+            Assert.IsTrue(ability.Execute(Ctx()).IsSuccess);
+            _playerService.Received(1).ChangeHealth(Foe, -6);
+        }
+
+        [Test]
+        public void CrotteDeNez_NoSummons_CannotActivate()
+        {
+            Assert.IsFalse(new CrotteDeNezAbility().CanActivate(Ctx()));
+        }
+
+        [Test]
+        public void Cependant_RegainsDoubleTheDamageTaken()
+        {
+            _reaction.Damage[Me] = 4f;
+            var ability = new CependantAbility();
+
+            Assert.IsTrue(ability.CanActivate(Ctx()));
+            Assert.IsTrue(ability.Execute(Ctx()).IsSuccess);
+            _playerService.Received(1).ChangeHealth(Me, 8f);
+        }
+
+        [Test]
+        public void ReversDuDroit_ReflectsDoubleAttackerAtk_AndBlocksAttack()
+        {
+            var attacker = Inv("Bruiser", atk: 5);
+            _foe.Field.Add(attacker);
+            var ability = new ReversDuDroitAbility();
+
+            Assert.IsTrue(ability.CanActivate(Ctx()));
+            Assert.IsTrue(ability.Execute(Ctx()).IsSuccess);
+            _playerService.Received(1).ChangeHealth(Foe, -10f);
+            attacker.Received().BlockAttack();
+        }
+
+        // ---------- Destruction ----------
+
+        [Test]
+        public void LeCancer_SendsMostRecentlySummonedInvocationToGraveyard()
+        {
+            var older = Inv("Older");
+            var fresh = Inv("Fresh");
+            _foe.Field.Add(older);
+            _foe.Field.Add(fresh);
+            _reaction.Summoned[Foe] = 1;
+
+            var result = new LeCancerAbility().Execute(Ctx());
+
+            Assert.IsTrue(result.IsSuccess);
+            Assert.IsFalse(_foe.Field.Contains(fresh));
+            Assert.IsTrue(_foe.Graveyard.Contains(fresh));
+            Assert.IsTrue(_foe.Field.Contains(older));
+        }
+
+        [Test]
+        public void DanseDeLaVictoire_StrongestDestroysAllAllies()
+        {
+            var strong = Inv("Champion", atk: 9);
+            var weak1 = Inv("Weak1", atk: 1);
+            var weak2 = Inv("Weak2", atk: 2);
+            _foe.Field.Add(strong);
+            _foe.Field.Add(weak1);
+            _foe.Field.Add(weak2);
+
+            var ability = new DanseDeLaVictoireAbility();
+            Assert.IsTrue(ability.CanActivate(Ctx()));
+            Assert.IsTrue(ability.Execute(Ctx()).IsSuccess);
+
+            Assert.AreEqual(1, _foe.Field.Count);
+            Assert.IsTrue(_foe.Field.Contains(strong));
+            Assert.IsTrue(_foe.Graveyard.Contains(weak1));
+            Assert.IsTrue(_foe.Graveyard.Contains(weak2));
+        }
+
+        [Test]
+        public void DanseDeLaVictoire_WithSingleInvocation_CannotActivate()
+        {
+            _foe.Field.Add(Inv("Lonely"));
+            Assert.IsFalse(new DanseDeLaVictoireAbility().CanActivate(Ctx()));
+        }
+
+        [Test]
+        public void Etouffe_DiscardsHandCardAndDestroysAttacker()
+        {
+            var handCard = Plain("Fodder", CardType.Effect);
+            _mine.Hand.Add(handCard);
+            var attacker = Inv("Attacker", atk: 4);
+            _foe.Field.Add(attacker);
+
+            var ability = new EtouffeSousLesJeuxDeMerdeAbility();
+            Assert.IsTrue(ability.CanActivate(Ctx()));
+            Assert.IsTrue(ability.Execute(Ctx()).IsSuccess);
+
+            Assert.IsFalse(_mine.Hand.Contains(handCard));
+            Assert.IsTrue(_mine.Graveyard.Contains(handCard));
+            Assert.IsFalse(_foe.Field.Contains(attacker));
+            Assert.IsTrue(_foe.Graveyard.Contains(attacker));
+        }
+
+        // ---------- Revival / summon ----------
+
+        [Test]
+        public void LeTripleDwa_RevivesUpToThreeInvocationsFromGraveyard()
+        {
+            for (int i = 0; i < 4; i++) _foe.Graveyard.Add(Plain($"junk{i}", CardType.Effect)); // ignored
+            var i1 = Inv("R1"); var i2 = Inv("R2"); var i3 = Inv("R3"); var i4 = Inv("R4");
+            _mine.Graveyard.Add(i1);
+            _mine.Graveyard.Add(i2);
+            _mine.Graveyard.Add(i3);
+            _mine.Graveyard.Add(i4);
+
+            var ability = new LeTripleDwaAbility();
+            Assert.IsTrue(ability.CanActivate(Ctx()));
+            Assert.IsTrue(ability.Execute(Ctx()).IsSuccess);
+
+            Assert.AreEqual(3, _mine.Field.Count);
+            Assert.AreEqual(1, _mine.Graveyard.Count); // 4 - 3 revived
+        }
+
+        [Test]
+        public void Repop_ResummonsMostRecentGraveyardInvocation()
+        {
+            var buried = Inv("Buried");
+            _mine.Graveyard.Add(buried);
+
+            Assert.IsTrue(new RepopAbility().Execute(Ctx()).IsSuccess);
+            Assert.IsTrue(_mine.Field.Contains(buried));
+            Assert.IsFalse(_mine.Graveyard.Contains(buried));
+        }
+
+        [Test]
+        public void CanardSignal_WithEmptyField_SpecialSummonsFromHand()
+        {
+            var handInv = Inv("Blocker");
+            _mine.Hand.Add(handInv);
+
+            var ability = new CanardSignalAbility();
+            Assert.IsTrue(ability.CanActivate(Ctx()));
+            Assert.IsTrue(ability.Execute(Ctx()).IsSuccess);
+            Assert.IsTrue(_mine.Field.Contains(handInv));
+            Assert.IsFalse(_mine.Hand.Contains(handInv));
+        }
+
+        [Test]
+        public void Assist_SwapsFieldInvocationWithHandInvocation()
+        {
+            var fieldInv = Inv("OnField");
+            var handInv = Inv("InHand");
+            _mine.Field.Add(fieldInv);
+            _mine.Hand.Add(handInv);
+
+            var ability = new AssistAbility();
+            Assert.IsTrue(ability.CanActivate(Ctx()));
+            Assert.IsTrue(ability.Execute(Ctx()).IsSuccess);
+
+            Assert.IsTrue(_mine.Field.Contains(handInv));
+            Assert.IsFalse(_mine.Field.Contains(fieldInv));
+            Assert.IsTrue(_mine.Hand.Contains(fieldInv));
+        }
+
+        // ---------- Cancel / bounce ----------
+
+        [Test]
+        public void MauvaiseTraduction_SendsOpponentEffectCardToGraveyard()
+        {
+            var effect = Effect("Buff");
+            _foe.Effects.Add(effect);
+
+            Assert.IsTrue(new MauvaiseTraductionAbility().Execute(Ctx()).IsSuccess);
+            Assert.IsFalse(_foe.Effects.Contains(effect));
+            Assert.IsTrue(_foe.Graveyard.Contains(effect));
+        }
+
+        [Test]
+        public void Slime_BouncesOpponentsMostRecentPlayToHand()
+        {
+            var played = Inv("Recent");
+            _foe.Field.Add(played);
+            _reaction.SetPlayed(Foe, new PlayedCardInfo("Recent", CardType.Invocation));
+
+            var ability = new SlimeAbility();
+            Assert.IsTrue(ability.CanActivate(Ctx()));
+            Assert.IsTrue(ability.Execute(Ctx()).IsSuccess);
+
+            Assert.IsFalse(_foe.Field.Contains(played));
+            Assert.IsTrue(_foe.Hand.Contains(played));
+        }
+
+        [Test]
+        public void ClaquementDeDoigts_SendsOpponentContreCardToGraveyard()
+        {
+            var contre = Plain("Some Contre", CardType.Contre);
+            _foe.Hand.Add(contre);
+
+            var ability = new ClaquementDeDoigtsAbility();
+            Assert.IsTrue(ability.CanActivate(Ctx()));
+            Assert.IsTrue(ability.Execute(Ctx()).IsSuccess);
+            Assert.IsFalse(_foe.Hand.Contains(contre));
+            Assert.IsTrue(_foe.Graveyard.Contains(contre));
+        }
+
+        [Test]
+        public void SteelbookVide_ReturnsOpponentContreCardToDeck()
+        {
+            var contre = Plain("Some Contre", CardType.Contre);
+            _foe.Hand.Add(contre);
+
+            Assert.IsTrue(new SteelbookVideAbility().Execute(Ctx()).IsSuccess);
+            Assert.IsFalse(_foe.Hand.Contains(contre));
+            Assert.IsTrue(_foe.Deck.Contains(contre));
+        }
+
+        // ---------- Control ----------
+
+        [Test]
+        public void SalutMetalleux_TakesControlOfAttacker()
+        {
+            var attacker = Inv("Traitor", atk: 6);
+            _foe.Field.Add(attacker);
+
+            var ability = new SalutMetalleuxAbility();
+            Assert.IsTrue(ability.CanActivate(Ctx()));
+            Assert.IsTrue(ability.Execute(Ctx()).IsSuccess);
+
+            Assert.IsFalse(_foe.Field.Contains(attacker));
+            Assert.IsTrue(_mine.Field.Contains(attacker));
+            attacker.Received().ControlCard();
+            attacker.Received().BlockAttack();
+        }
+
+        [Test]
+        public void SauvegardeEffacee_RefundsDamageAndGraveyardsTurnPlays()
+        {
+            _reaction.Damage[Me] = 5f;
+            var invocation = Inv("Threat");
+            _foe.Field.Add(invocation);
+            _reaction.SetPlayed(Foe, new PlayedCardInfo("Threat", CardType.Invocation));
+
+            var ability = new SauvegardeEffaceeAbility();
+            Assert.IsTrue(ability.CanActivate(Ctx()));
+            Assert.IsTrue(ability.Execute(Ctx()).IsSuccess);
+
+            _playerService.Received(1).ChangeHealth(Me, 5f);
+            Assert.IsTrue(_foe.Graveyard.Contains(invocation));
+            Assert.IsFalse(_foe.Field.Contains(invocation));
+        }
+    }
+}
