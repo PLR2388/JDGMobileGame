@@ -10,7 +10,9 @@
         "JDG.TestUtilities",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner",
-        "VContainer"
+        "VContainer",
+        "UnityEngine.UI",
+        "Unity.TextMeshPro"
     ],
     "includePlatforms": [
         "Editor"

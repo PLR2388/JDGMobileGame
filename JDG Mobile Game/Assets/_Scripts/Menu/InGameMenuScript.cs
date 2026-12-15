@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using Cards;
 using JDG.Application;
+using JDG.Application.Abilities.Contre;
 using JDG.Application.Services;
 using JDG.Domain.Enums;
 using JDG.Domain.Events;
@@ -41,6 +42,12 @@ public class InGameMenuScript : MonoBehaviour, ICardMenuView
 
     // Phase 135: GameStateService for phase/state validation
     protected GameStateService _gameStateService;
+
+    // Reactive Contre window support: lets the waiting (non-active) player play a Contre
+    // card during the opponent's turn.
+    protected IContreReactionWindowService _contreReactionWindowService;
+    protected IDialogService _dialogService;
+    protected ICanvasProvider _canvasProvider;
 
     // Phase 109: EventBus subscription for card click events
     private IDisposable _cardClickedSubscription;
@@ -95,6 +102,33 @@ public class InGameMenuScript : MonoBehaviour, ICardMenuView
     }
 
     /// <summary>
+    /// Reactive Contre window: for CardType.Contre, interaction is also allowed while a
+    /// reactive window is open (the waiting player is browsing their hand during the
+    /// opponent's turn). All other card types behave exactly like CanInteractWithCards().
+    /// </summary>
+    private bool IsContreWindowOpen => _contreReactionWindowService != null && _contreReactionWindowService.IsOpen;
+
+    public bool CanInteractWithCards(CardType cardType)
+    {
+        return ContreCardPlayRules.CanInteract(cardType, IsContreWindowOpen, CanInteractWithCards());
+    }
+
+    /// <summary>
+    /// Reactive Contre window: for CardType.Contre, placement is only allowed while a reactive
+    /// window is open (real "Joueur du Grenier" rule: Contre cards are reactive-only, never
+    /// playable as a normal card on your own turn). Bypasses the own-turn/Choose-phase gate so a
+    /// reactive Contre can be played during the opponent's Attack phase, but - unlike other card
+    /// types - does NOT fall back to the own-turn check when no window is open; it's simply
+    /// blocked. All other card types behave exactly like CanPlaceCards().
+    /// </summary>
+    public bool CanPlaceCards(CardType cardType)
+    {
+        return ContreCardPlayRules.CanPlace(cardType, IsContreWindowOpen,
+            _gameStateService != null && _gameStateService.IsGameOver,
+            cardType == CardType.Contre ? false : CanPlaceCards());
+    }
+
+    /// <summary>
     /// Phase 166: ICardMenuView implementation - sets the put card button text.
     /// </summary>
     public void SetPutCardButtonText(string text)
@@ -142,7 +176,10 @@ public class InGameMenuScript : MonoBehaviour, ICardMenuView
         IEventBus eventBus,
         IPlayerStatusProvider playerStatusProvider,
         ILocalizationService localizationService,
-        GameStateService gameStateService)
+        GameStateService gameStateService,
+        IContreReactionWindowService contreReactionWindowService,
+        IDialogService dialogService,
+        ICanvasProvider canvasProvider)
     {
         _cardCollectionService = cardCollectionService;
         _cardCollectionProvider = cardCollectionProvider;
@@ -150,6 +187,9 @@ public class InGameMenuScript : MonoBehaviour, ICardMenuView
         _playerStatusProvider = playerStatusProvider;
         _localizationService = localizationService;
         _gameStateService = gameStateService;
+        _contreReactionWindowService = contreReactionWindowService;
+        _dialogService = dialogService;
+        _canvasProvider = canvasProvider;
     }
 
     /// <summary>
@@ -161,7 +201,7 @@ public class InGameMenuScript : MonoBehaviour, ICardMenuView
     {
         CardHandlerMap[CardType.Invocation] = new InvocationCardHandler(this, _cardCollectionProvider, _localizationService, _eventBus);
         CardHandlerMap[CardType.Effect] = new EffectCardHandler(this, _cardCollectionProvider, _localizationService, _eventBus);
-        CardHandlerMap[CardType.Contre] = new ContreCardHandler(this, _cardCollectionProvider, _localizationService, _eventBus);
+        CardHandlerMap[CardType.Contre] = new ContreCardHandler(this, _cardCollectionProvider, _localizationService, _eventBus, _contreReactionWindowService, _dialogService, _canvasProvider);
         CardHandlerMap[CardType.Field] = new FieldCardHandler(this, _cardCollectionProvider, _localizationService, _eventBus);
         CardHandlerMap[CardType.Equipment] = new EquipmentCardHandler(this, _cardCollectionProvider, _localizationService, _eventBus);
     }
@@ -216,6 +256,14 @@ public class InGameMenuScript : MonoBehaviour, ICardMenuView
             return;
         }
 
+        // Reactive Contre window: while a window is open, the waiting player may only act on a
+        // Contre card. Block any other card tap with a warning instead of dispatching further.
+        if (ContreCardPlayRules.IsBlockedByOpenWindow(card.Type, IsContreWindowOpen))
+        {
+            ShowContreOnlyWarning();
+            return;
+        }
+
         CurrentSelectedCard = card;
         if (CardHandlerMap.TryGetValue(card.Type, out var handler))
         {
@@ -228,6 +276,22 @@ public class InGameMenuScript : MonoBehaviour, ICardMenuView
 
         var clickPosition = GetClickPosition();
         DisplayMiniMenuCardAtPosition(clickPosition);
+    }
+
+    /// <summary>
+    /// Reactive Contre window: shows a blocking warning when the waiting player taps a
+    /// non-Contre card while a reactive window is open.
+    /// </summary>
+    private void ShowContreOnlyWarning()
+    {
+        if (_dialogService == null) return;
+        var canvas = _canvasProvider?.GetGameCanvas();
+        _dialogService.ShowMessageBox(canvas, new MessageBoxOptions
+        {
+            Title = _localizationService.GetLocalizedValue(LocalizationKeys.WARNING_TITLE),
+            Message = _localizationService.GetLocalizedValue(LocalizationKeys.WARNING_CONTRE_ONLY_ALLOWED_MESSAGE),
+            ShowOkButton = true
+        });
     }
 
     /// <summary>
@@ -269,8 +333,16 @@ public class InGameMenuScript : MonoBehaviour, ICardMenuView
     /// </summary>
     public virtual void ClickPutCard()
     {
+        // Reactive Contre window: a reactive Contre play is expected to happen OUTSIDE the
+        // Choose phase (e.g. during the opponent's Attack phase), so the own-turn/Choose-phase
+        // gate below is skipped specifically when the window is open and the selected card is Contre.
+        var isReactiveContrePlay = _contreReactionWindowService != null
+            && _contreReactionWindowService.IsOpen
+            && CurrentSelectedCard != null
+            && CurrentSelectedCard.Type == CardType.Contre;
+
         // Phase 135: Validate game state before placing card
-        if (_gameStateService != null)
+        if (_gameStateService != null && !isReactiveContrePlay)
         {
             if (_gameStateService.IsGameOver)
             {
@@ -286,6 +358,14 @@ public class InGameMenuScript : MonoBehaviour, ICardMenuView
 #endif
                 return;
             }
+        }
+        else if (_gameStateService != null && _gameStateService.IsGameOver)
+        {
+            // Even a reactive Contre must still respect game-over.
+#if UNITY_EDITOR
+            Debug.Log("InGameMenuScript: Cannot place card - game is over");
+#endif
+            return;
         }
 
         if (CardHandlerMap.TryGetValue(CurrentSelectedCard.Type, out var handler))
@@ -319,7 +399,8 @@ public class InGameMenuScript : MonoBehaviour, ICardMenuView
             inHandButton.SetActive(true);
             // Phase 17-18: Use ICardCollectionService instead of CardManager.Instance
             // Phase 23: Publish to EventBus instead of static UnityEvent
-            var playerCards = _cardCollectionService.GetCurrentPlayerCards();
+            // Reactive Contre window: rebind to the waiting player's hand while a window is open.
+            var playerCards = GetDisplayedPlayerCards();
             var domainOwner = playerCards.IsPlayerOne ? JDG.Domain.CardOwner.Player1 : JDG.Domain.CardOwner.Player2;
             _eventBus.Publish(new HandCardsDisplayChangedEvent
             {
@@ -367,13 +448,29 @@ public class InGameMenuScript : MonoBehaviour, ICardMenuView
         buttonText.SetText(_localizationService.GetLocalizedValue(LocalizationKeys.BUTTON_BACK));
         // Phase 17-18: Use ICardCollectionService instead of CardManager.Instance
         // Phase 23: Publish to EventBus instead of static UnityEvent
-        var playerCards = _cardCollectionService.GetCurrentPlayerCards();
+        // Reactive Contre window: rebind to the waiting player's hand while a window is open.
+        var playerCards = GetDisplayedPlayerCards();
         var domainOwner = playerCards.IsPlayerOne ? JDG.Domain.CardOwner.Player1 : JDG.Domain.CardOwner.Player2;
         _eventBus.Publish(new HandCardsDisplayChangedEvent
         {
             Player = domainOwner,
             HandCards = playerCards.HandCards
         });
+    }
+
+    /// <summary>
+    /// Returns the card collection that should be displayed in the hand panel: the current
+    /// active player's cards normally, or the waiting player's cards (the current player's
+    /// opponent) while a reactive Contre window is open. Reuses the existing hand-panel event
+    /// plumbing (HandCardsDisplayChangedEvent) rather than building a parallel UI surface.
+    /// </summary>
+    private PlayerCards GetDisplayedPlayerCards()
+    {
+        if (_contreReactionWindowService != null && _contreReactionWindowService.IsOpen)
+        {
+            return _cardCollectionService.GetOpponentPlayerCards();
+        }
+        return _cardCollectionService.GetCurrentPlayerCards();
     }
 
     /// <summary>

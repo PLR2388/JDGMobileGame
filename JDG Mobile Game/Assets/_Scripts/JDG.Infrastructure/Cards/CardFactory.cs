@@ -1,4 +1,5 @@
 using System;
+using _Scripts.Scriptables;
 using Cards;
 using Cards.EffectCards;
 using Cards.EquipmentCards;
@@ -120,6 +121,7 @@ public class CardFactory : ICardFactory
             EffectCard effectCard => new InGameEffectCard(effectCard, cardOwner, effectAbilityProvider),
             InvocationCard invocationCard => new InGameInvocationCard(invocationCard, cardOwner, eventBus, cardCollectionService, abilityProvider, conditionProvider),
             FieldCard fieldCard => new InGameFieldCard(fieldCard, cardOwner, fieldAbilityProvider),
+            ContreCard contreCard => new InGameContreCard(contreCard, cardOwner),
             _ => throw new InvalidOperationException("Unsupported card type provided.")
         };
     }

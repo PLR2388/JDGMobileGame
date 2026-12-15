@@ -2,6 +2,7 @@
 using System.Collections.ObjectModel;
 using Cards;
 using JDG.Application;
+using JDG.Application.Abilities.Contre;
 using JDG.Application.Services;
 using JDG.Domain.Events;
 using JDG.Infrastructure.Cards;
@@ -36,9 +37,10 @@ public class TutoHandCardDisplay : HandCardDisplay
         IEventBus eventBus,
         GameStateService gameStateService,
         VContainer.IObjectResolver container,
-        ITutorialStateService tutorialStateService)
+        ITutorialStateService tutorialStateService,
+        IContreReactionWindowService contreReactionWindowService)
     {
-        base.Construct(eventBus, gameStateService, container);
+        base.Construct(eventBus, gameStateService, container, contreReactionWindowService);
         _tutoEventBus = eventBus;
         _tutorialStateService = tutorialStateService;
     }

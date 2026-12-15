@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using Cards;
 using JDG.Application;
+using JDG.Application.Abilities.Contre;
 using JDG.Domain;
 using JDG.Domain.Events;
 using JDG.Domain.ValueObjects;
@@ -26,6 +27,10 @@ public class HandCardDisplay : MonoBehaviour
     private GameStateService _gameStateService;
     private bool IsP1Turn => _gameStateService.CurrentPlayer == PlayerId.Player1;
 
+    // Reactive Contre window: while open, the waiting player's cards must render even though
+    // it's still the active player's turn - IsCurrentPlayerTurn alone would otherwise reject them.
+    private IContreReactionWindowService _contreReactionWindowService;
+
     // Phase 23: EventBus for static UnityEvent migration
     private IEventBus _eventBus;
     private IDisposable _handCardsSubscription;
@@ -41,7 +46,11 @@ public class HandCardDisplay : MonoBehaviour
     /// Phase 156: Added null checks to fail early if DI is not properly configured.
     /// </summary>
     [Inject]
-    public void Construct(IEventBus eventBus, GameStateService gameStateService, VContainer.IObjectResolver container)
+    public void Construct(
+        IEventBus eventBus,
+        GameStateService gameStateService,
+        VContainer.IObjectResolver container,
+        IContreReactionWindowService contreReactionWindowService)
     {
         _eventBus = eventBus ?? throw new System.ArgumentNullException(
             nameof(eventBus),
@@ -52,6 +61,7 @@ public class HandCardDisplay : MonoBehaviour
         _container = container ?? throw new System.ArgumentNullException(
             nameof(container),
             "HandCardDisplay requires IObjectResolver for injecting dynamically created components.");
+        _contreReactionWindowService = contreReactionWindowService;
 
         // Subscribe immediately after injection since Awake/OnEnable may have already run
         SubscribeToEvents();
@@ -82,7 +92,8 @@ public class HandCardDisplay : MonoBehaviour
             $"FirstCardOwner={(handCards.Count > 0 ? handCards[0].CardOwner.ToString() : "N/A")}");
 #endif
 
-        if (handCards.Count == 0 || IsCurrentPlayerTurn(handCards[0]))
+        var isReactiveWindowOpen = _contreReactionWindowService != null && _contreReactionWindowService.IsOpen;
+        if (handCards.Count == 0 || IsCurrentPlayerTurn(handCards[0]) || isReactiveWindowOpen)
         {
 #if UNITY_EDITOR
             Debug.Log($"HandCardDisplay.DisplayHandCard: Building {handCards.Count} cards");

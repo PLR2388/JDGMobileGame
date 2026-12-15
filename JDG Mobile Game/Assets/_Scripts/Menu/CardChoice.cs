@@ -176,7 +176,6 @@ namespace Menu
         private static List<Card> FilterCards(List<Card> sourceCards)
         {
             return sourceCards.Where(card =>
-                    card.Type != CardType.Contre &&
                     card.Title != CardNameMappings.CardNameMap[CardNames.AttaqueDeLaTourEiffel] &&
                     card.Title != CardNameMappings.CardNameMap[CardNames.BlagueInterdite] &&
                     card.Title != CardNameMappings.CardNameMap[CardNames.UnBonTuyau])
@@ -286,6 +285,9 @@ namespace Menu
 
         /// <summary>
         /// Sets a deck for testing purposes and starts the game.
+        /// The Contre (counter) cards are split between both players (half each, so every effect
+        /// can be tested in one match); each opening hand holds 2 Contre cards so the reaction
+        /// window can open on either side. Remaining slots are random.
         /// </summary>
         public void DeckToTest()
         {
@@ -295,26 +297,28 @@ namespace Menu
             var deck1AllCard = _deckManagementService.Deck1AllCards;
             var deck2AllCard = _deckManagementService.Deck2AllCards;
 
-            deck2.Add(GetSpecificCard(CardNames.LycéeMagiqueGeorgesPompidou, deck2AllCard));
-            deck1.Add(GetSpecificCard(CardNames.SandrineLePorteManteauExtraterrestre, deck1AllCard));
-            deck1.Add(GetSpecificCard(CardNames.BenzaieJeune, deck1AllCard));
-            deck1.Add(GetSpecificCard(CardNames.AlphaMan, deck1AllCard));
-            deck1.Add(GetSpecificCard(CardNames.FiltreDégueulasseFMV, deck1AllCard));
+            var contreCards = deck1AllCard.Where(card => card.Type == CardType.Contre).ToList();
+            deck1AllCard.RemoveAll(card => card.Type == CardType.Contre);
+            deck2AllCard.RemoveAll(card => card.Type == CardType.Contre);
+
+            var half = contreCards.Count / 2;
+            deck1.AddRange(contreCards.Take(half));
+            deck2.AddRange(contreCards.Skip(half));
 
             while (deck1.Count != DeckConfiguration.MaxDeckCards)
             {
                 GetRandomCards(deck1AllCard, deck1);
             }
 
-            deck1.Reverse();
-
-
             while (deck2.Count != DeckConfiguration.MaxDeckCards)
             {
                 GetRandomCards(deck2AllCard, deck2);
             }
 
-            deck2.Reverse();
+            // GetRandomCards shuffles by picking at random; the last InitialNumberOfHandCards
+            // cards become the opening hand, so move 2 Contre cards there.
+            PutContreInOpeningHand(deck1);
+            PutContreInOpeningHand(deck2);
 
             // Phase 62: Use ICardFactory instead of static CardFactory.CreateInGameCard
             _deckManagementService.Player1DeckCards = deck1
@@ -329,6 +333,20 @@ namespace Menu
             _audioService?.StopMusic();
             // Phase 55: Use ISceneLoaderService instead of SceneLoaderSystem
             _sceneLoaderService.LoadGameScreen();
+        }
+
+        /// <summary>
+        /// Swaps Contre cards into the last two deck slots (part of the opening hand).
+        /// </summary>
+        private static void PutContreInOpeningHand(List<Card> deck)
+        {
+            var target = deck.Count - 1;
+            for (var i = 0; i < deck.Count && target >= deck.Count - 2; i++)
+            {
+                if (deck[i].Type != CardType.Contre || i >= deck.Count - 2) continue;
+                (deck[i], deck[target]) = (deck[target], deck[i]);
+                target--;
+            }
         }
 
         /// <summary>
@@ -359,7 +377,6 @@ namespace Menu
             // BUG FIX: Random.Range(int, int) upper bound is exclusive, so Count-1 would exclude the last card
             var randomIndex = Random.Range(0, allCards.Count);
             var card = allCards[randomIndex];
-            if (card.Type == CardType.Contre) return;
             if (card == null) return;
             deck.Add(card);
             allCards.Remove(card);

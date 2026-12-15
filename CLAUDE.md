@@ -28,7 +28,7 @@ The project follows **Clean Architecture** with 4 layers:
 - **Dependency Injection**: VContainer 1.15.4
 - **Event-Driven**: Custom EventBus (58 domain events)
 - **MVP**: Thin MonoBehaviour views with pure C# presenters
-- **Strangler Fig**: Legacy code coexists with clean architecture during migration
+- **Strangler Fig**: Legacy code coexisted with clean architecture during the migration (now complete — remaining legacy files are permanent MonoBehaviour-bound residents, not pending migration)
 
 ## Project Structure
 
@@ -78,7 +78,7 @@ Assets/_Scripts/
 
 ## Testing
 
-- **618+ unit tests** across 8 test assemblies
+- **1,500+ unit tests** across 8 test assemblies
 - Test types: Unit, Scenario, Integration, Presenter
 - Framework: NUnit + NSubstitute
 
@@ -115,17 +115,19 @@ Assets/Tests/
 
 ## Current State
 
-- **Refactoring Phase**: 165 (ongoing clean architecture migration)
-- **Cards**: 166 unique cards (ScriptableObjects)
+- **Refactoring**: Complete — 172 phases, refactor-v3 merged 2026-04-01 (see `REFACTORING_STATUS.md`)
+- **Version**: 2.1.2
+- **Cards**: 166 unique cards (ScriptableObjects), including 22 Contra cards
 - **Abilities**: 57 implementations across 10 categories
 - **Localization**: French only
 
 ## Development Notes
 
-- Legacy `InGameCard` hierarchy still in default assembly (blocked migration)
-- Some use cases pending migration to `JDG.Application`
+- `InGameCard` hierarchy and ~94 other MonoBehaviour-dependent files remain in the default assembly by design (permanent residents, not a pending migration)
 - Bridge layer adapts legacy Unity types to domain entities
 - All new code should follow clean architecture patterns
+- Contra cards: 22 cards exist and are playable; `ContreCardResolutionService` resolves counter effects on `ContreCardPlayRequestedEvent`, and a single-device reaction-window system (`ContreReactionWindowService`) lets the defending player interrupt the attacker's turn to react with a Contre card via the hand panel, pausing turn flow until resolved
+- Online multiplayer: not started — no Firebase/networking code exists anywhere in the repo despite an `online-multiplayer` branch existing (it has no unique commits)
 
 ## Documentation
 

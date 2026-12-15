@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using JDG.Application.Cards;
 using JDG.Application.Services;
 using JDG.Domain;
@@ -28,8 +29,12 @@ namespace JDG.Application.Abilities.Contre
         private readonly ContreAbilityRegistry _registry;
         private readonly ContreAbilityResolver _resolver;
         private readonly IContreReactionSnapshot _reaction;
+        private readonly IContrePendingAction _pending;
+        private readonly IContreReactionWindowService _window;
 
         private readonly IDisposable _subscription;
+        private readonly IDisposable _chainPassedSub;
+        private ContreCardPlayRequestedEvent? _deferred;
         private bool _disposed;
 
         public ContreCardResolutionService(
@@ -38,8 +43,12 @@ namespace JDG.Application.Abilities.Contre
             IPlayerService playerService,
             ContreAbilityRegistry registry,
             ContreAbilityResolver resolver,
-            IContreReactionSnapshot reaction)
+            IContreReactionSnapshot reaction,
+            IContrePendingAction pending = null,
+            IContreReactionWindowService window = null)
         {
+            _pending = pending;
+            _window = window;
             _eventBus = eventBus ?? throw new ArgumentNullException(nameof(eventBus));
             _zones = zones ?? throw new ArgumentNullException(nameof(zones));
             _playerService = playerService ?? throw new ArgumentNullException(nameof(playerService));
@@ -48,9 +57,70 @@ namespace JDG.Application.Abilities.Contre
             _reaction = reaction ?? throw new ArgumentNullException(nameof(reaction));
 
             _subscription = _eventBus.Subscribe<ContreCardPlayRequestedEvent>(OnContrePlayRequested);
+            _chainPassedSub = _eventBus.Subscribe<ContreChainPassedEvent>(_ =>
+            {
+                if (!_deferred.HasValue) return;
+                var held = _deferred.Value;
+                _deferred = null;
+                Resolve(held);
+            });
         }
 
         private void OnContrePlayRequested(ContreCardPlayRequestedEvent evt)
+        {
+            if (_deferred.HasValue)
+            {
+                if (evt.Owner != _deferred.Value.Owner) ResolveCounter(evt);
+                return;
+            }
+
+            // Chain: let the other player answer with Claquement de doigts / Steelbook vide.
+            if (_window != null && _window.IsOpen && _window.WaitingPlayer == evt.Owner
+                && evt.ContreCard is IInGameCard played
+                && _window.OfferChain(new ContreTriggerInfo
+                {
+                    Kind = ContreTrigger.ContrePlayed,
+                    Actor = evt.Owner,
+                    PlayedCard = played
+                }))
+            {
+                _deferred = evt;
+                return;
+            }
+
+            Resolve(evt);
+        }
+
+        /// <summary>The counter player's Claquement / Steelbook cancels the held Contre card.</summary>
+        private void ResolveCounter(ContreCardPlayRequestedEvent evt)
+        {
+            var held = _deferred.Value;
+            _deferred = null;
+            var counter = evt.ContreCard as IInGameCard;
+            var heldCard = held.ContreCard as IInGameCard;
+            var counterCards = _zones.GetCards(evt.Owner);
+            var heldCards = _zones.GetCards(held.Owner);
+            var name = counter != null ? _resolver.Resolve(counter.Title) : ContreAbilityName.None;
+
+            if (counter == null || heldCard == null || counterCards == null || heldCards == null
+                || (name != ContreAbilityName.ClaquementDeDoigts && name != ContreAbilityName.SteelbookVide))
+            {
+                // Not a valid answer: the held card resolves as if unanswered.
+                Publish(counter, evt.Owner, name, false, "Not a valid answer to a Contre card.");
+                Resolve(held);
+                return;
+            }
+
+            heldCards.RemoveFromHand(heldCard);
+            if (name == ContreAbilityName.SteelbookVide) heldCards.AddToDeck(heldCard);
+            else heldCards.AddToGraveyard(heldCard);
+            DiscardContreCard(counterCards, counter);
+
+            Publish(counter, evt.Owner, name, true, $"Cancelled {heldCard.Title}.");
+            Publish(heldCard, held.Owner, _resolver.Resolve(heldCard.Title), false, "Cancelled by a counter Contre card.");
+        }
+
+        private void Resolve(ContreCardPlayRequestedEvent evt)
         {
             var card = evt.ContreCard as IInGameCard;
             if (card == null)
@@ -60,7 +130,7 @@ namespace JDG.Application.Abilities.Contre
             }
 
             var owner = evt.Owner;
-            var opponent = Opponent(owner);
+            var opponent = owner.Opponent();
             var ownerCards = _zones.GetCards(owner);
             var opponentCards = _zones.GetCards(opponent);
 
@@ -72,12 +142,14 @@ namespace JDG.Application.Abilities.Contre
 
             var abilityName = _resolver.Resolve(card.Title);
             var executed = false;
+            var fizzled = false;
             var message = "No counter effect mapped for this card.";
 
             if (abilityName != ContreAbilityName.None && _registry.TryGetAbility(abilityName, out var ability))
             {
                 var context = new ContreAbilityContext(
-                    owner, opponent, ownerCards, opponentCards, _playerService, _reaction, card);
+                    owner, opponent, ownerCards, opponentCards, _playerService, _reaction, card,
+                    _window != null ? _window.CurrentTrigger : default, _pending);
 
                 try
                 {
@@ -89,6 +161,7 @@ namespace JDG.Application.Abilities.Contre
                     }
                     else
                     {
+                        fizzled = true;
                         message = "Counter effect had no valid target (fizzled).";
                     }
                 }
@@ -99,8 +172,16 @@ namespace JDG.Application.Abilities.Contre
                 }
             }
 
-            // Contre cards are single-use: discard to the owner's graveyard whether or not it resolved.
-            DiscardContreCard(ownerCards, card);
+            if (fizzled)
+            {
+                // No valid target: the card was not spent, keep it in the owner's hand.
+                if (!ownerCards.HandCards.Contains(card)) ownerCards.AddToHand(card);
+            }
+            else
+            {
+                // Contre cards are single-use: discard to the owner's graveyard once played.
+                DiscardContreCard(ownerCards, card);
+            }
 
             Publish(card, owner, abilityName, executed, message);
         }
@@ -123,13 +204,11 @@ namespace JDG.Application.Abilities.Contre
             });
         }
 
-        private static CardOwner Opponent(CardOwner owner)
-            => owner == CardOwner.Player1 ? CardOwner.Player2 : CardOwner.Player1;
-
         public void Dispose()
         {
             if (_disposed) return;
             _subscription?.Dispose();
+            _chainPassedSub?.Dispose();
             _disposed = true;
         }
     }

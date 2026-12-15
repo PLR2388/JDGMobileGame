@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Linq;
 using JDG.Application.Cards;
 using JDG.Domain.Enums;
+using JDG.Domain.Events;
 
 namespace JDG.Application.Abilities.Contre
 {
@@ -55,5 +56,23 @@ namespace JDG.Application.Abilities.Contre
         /// <summary>Whether a collection holds a Contre card in hand.</summary>
         public static IInGameCard FirstHandContre(IPlayerCardCollection cards)
             => cards.HandCards.FirstOrDefault(c => c.Type == CardType.Contre);
+
+        /// <summary>True when the card is played in answer to a declared (not yet resolved) attack.</summary>
+        public static bool IsDeclaredAttack(ContreAbilityContext c) => c.Trigger.Kind == ContreTrigger.AttackDeclared;
+
+        /// <summary>The attacking invocation: trigger info first, else the strongest opposing invocation (legacy).</summary>
+        public static IInGameInvocationCard AttackerOf(ContreAbilityContext c)
+            => c.Trigger.Attacker as IInGameInvocationCard ?? Strongest(c.OpponentCards);
+
+        /// <summary>Cancels the interrupted attack when a pending seam exists, else blocks every attacker (legacy).</summary>
+        public static void CancelAttack(ContreAbilityContext c)
+        {
+            if (c.Pending != null) c.Pending.Cancel();
+            else BlockAllAttacks(c.OpponentCards);
+        }
+
+        /// <summary>First hand card that is not the Contre card being played.</summary>
+        public static IInGameCard DiscardCandidate(ContreAbilityContext c)
+            => c.OwnerCards.HandCards.FirstOrDefault(h => !ReferenceEquals(h, c.ContreCard));
     }
 }

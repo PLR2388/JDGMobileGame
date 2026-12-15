@@ -1,6 +1,7 @@
 {
   "dependencies": {
-    "com.coplaydev.unity-mcp": "https://github.com/CoplayDev/unity-mcp.git?path=/MCPForUnity",
+    "com.coplaydev.unity-mcp": "https://github.com/CoplayDev/unity-mcp.git?path=/MCPForUnity#v10.2.0",
+    "com.phucnguyen752.unity-ui-mcp": "https://github.com/phucnguyen752/unity-ui-mcp.git?path=Assets/UnityMCP",
     "com.unity.ai.navigation": "2.0.12",
     "com.unity.collab-proxy": "2.11.4",
     "com.unity.ide.rider": "3.0.39",

@@ -276,7 +276,8 @@ public class CombatService : ICombatService
             DefenderId = Guid.NewGuid(),
             Damage = (int)Mathf.Abs(resultAttack),
             DefenderDestroyed = defenderDestroyed,
-            AttackerDestroyed = attackerDestroyed
+            AttackerDestroyed = attackerDestroyed,
+            AttackerOwner = playerCards.IsPlayerOne ? JDG.Domain.CardOwner.Player1 : JDG.Domain.CardOwner.Player2
         });
     }
 

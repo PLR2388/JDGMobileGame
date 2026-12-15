@@ -4,6 +4,7 @@ using Cards.FieldCards;
 using Cards.EffectCards;
 using Cards.EquipmentCards;
 using Cards.InvocationCards;
+using Cards.ContreCards;
 using JDG.Application;
 using JDG.Application.Cards;
 using JDG.Application.Services;
@@ -296,7 +297,34 @@ namespace JDG.DI
             builder.Register<JDG.Application.Abilities.Contre.ContreReactionTracker>(Lifetime.Scoped);
             builder.Register<JDG.Application.Abilities.Contre.IContreReactionSnapshot>(
                 container => container.Resolve<JDG.Application.Abilities.Contre.ContreReactionTracker>(), Lifetime.Scoped);
+            builder.Register<JDG.Application.Abilities.Contre.IContrePendingAction, JDG.Application.Abilities.Contre.ContrePendingAction>(Lifetime.Scoped);
             builder.Register<JDG.Application.Abilities.Contre.ContreCardResolutionService>(Lifetime.Scoped);
+
+            // ============================================
+            // CONTRE REACTION WINDOW (reactive "interrupt window")
+            // Lets the waiting (non-active) player play a Contre card during the opponent's
+            // turn, matching the real rule that Contre cards can be used at any time.
+            //
+            // Tutorial guardrail: the tutorial's "opponent" is scripted, not a second human able
+            // to act on a Pass button, so reactive windows are made a no-op there (the service
+            // still tracks turn state, it just never opens a window) rather than risking the
+            // tutorial stalling on an unreachable prompt. Reuses the same TutoSceneInitializer
+            // presence check used later in this file for tutorial-specific injection ordering.
+            // ============================================
+            var isTutorialScene = FindObjectsByType<TutoSceneInitializer>(FindObjectsInactive.Include, FindObjectsSortMode.None).Length > 0;
+            builder.Register<JDG.Application.Abilities.Contre.IContreEligibility, JDG.Application.Abilities.Contre.ContreEligibility>(Lifetime.Scoped);
+            builder.Register<JDG.Application.Abilities.Contre.ContreReactionWindowService>(container =>
+                new JDG.Application.Abilities.Contre.ContreReactionWindowService(
+                    container.Resolve<IEventBus>(),
+                    container.Resolve<JDG.Application.Abilities.Contre.IContreCardZones>(),
+                    enabled: !isTutorialScene,
+                    eligibility: container.Resolve<JDG.Application.Abilities.Contre.IContreEligibility>()),
+                Lifetime.Scoped);
+            builder.Register<JDG.Application.Abilities.Contre.IContreReactionWindowService>(
+                container => container.Resolve<JDG.Application.Abilities.Contre.ContreReactionWindowService>(), Lifetime.Scoped);
+
+            builder.Register<JDG.Application.Abilities.Contre.IAttackReactionGate, JDG.Application.Abilities.Contre.AttackReactionGate>(Lifetime.Scoped);
+            builder.Register<JDG.Application.Abilities.Contre.ContreTriggerRouter>(Lifetime.Scoped);
 
             // Populate the registry and eagerly resolve the event subscribers so they start
             // observing the EventBus before gameplay begins.
@@ -308,9 +336,12 @@ namespace JDG.DI
                 // Resolving these activates their EventBus subscriptions (constructors subscribe).
                 container.Resolve<JDG.Application.Abilities.Contre.ContreReactionTracker>();
                 container.Resolve<JDG.Application.Abilities.Contre.ContreCardResolutionService>();
+                container.Resolve<JDG.Application.Abilities.Contre.ContreReactionWindowService>();
+                container.Resolve<JDG.Application.Abilities.Contre.ContreTriggerRouter>();
 
 #if UNITY_EDITOR
-                Debug.Log($"GameSceneScope: Contre resolution ready ({contreRegistry.Count} counter effects registered)");
+                Debug.Log($"GameSceneScope: Contre resolution ready ({contreRegistry.Count} counter effects registered); " +
+                    $"reaction windows {(isTutorialScene ? "disabled (tutorial scene)" : "enabled")}");
 #endif
             });
 
@@ -428,6 +459,9 @@ namespace JDG.DI
                 InjectAllOfType<FieldFunctions>(container);
                 InjectAllOfType<EffectFunctions>(container);
                 InjectAllOfType<EquipmentFunctions>(container);
+                InjectAllOfType<ContreFunctions>(container);
+                InjectAllOfType<ContreReactionPromptPresenter>(container);
+                InjectAllOfType<ContreCardPickerPresenter>(container);
                 InjectAllOfType<InGameMenuScript>(container);
                 InjectAllOfType<HandCardDisplay>(container);
                 InjectAllOfType<OnHover>(container);

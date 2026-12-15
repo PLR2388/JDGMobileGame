@@ -6,6 +6,7 @@ using JDG.Application.Cards;
 using JDG.Application.Services;
 using JDG.Domain;
 using JDG.Domain.Enums;
+using JDG.Domain.Events;
 
 namespace JDG.Application.Tests.Abilities.Contre
 {
@@ -316,6 +317,146 @@ namespace JDG.Application.Tests.Abilities.Contre
             _playerService.Received(1).ChangeHealth(Me, 5f);
             Assert.IsTrue(_foe.Graveyard.Contains(invocation));
             Assert.IsFalse(_foe.Field.Contains(invocation));
+        }
+
+        // ---------- Declared-attack mode (trigger-aware) ----------
+
+        private ContreAbilityContext Declared(object attacker, object target, bool direct, out ContrePendingAction pending)
+        {
+            pending = new ContrePendingAction();
+            var info = new ContreTriggerInfo
+            {
+                Kind = ContreTrigger.AttackDeclared, Actor = Foe, Attacker = attacker, Target = target, IsDirect = direct
+            };
+            return new ContreAbilityContext(Me, Foe, _mine, _foe, _playerService, _reaction, null, info, pending);
+        }
+
+        [Test]
+        public void Declared_CanardSignal_RequiresDirectAttack()
+        {
+            _mine.Hand.Add(Inv("Blocker"));
+            var attacker = Inv("Atk", 5);
+            _foe.Field.Add(attacker);
+            Assert.IsFalse(new CanardSignalAbility().CanActivate(Declared(attacker, Inv("T"), false, out _)));
+            Assert.IsTrue(new CanardSignalAbility().CanActivate(Declared(attacker, null, true, out _)));
+        }
+
+        [Test]
+        public void Declared_CanardSignal_SummonsBlocker_AndRedirectsAttack()
+        {
+            var blocker = Inv("Blocker");
+            _mine.Hand.Add(blocker);
+            var attacker = Inv("Atk", 5);
+            _foe.Field.Add(attacker);
+            var ctx = Declared(attacker, null, true, out var pending);
+
+            Assert.IsTrue(new CanardSignalAbility().Execute(ctx).IsSuccess);
+
+            Assert.AreSame(blocker, pending.RedirectTarget);
+            Assert.IsFalse(pending.Cancelled);
+        }
+
+        [Test]
+        public void Declared_Segpa_CancelsAndEndsAttackPhase()
+        {
+            var attacker = Inv("Atk", 5);
+            _foe.Field.Add(attacker);
+            var ctx = Declared(attacker, null, true, out var pending);
+
+            Assert.IsTrue(new ClasseDeSegpaAbility().Execute(ctx).IsSuccess);
+
+            Assert.IsTrue(pending.Cancelled);
+            Assert.IsTrue(pending.EndAttackPhase);
+        }
+
+        [Test]
+        public void Declared_Hitbox_ReflectsDeclaredAttackersAttack_NotStrongest()
+        {
+            var attacker = Inv("Weak", 2);
+            _foe.Field.Add(Inv("Strong", 9));
+            _foe.Field.Add(attacker);
+            var ctx = Declared(attacker, null, true, out var pending);
+
+            Assert.IsTrue(new HitboxBugueeAbility().Execute(ctx).IsSuccess);
+
+            Assert.IsTrue(pending.Cancelled);
+            _playerService.Received(1).ChangeHealth(Foe, -2f);
+        }
+
+        [Test]
+        public void Declared_Revers_DoublesDeclaredAttackersAttack()
+        {
+            var attacker = Inv("Weak", 2);
+            _foe.Field.Add(Inv("Strong", 9));
+            _foe.Field.Add(attacker);
+            var ctx = Declared(attacker, null, true, out var pending);
+
+            Assert.IsTrue(new ReversDuDroitAbility().Execute(ctx).IsSuccess);
+
+            Assert.IsTrue(pending.Cancelled);
+            _playerService.Received(1).ChangeHealth(Foe, -4f);
+        }
+
+        [Test]
+        public void Declared_Salut_NotOfferedOnDirectAttack()
+        {
+            _foe.Field.Add(Inv("Atk", 5));
+            Assert.IsFalse(new SalutMetalleuxAbility().CanActivate(Declared(_foe.Field[0], null, true, out _)));
+        }
+
+        [Test]
+        public void Declared_Salut_TakesDeclaredAttacker_AndCancels()
+        {
+            var attacker = Inv("Weak", 2);
+            _foe.Field.Add(Inv("Strong", 9));
+            _foe.Field.Add(attacker);
+            var ctx = Declared(attacker, Inv("Mine"), false, out var pending);
+
+            Assert.IsTrue(new SalutMetalleuxAbility().Execute(ctx).IsSuccess);
+
+            Assert.IsTrue(_mine.Field.Contains(attacker));
+            Assert.IsTrue(pending.Cancelled);
+        }
+
+        [Test]
+        public void Declared_Assist_NotOfferedOnDirectAttack()
+        {
+            _mine.Field.Add(Inv("F"));
+            _mine.Hand.Add(Inv("H"));
+            Assert.IsFalse(new AssistAbility().CanActivate(Declared(Inv("A"), null, true, out _)));
+        }
+
+        [Test]
+        public void Declared_Assist_SwapsTargetAndRedirectsToNewInvocation()
+        {
+            var target = Inv("Target");
+            var other = Inv("Other");
+            var handInv = Inv("InHand");
+            _mine.Field.Add(other);
+            _mine.Field.Add(target);
+            _mine.Hand.Add(handInv);
+            var ctx = Declared(Inv("A"), target, false, out var pending);
+
+            Assert.IsTrue(new AssistAbility().Execute(ctx).IsSuccess);
+
+            Assert.IsFalse(_mine.Field.Contains(target));
+            Assert.IsTrue(_mine.Field.Contains(handInv));
+            Assert.AreSame(handInv, pending.RedirectTarget);
+        }
+
+        [Test]
+        public void Declared_Etouffe_DestroysDeclaredAttacker_AndCancels()
+        {
+            var attacker = Inv("Weak", 2);
+            _foe.Field.Add(Inv("Strong", 9));
+            _foe.Field.Add(attacker);
+            _mine.Hand.Add(Plain("Junk", CardType.Effect));
+            var ctx = Declared(attacker, null, true, out var pending);
+
+            Assert.IsTrue(new EtouffeSousLesJeuxDeMerdeAbility().Execute(ctx).IsSuccess);
+
+            Assert.IsTrue(_foe.Graveyard.Contains(attacker));
+            Assert.IsTrue(pending.Cancelled);
         }
     }
 }

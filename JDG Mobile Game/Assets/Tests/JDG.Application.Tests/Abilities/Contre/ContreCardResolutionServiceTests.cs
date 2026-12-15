@@ -87,7 +87,7 @@ namespace JDG.Application.Tests.Abilities.Contre
         }
 
         [Test]
-        public void PlayingContre_ThatFizzles_StillDiscards_ButReportsNotExecuted()
+        public void PlayingContre_WithNoValidTarget_ReturnsToHand_AndReportsNotExecuted()
         {
             var card = ContreCard("Crotte de nez");
             _mine.Hand.Add(card);
@@ -96,7 +96,8 @@ namespace JDG.Application.Tests.Abilities.Contre
             _bus.Publish(new ContreCardPlayRequestedEvent { ContreCard = card, Owner = Me });
 
             _playerService.DidNotReceiveWithAnyArgs().ChangeHealth(default, default);
-            Assert.IsTrue(_mine.Graveyard.Contains(card));
+            Assert.IsTrue(_mine.Hand.Contains(card), "No valid target: card stays in hand");
+            Assert.IsFalse(_mine.Graveyard.Contains(card));
             Assert.AreEqual(1, _resolved.Count);
             Assert.AreEqual(ContreAbilityName.CrotteDeNez, _resolved[0].Ability);
             Assert.IsFalse(_resolved[0].Executed);

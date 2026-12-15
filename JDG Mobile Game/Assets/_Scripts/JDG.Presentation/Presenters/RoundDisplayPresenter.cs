@@ -47,6 +47,10 @@ namespace JDG.Presentation.Presenters
             // Phase 144: Store subscriptions for disposal
             _phaseChangedSubscription = _eventBus.Subscribe<PhaseChangedEvent>(OnPhaseChanged);
             _playerTurnChangedSubscription = _eventBus.Subscribe<PlayerTurnChangedEvent>(OnPlayerTurnChanged);
+
+            // Reactive Contre window: the hand button must stay reachable for the waiting
+            // player even during the Attack phase (which normally hides it), since attacks are
+            // one of the triggers that opens a reactive window.
         }
 
         /// <summary>

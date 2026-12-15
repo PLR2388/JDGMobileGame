@@ -1,6 +1,7 @@
 using JDG.Application.Cards;
 using JDG.Application.Services;
 using JDG.Domain;
+using JDG.Domain.Events;
 
 namespace JDG.Application.Abilities.Contre
 {
@@ -50,6 +51,12 @@ namespace JDG.Application.Abilities.Contre
         /// <summary>The Contre card being played.</summary>
         public IInGameCard ContreCard { get; }
 
+        /// <summary>Why the card is being played (attacker/target...). Kind == None when unknown.</summary>
+        public ContreTriggerInfo Trigger { get; }
+
+        /// <summary>Seam to cancel / redirect the interrupted attack. May be null (legacy / unit tests).</summary>
+        public IContrePendingAction Pending { get; }
+
         public ContreAbilityContext(
             CardOwner owner,
             CardOwner opponent,
@@ -57,8 +64,12 @@ namespace JDG.Application.Abilities.Contre
             IPlayerCardCollectionMutable opponentCards,
             IPlayerService playerService,
             IContreReactionSnapshot reaction,
-            IInGameCard contreCard)
+            IInGameCard contreCard,
+            ContreTriggerInfo trigger = default,
+            IContrePendingAction pending = null)
         {
+            Pending = pending;
+            Trigger = trigger;
             Owner = owner;
             Opponent = opponent;
             OwnerCards = ownerCards;

@@ -1,0 +1,36 @@
+using UnityEngine;
+
+namespace JDG.Presentation.Presenters
+{
+    /// <summary>
+    /// Hides the next-phase button while a Contre reaction window is open and restores it to
+    /// its state from before the window opened (it may already have been hidden by another
+    /// modal such as the card selector).
+    /// </summary>
+    public sealed class ContreWindowButtonGate
+    {
+        private readonly GameObject _button;
+        private bool _wasActive;
+        private bool _isOpen;
+
+        public ContreWindowButtonGate(GameObject button)
+        {
+            _button = button;
+        }
+
+        public void OnWindowOpened()
+        {
+            if (_button == null || _isOpen) return;
+            _isOpen = true;
+            _wasActive = _button.activeSelf;
+            _button.SetActive(false);
+        }
+
+        public void OnWindowClosed()
+        {
+            if (_button == null || !_isOpen) return;
+            _isOpen = false;
+            _button.SetActive(_wasActive);
+        }
+    }
+}
