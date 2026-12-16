@@ -11,6 +11,9 @@ public class EnumGenerator: MonoBehaviour
     StringBuilder enumBuilder = new StringBuilder();
     StringBuilder mappingBuilder = new StringBuilder();
 
+    // Where the generated files go: the source tree of the project, which only the editor has.
+    private string outputFolder = "Assets/_Scripts/Systems/Generated";
+
     /// <summary>
     /// Called when the script instance is being loaded.
     /// </summary>
@@ -66,8 +69,8 @@ public class EnumGenerator: MonoBehaviour
         mappingBuilder.AppendLine("    };\n}");
 
         // Save these strings to .cs files or use them however you prefer.
-        File.WriteAllText("Assets/_Scripts/Systems/Generated/LocalizationKeys.cs", enumBuilder.ToString());
-        File.WriteAllText("Assets/_Scripts/Systems/Generated/LocalizationKeyStrings.cs", mappingBuilder.ToString());
+        File.WriteAllText(outputFolder + "/LocalizationKeys.cs", enumBuilder.ToString());
+        File.WriteAllText(outputFolder + "/LocalizationKeyStrings.cs", mappingBuilder.ToString());
     }
 
 }
