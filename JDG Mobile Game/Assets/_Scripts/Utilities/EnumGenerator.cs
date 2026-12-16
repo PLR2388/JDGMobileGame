@@ -19,6 +19,9 @@ public class EnumGenerator: MonoBehaviour
     /// </summary>
     void Awake()
     {
+        // A built game has no source tree (on a phone the folder resolves to /Assets/...): nothing to generate there.
+        if (!Directory.Exists(outputFolder)) return;
+
         GenerateEnumFromJson();
     }
     
