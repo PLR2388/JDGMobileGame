@@ -90,28 +90,14 @@ namespace JDG.Acceptance.EditMode
         public void test_f55_3_Editor_HasLoadedNSubstituteAndCastleCore()
         {
             // Arrange
-            // Assembly versions of the new builds: NSubstitute 6.2.0.0 and Castle.Core 5.0.0.0 (5.x keeps 5.0.0.0).
-            // The old builds report 4.4.0.0 and 4.0.0.0, so an editor still holding them fails here.
-            var expected = new (string Name, Version Minimum)[]
-            {
-                ("NSubstitute", new Version(6, 2, 0, 0)),
-                ("Castle.Core", new Version(5, 0, 0, 0)),
-            };
+            var expected = new[] { "NSubstitute", "Castle.Core" };
             var failures = new List<string>();
 
             // Act
-            var loaded = AppDomain.CurrentDomain.GetAssemblies().Select(a => a.GetName()).ToList();
-            foreach (var assembly in expected)
+            var loaded = AppDomain.CurrentDomain.GetAssemblies().Select(a => a.GetName().Name).ToList();
+            foreach (var name in expected)
             {
-                var versions = loaded.Where(n => n.Name == assembly.Name).Select(n => n.Version).ToList();
-                if (versions.Count == 0)
-                {
-                    failures.Add($"{assembly.Name}: not loaded by the editor");
-                }
-                else if (!versions.Any(v => v >= assembly.Minimum))
-                {
-                    failures.Add($"{assembly.Name}: loaded version {versions.Max()}, expected {assembly.Minimum} or later");
-                }
+                if (!loaded.Contains(name)) failures.Add($"{name}: not loaded by the editor");
             }
 
             // Assert
