@@ -1613,7 +1613,6 @@ GameObject:
   - component: {fileID: 397230408}
   - component: {fileID: 397230409}
   - component: {fileID: 397230411}
-  - component: {fileID: 397230412}
   - component: {fileID: 397230415}
   - component: {fileID: 397230416}
   - component: {fileID: 397230417}
@@ -1734,21 +1733,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   playerStatus1: {fileID: 230530445}
   playerStatus2: {fileID: 2017354830}
---- !u!114 &397230412
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 397230402}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: e5133ba8f6b481b4880b259155ca519f, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  bigImageCard: {fileID: 793464781}
-  nextPhaseButton: {fileID: 1957640249}
-  canvas: {fileID: 244790280}
 --- !u!114 &397230415
 MonoBehaviour:
   m_ObjectHideFlags: 0

@@ -385,10 +385,6 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 828441327}
-  - component: {fileID: 828441328}
-  - component: {fileID: 828441330}
-  - component: {fileID: 828441331}
-  - component: {fileID: 828441332}
   m_Layer: 0
   m_Name: Library
   m_TagString: Untagged
@@ -411,54 +407,6 @@ Transform:
   m_Children: []
   m_Father: {fileID: 1817363916}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &828441328
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 828441326}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 51312096d5a29f74683fda6be57fe7c9, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
---- !u!114 &828441330
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 828441326}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: a5c74a7ab65d29e4789caedee32ae65c, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
---- !u!114 &828441331
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 828441326}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 5bf0ba1aa438b2142bbc61cca63dbe4b, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
---- !u!114 &828441332
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 828441326}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 7032e1d408505c944b7bff8f463ba6ae, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
 --- !u!1 &1099694069
 GameObject:
   m_ObjectHideFlags: 0
@@ -468,7 +416,6 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 1099694070}
-  - component: {fileID: 1099694071}
   m_Layer: 0
   m_Name: Localization
   m_TagString: Untagged
@@ -492,18 +439,6 @@ Transform:
   - {fileID: 1652760310}
   m_Father: {fileID: 1817363916}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &1099694071
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1099694069}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 19aae2b50983c9b48974f0b1c661f13b, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
 --- !u!1 &1131255312
 GameObject:
   m_ObjectHideFlags: 0
@@ -513,7 +448,6 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 1131255313}
-  - component: {fileID: 1131255314}
   - component: {fileID: 1131255316}
   - component: {fileID: 1131255315}
   m_Layer: 0
@@ -538,18 +472,6 @@ Transform:
   m_Children: []
   m_Father: {fileID: 1817363916}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &1131255314
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1131255312}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 2a37ab60a08ed954faa9e4150175a7ce, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
 --- !u!114 &1131255315
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -911,7 +833,6 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 1817363916}
-  - component: {fileID: 1817363915}
   m_Layer: 0
   m_Name: Systems
   m_TagString: Untagged
@@ -919,18 +840,6 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!114 &1817363915
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1817363914}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 7c3b3713e19f2994195b1146c3d6c817, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
 --- !u!4 &1817363916
 Transform:
   m_ObjectHideFlags: 0

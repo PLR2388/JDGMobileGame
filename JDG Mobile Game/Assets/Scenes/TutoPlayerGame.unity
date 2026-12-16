@@ -1702,13 +1702,11 @@ GameObject:
   - component: {fileID: 397230404}
   - component: {fileID: 397230410}
   - component: {fileID: 397230412}
-  - component: {fileID: 397230419}
   - component: {fileID: 397230417}
   - component: {fileID: 397230415}
   - component: {fileID: 397230414}
   - component: {fileID: 397230413}
   - component: {fileID: 397230420}
-  - component: {fileID: 397230421}
   m_Layer: 0
   m_Name: GameLoop
   m_TagString: Untagged
@@ -1887,21 +1885,6 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   clickDuration: 2
---- !u!114 &397230419
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 397230402}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: e5133ba8f6b481b4880b259155ca519f, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  bigImageCard: {fileID: 793464781}
-  nextPhaseButton: {fileID: 1957640249}
-  canvas: {fileID: 244790280}
 --- !u!114 &397230420
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1915,18 +1898,6 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   canvas: {fileID: 244790280}
---- !u!114 &397230421
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 397230402}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: d56c649259f9456494bc323183a3b0be, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
 --- !u!1 &414799418
 GameObject:
   m_ObjectHideFlags: 0
