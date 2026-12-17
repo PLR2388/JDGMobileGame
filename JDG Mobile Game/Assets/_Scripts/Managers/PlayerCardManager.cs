@@ -1,3 +1,4 @@
+using System.Linq;
 using UnityEngine;
 using UnityEngine.Events;
 
@@ -7,6 +8,18 @@ public class PlayerCardManager : MonoBehaviour
     /// Gets the PlayerCards component associated with this manager.
     /// </summary>
     public PlayerCards PlayerCards { get; private set; }
+
+    /// <summary>
+    /// The managers of the loaded scenes, player one first. Which player a manager belongs to is what its
+    /// PlayerCards says, never the order Unity returns objects in: that order changed with Unity 6000.7 and gave
+    /// the cards of player two to player one.
+    /// </summary>
+    public static PlayerCardManager[] FindInPlayerOrder()
+    {
+        return FindObjectsByType<PlayerCardManager>(FindObjectsSortMode.None)
+            .OrderByDescending(manager => manager.GetComponent<PlayerCards>() is { IsPlayerOne: true })
+            .ToArray();
+    }
 
     /// <summary>
     /// Initialize references.

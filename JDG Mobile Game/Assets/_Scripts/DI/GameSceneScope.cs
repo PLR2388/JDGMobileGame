@@ -307,8 +307,8 @@ namespace JDG.DI
             builder.Register<IRaycastService, RaycastService>(Lifetime.Scoped);
 
             // Services that need PlayerCardManagers (player1 and player2)
-            // Note: Using InstanceID sort to maintain backwards-compatible order
-            var playerCardManagers = FindObjectsByType<PlayerCardManager>(FindObjectsSortMode.InstanceID);
+            // Player one first, as the PlayerCards of each manager says (never the order Unity returns objects in)
+            var playerCardManagers = PlayerCardManager.FindInPlayerOrder();
             if (playerCardManagers.Length < 2)
             {
                 var errorMessage = $"GameSceneScope: Expected 2 PlayerCardManagers, found {playerCardManagers.Length}. " +
@@ -317,7 +317,7 @@ namespace JDG.DI
                 throw new System.InvalidOperationException(errorMessage);
             }
 
-            // PlayerCardManagers are ordered by scene hierarchy - player 1 first
+            // Player one first: see PlayerCardManager.FindInPlayerOrder()
             var player1CardManager = playerCardManagers[0];
             var player2CardManager = playerCardManagers[1];
 
