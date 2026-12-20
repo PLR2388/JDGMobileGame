@@ -1,0 +1,655 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Cards;
+using JDG.Application.Cards;
+using JDG.Application.Services;
+using JDG.Domain;
+using JDG.Domain.Enums;
+using JDG.Infrastructure.Cards;
+
+namespace Services
+{
+    /// <summary>
+    /// F60: the card rules of the invocations whose ability acts on the screen (the two PlayerCards of the scene):
+    /// what happens when the card is put down, when the board changes, when it is attacked, when it goes to the
+    /// yellow bin, at the start of a turn, and through "Action spéciale".
+    /// The rules are those of the classes of the release 2.1.1 (Units/Invocation/Ability/*).
+    ///
+    /// It keeps no state outside the cards: the bonuses that depend on the board are stored in
+    /// InGameInvocationCard.AuraAttack / AuraDefense, the card that received stars in InGameInvocationCard.Receiver.
+    /// Lives in the default assembly: it works on PlayerCards, a MonoBehaviour.
+    /// </summary>
+    public class InvocationCardScreen : IInvocationCardScreen
+    {
+        private const int MaxInvocations = 4;
+        private const int DeathsBeforeStayingDead = 5;
+        private const float BoostedStars = 4.5f;
+        private const float AuraStar = 0.5f;
+
+        private const string BenzaieJeune = "Benzaie jeune";
+        private const string StarlightUnicorn = "Starlight Unicorn";
+        private const string JoueurDuGrenier = "Joueur Du Grenier";
+        private const string SebDuGrenier = "Seb Du Grenier";
+
+        /// <summary>The ability names this screen carries out.</summary>
+        private static readonly HashSet<AbilityName> Handled = new HashSet<AbilityName>
+        {
+            AbilityName.GiveAtkDefToComics,
+            AbilityName.CantBeAttackIfComics,
+            AbilityName.GetNounoursFromDeck,
+            AbilityName.SendAllCardToHands,
+            AbilityName.GetPetitePortionDeRizFromDeck,
+            AbilityName.InvokeTentacules,
+            AbilityName.GetLycéeMagiqueGeorgesPompidouFromDeck,
+            AbilityName.SacrificeSebDuGrenierOnHardCornerForAtkDef,
+            AbilityName.InvokeDresseurBidulmon,
+            AbilityName.GetZozanKebabFromDeck,
+            AbilityName.ProtectedBehindStarlightUnicorn,
+            AbilityName.GetConvocationAuLyceeFromDeck,
+            AbilityName.CantBeAttackKill,
+            AbilityName.ComesBackFromDeath,
+            AbilityName.GiveAtkDefToRpgMember,
+            AbilityName.InvokeSebOrJDG,
+            AbilityName.GetBenzaieJeuneFromDeck,
+            AbilityName.GetEquipmentCardWithoutAttack,
+            AbilityName.SacrificeJDGOnStudioDevForAtkDef,
+            AbilityName.CopyBenzaieJeune,
+            AbilityName.SurviveOneTurn,
+            AbilityName.GiveDeathWhenDie,
+            AbilityName.ProtectBehindGreaterDef,
+            AbilityName.Win1Atk1DefFistiland,
+            AbilityName.KillEnemyIfDestroy,
+            AbilityName.SacrificeToInvoke,
+            AbilityName.GetPatronInfogramesFromDeckYellowTrash,
+            AbilityName.ComesBackFromDeath5Times,
+            AbilityName.GiveAtkDefToFistilandMember
+        };
+
+        private readonly IDialogService _dialogs;
+        private readonly ILocalizationService _text;
+
+        public InvocationCardScreen(IDialogService dialogService, ILocalizationService localizationService)
+        {
+            _dialogs = dialogService ?? throw new ArgumentNullException(nameof(dialogService));
+            _text = localizationService ?? throw new ArgumentNullException(nameof(localizationService));
+        }
+
+        public bool Handles(AbilityName name) => Handled.Contains(name);
+
+        public bool IsScreenCard(IInGameInvocationCard card) =>
+            card is InGameInvocationCard invocation && invocation.AbilityNames.Any(Handled.Contains);
+
+        #region Put down
+
+        public void OnPutDown(IInGameInvocationCard card, IPlayerCardCollection owner, IPlayerCardCollection opponent, object canvas)
+        {
+            if (!(card is InGameInvocationCard c) || !(owner is PlayerCards p) || !(opponent is PlayerCards o)) return;
+            if (c.CancelEffect) return;
+
+            foreach (var name in c.AbilityNames.ToList())
+            {
+                switch (name)
+                {
+                    case AbilityName.GetNounoursFromDeck:
+                        GetFromPile(p, "Nounours", canvas);
+                        break;
+                    case AbilityName.GetPetitePortionDeRizFromDeck:
+                        GetFromPile(p, "Petite portions de « riz »", canvas);
+                        break;
+                    case AbilityName.GetLycéeMagiqueGeorgesPompidouFromDeck:
+                        GetFromPile(p, "Lycée magique Georges Pompidou", canvas);
+                        break;
+                    case AbilityName.GetZozanKebabFromDeck:
+                        GetFromPile(p, "Zozan Kebab", canvas);
+                        break;
+                    case AbilityName.GetConvocationAuLyceeFromDeck:
+                        GetFromPile(p, "Convocation au lycée", canvas);
+                        break;
+                    case AbilityName.GetBenzaieJeuneFromDeck:
+                        GetFromPile(p, BenzaieJeune, canvas);
+                        break;
+                    case AbilityName.GetPatronInfogramesFromDeckYellowTrash:
+                        GetFromPileOrYellowBin(p, "Patron D'Infogrames", canvas);
+                        break;
+                    case AbilityName.InvokeTentacules:
+                        InvokeFromPile(p, "Tentacules", canvas);
+                        break;
+                    case AbilityName.InvokeDresseurBidulmon:
+                        InvokeFromPile(p, "Dresseur de Bidulmon", canvas);
+                        break;
+                    case AbilityName.InvokeSebOrJDG:
+                        InvokeOneOfFromPile(p, new[] { JoueurDuGrenier, SebDuGrenier }, canvas);
+                        break;
+                    case AbilityName.SendAllCardToHands:
+                        SendAllToHands(p, o, c);
+                        break;
+                    case AbilityName.SacrificeSebDuGrenierOnHardCornerForAtkDef:
+                        OptionalSacrifice(p, c, "Le Hard Corner", SebDuGrenier, canvas);
+                        break;
+                    case AbilityName.SacrificeJDGOnStudioDevForAtkDef:
+                        OptionalSacrifice(p, c, "Studio de développement", JoueurDuGrenier, canvas);
+                        break;
+                    case AbilityName.GetEquipmentCardWithoutAttack:
+                        GetEquipmentFromPile(p, c, canvas);
+                        break;
+                    case AbilityName.SacrificeToInvoke:
+                        if (CanSwapForYellowBinCard(c, p)) SwapForYellowBinCard(c, p, canvas);
+                        break;
+                }
+            }
+        }
+
+        /// <summary>Asks, then moves the first card of that title from the pile to the hand.</summary>
+        private void GetFromPile(PlayerCards p, string title, object canvas)
+        {
+            if (!p.Deck.Any(card => card.Title == title)) return;
+
+            Ask(canvas, string.Format(Text(LocalizationKeys.QUESTION_GET_SPECIFIC_CARD_IN_DECK_MESSAGE), title), () =>
+            {
+                var found = p.Deck.FirstOrDefault(card => card.Title == title);
+                if (found == null) return; // gone while the question was open
+
+                p.Deck.Remove(found);
+                p.HandCards.Add(found);
+            });
+        }
+
+        /// <summary>Spaghetti: the same, from the pile or the yellow bin.</summary>
+        private void GetFromPileOrYellowBin(PlayerCards p, string title, object canvas)
+        {
+            if (!p.Deck.Concat(p.YellowCards).Any(card => card.Title == title)) return;
+
+            Ask(canvas, string.Format(Text(LocalizationKeys.QUESTION_GET_SPECIFIC_CARD_IN_DECK_AND_YELLOW_MESSAGE), title), () =>
+            {
+                var fromPile = p.Deck.FirstOrDefault(card => card.Title == title);
+                if (fromPile != null)
+                {
+                    p.Deck.Remove(fromPile);
+                    p.HandCards.Add(fromPile);
+                    return;
+                }
+
+                var fromBin = p.YellowCards.FirstOrDefault(card => card.Title == title);
+                if (fromBin == null) return;
+
+                p.YellowCards.Remove(fromBin);
+                p.HandCards.Add(fromBin);
+            });
+        }
+
+        /// <summary>Asks, then puts the invocation of that title from the pile on the board. It gets no OnPutDown.</summary>
+        private void InvokeFromPile(PlayerCards p, string title, object canvas)
+        {
+            if (p.InvocationCards.Count >= MaxInvocations) return;
+            if (!p.Deck.OfType<InGameInvocationCard>().Any(card => card.Title == title)) return;
+
+            Ask(canvas, string.Format(Text(LocalizationKeys.QUESTION_INVOKE_SPECIFIC_CARD_MESSAGE), title), () =>
+                Invoke(p, p.Deck.OfType<InGameInvocationCard>().FirstOrDefault(card => card.Title == title)));
+        }
+
+        /// <summary>Le voisin: one of the given invocations of the pile, asked for, then chosen when both are there.</summary>
+        private void InvokeOneOfFromPile(PlayerCards p, string[] titles, object canvas)
+        {
+            if (p.InvocationCards.Count >= MaxInvocations) return;
+
+            var available = titles
+                .Where(title => p.Deck.OfType<InGameInvocationCard>().Any(card => card.Title == title))
+                .ToList();
+            if (available.Count == 0) return;
+
+            if (available.Count == 1)
+            {
+                InvokeFromPile(p, available[0], canvas);
+                return;
+            }
+
+            Ask(canvas, string.Format(Text(LocalizationKeys.QUESTION_INVOKE_SPECIFIC_CARD_MESSAGE), string.Join(" / ", available)), () =>
+            {
+                var candidates = available
+                    .Select(title => p.Deck.OfType<InGameInvocationCard>().FirstOrDefault(card => card.Title == title))
+                    .Where(card => card != null)
+                    .Cast<InGameCard>()
+                    .ToList();
+                ChooseOrInform(canvas, LocalizationKeys.CARDS_SELECTOR_TITLE_CHOICE_INVOKE, candidates,
+                    LocalizationKeys.INFORMATION_NO_INVOKED_CARD_MESSAGE, chosen => Invoke(p, chosen as InGameInvocationCard));
+            });
+        }
+
+        private static void Invoke(PlayerCards p, InGameInvocationCard card)
+        {
+            if (card == null || p.InvocationCards.Count >= MaxInvocations || !p.Deck.Contains(card)) return;
+
+            p.Deck.Remove(card);
+            p.InvocationCards.Add(card);
+        }
+
+        /// <summary>Bébé Terreur-Nocturne: every other invocation of both sides goes back to the hand of its owner.</summary>
+        private static void SendAllToHands(PlayerCards p, PlayerCards o, InGameInvocationCard source)
+        {
+            foreach (var side in new[] { p, o })
+            {
+                foreach (var invocation in side.InvocationCards.Where(each => each.Title != source.Title).ToList())
+                {
+                    var home = invocation.CardOwner == ((IPlayerCardCollection)p).Owner ? p : o;
+                    side.InvocationCards.Remove(invocation);
+                    home.HandCards.Add(invocation);
+                }
+            }
+        }
+
+        /// <summary>Daffy and Mohammad: with the right field card, an invocation can be sacrificed for 4.5 / 4.5.</summary>
+        private void OptionalSacrifice(PlayerCards p, InGameInvocationCard card, string fieldTitle, string sacrificedTitle, object canvas)
+        {
+            if (p.FieldCard == null || p.FieldCard.Title != fieldTitle) return;
+
+            var sacrificed = p.InvocationCards.FirstOrDefault(each => each.Title == sacrificedTitle);
+            if (sacrificed == null) return;
+
+            Ask(canvas, string.Format(Text(LocalizationKeys.QUESTION_SACRIFICE_TO_BOOST_MESSAGE),
+                sacrificed.Title, BoostedStars, BoostedStars, card.Title), () =>
+            {
+                if (!p.InvocationCards.Contains(sacrificed)) return;
+
+                SendToYellowBin(p, sacrificed);
+                card.Attack = BoostedStars;
+                card.Defense = BoostedStars;
+            });
+        }
+
+        /// <summary>Manuel Ferrara: an equipment card of the pile to the hand; the card does not attack this turn.</summary>
+        private void GetEquipmentFromPile(PlayerCards p, InGameInvocationCard card, object canvas)
+        {
+            if (!p.Deck.OfType<InGameEquipmentCard>().Any()) return;
+
+            Ask(canvas, string.Format(Text(LocalizationKeys.QUESTION_GET_TYPE_CARD_MESSAGE), Text(LocalizationKeys.TYPE_EQUIPMENT)), () =>
+                ChooseOrInform(canvas, LocalizationKeys.CARDS_SELECTOR_TITLE_DEFAULT_CHOICE_CARD,
+                    p.Deck.OfType<InGameEquipmentCard>().Cast<InGameCard>().ToList(),
+                    LocalizationKeys.INFORMATION_NO_CARD_GET_FROM_DECK_MESSAGE, chosen =>
+                    {
+                        p.Deck.Remove(chosen);
+                        p.HandCards.Add(chosen);
+                        card.SetRemainedAttackThisTurn(0);
+                    }));
+        }
+
+        #endregion
+
+        #region Board
+
+        public void OnInvocationAdded(IInGameInvocationCard added, IPlayerCardCollection side)
+        {
+            if (side is PlayerCards p) Recompute(p);
+        }
+
+        public void OnInvocationRemoved(IInGameInvocationCard removed, IPlayerCardCollection side)
+        {
+            if (removed is InGameInvocationCard card)
+            {
+                card.Attack -= card.AuraAttack;
+                card.Defense -= card.AuraDefense;
+                card.AuraAttack = 0f;
+                card.AuraDefense = 0f;
+                if (Has(card, AbilityName.CantBeAttackKill) || Has(card, AbilityName.CantBeAttackIfComics))
+                    card.CantBeAttack = false;
+            }
+
+            if (side is PlayerCards p) Recompute(p);
+        }
+
+        /// <summary>
+        /// The bonuses and flags that depend on the board, for each invocation of the side: its old bonus is taken
+        /// back, the new one is worked out and given. Called as often as the board changes, it always ends the same.
+        /// </summary>
+        private static void Recompute(PlayerCards side)
+        {
+            var board = side.InvocationCards.ToList();
+
+            // First pass: the additive rules
+            foreach (var c in board)
+            {
+                c.Attack -= c.AuraAttack;
+                c.Defense -= c.AuraDefense;
+
+                var stars = 0f;
+
+                // Babs: half a star for each other Comics
+                if (InFamily(c, CardFamily.Comics))
+                {
+                    var givers = board.Count(s => s.Title != c.Title && Has(s, AbilityName.GiveAtkDefToComics) && !s.CancelEffect);
+                    stars += givers * AuraStar;
+                }
+
+                // Propriétaire De Fistiland: one star for each other Fistiland of the side
+                if (Has(c, AbilityName.Win1Atk1DefFistiland) && !c.CancelEffect)
+                {
+                    stars += board.Count(s => s.Title != c.Title && InFamily(s, CardFamily.Fistiland));
+                }
+
+                c.Attack += stars;
+                c.Defense += stars;
+                c.AuraAttack = stars;
+                c.AuraDefense = stars;
+            }
+
+            // Second pass: the copy (Nounours takes the stars of Benzaie jeune on its side)
+            foreach (var c in board)
+            {
+                if (!Has(c, AbilityName.CopyBenzaieJeune) || c.CancelEffect) continue;
+
+                var benzaie = board.FirstOrDefault(s => s.Title == BenzaieJeune);
+                if (benzaie == null) continue;
+
+                var attack = benzaie.Attack - c.Attack;
+                var defense = benzaie.Defense - c.Defense;
+                c.Attack += attack;
+                c.Defense += defense;
+                c.AuraAttack += attack;
+                c.AuraDefense += defense;
+            }
+
+            // Flags: only the cards that carry these names have theirs set
+            foreach (var c in board)
+            {
+                if (Has(c, AbilityName.CantBeAttackKill))
+                    c.CantBeAttack = !c.CancelEffect;
+
+                if (Has(c, AbilityName.CantBeAttackIfComics))
+                    c.CantBeAttack = !c.CancelEffect && board.Any(s => s.Title != c.Title && InFamily(s, CardFamily.Comics));
+            }
+        }
+
+        #endregion
+
+        #region Attack
+
+        public IInGameInvocationCard ChooseDefender(IInGameInvocationCard attacker, IInGameInvocationCard target, IPlayerCardCollection defenderSide)
+        {
+            if (!(target is InGameInvocationCard t) || !(defenderSide is PlayerCards side) || t.CancelEffect) return target;
+
+            // Patate: the invocation of its side with a greater defense takes the attack (the greatest; the first on a tie)
+            if (Has(t, AbilityName.ProtectBehindGreaterDef))
+            {
+                InGameInvocationCard protector = null;
+                foreach (var other in side.InvocationCards)
+                {
+                    if (ReferenceEquals(other, t) || other.Defense <= t.Defense) continue;
+                    if (protector == null || other.Defense > protector.Defense) protector = other;
+                }
+
+                if (protector != null) return protector;
+            }
+
+            // Granolax: Starlight Unicorn takes the attack
+            if (Has(t, AbilityName.ProtectedBehindStarlightUnicorn))
+            {
+                var unicorn = side.InvocationCards.FirstOrDefault(each => !ReferenceEquals(each, t) && each.Title == StarlightUnicorn);
+                if (unicorn != null) return unicorn;
+            }
+
+            return target;
+        }
+
+        public bool CanBeDestroyedBy(IInGameInvocationCard card, IInGameInvocationCard other) =>
+            !(card is InGameInvocationCard c && Has(c, AbilityName.CantBeAttackKill) && !c.CancelEffect);
+
+        public void AfterAttack(IInGameInvocationCard attacker, IInGameInvocationCard defender,
+            IPlayerCardCollection attackerSide, IPlayerCardCollection defenderSide)
+        {
+            if (!(attacker is InGameInvocationCard a) || !(defender is InGameInvocationCard d)) return;
+            if (!(attackerSide is PlayerCards attackers) || !(defenderSide is PlayerCards defenders)) return;
+
+            // Sandrine destroyed as the defender takes its attacker with it
+            if (Has(d, AbilityName.KillEnemyIfDestroy) && !d.CancelEffect
+                && defenders.YellowCards.Contains(d) && !attackers.YellowCards.Contains(a))
+            {
+                SendToYellowBin(attackers, a);
+            }
+
+            // Sandrine destroyed as the attacker takes its defender with it
+            if (Has(a, AbilityName.KillEnemyIfDestroy) && !a.CancelEffect
+                && attackers.YellowCards.Contains(a) && !defenders.YellowCards.Contains(d))
+            {
+                SendToYellowBin(defenders, d);
+            }
+        }
+
+        #endregion
+
+        #region Yellow bin and turn start
+
+        public void OnSentToYellowBin(IInGameInvocationCard card, IPlayerCardCollection owner, IPlayerCardCollection opponent, object canvas)
+        {
+            if (!(card is InGameInvocationCard c) || !(owner is PlayerCards p)) return;
+
+            // The stars given are cancelled when the giver is destroyed
+            if (c.Receiver != null)
+            {
+                var receiver = p.InvocationCards.FirstOrDefault(each => each.Title == c.Receiver);
+                if (receiver != null)
+                {
+                    receiver.Attack -= c.BaseAttack;
+                    receiver.Defense -= c.BaseDefense;
+                }
+
+                c.Receiver = null;
+            }
+
+            if (c.CancelEffect) return;
+
+            // Jean-Marc Soul: back to the hand every time. Studio de scénaristes Canadien: until it died five times.
+            if (Has(c, AbilityName.ComesBackFromDeath)
+                || (Has(c, AbilityName.ComesBackFromDeath5Times) && c.NumberOfDeaths < DeathsBeforeStayingDead))
+            {
+                p.YellowCards.Remove(c);
+                p.HandCards.Add(c);
+            }
+
+            // Papy Grenier: La Mort comes from the pile
+            if (Has(c, AbilityName.GiveDeathWhenDie))
+            {
+                GetFromPile(p, "La Mort", canvas);
+            }
+        }
+
+        public void OnTurnStart(IPlayerCardCollection currentPlayer, IPlayerCardCollection opponent, object canvas)
+        {
+            if (!(currentPlayer is PlayerCards p) || !(opponent is PlayerCards o)) return;
+
+            // Papy Grenier stays one turn: as in 2.1.1, where the abilities of both boards ran at each turn start, it
+            // leaves at the start of the turn that follows the end of its owner's turn (NumberOfTurnOnField is raised
+            // at the end of the owner's turn), whoever's turn that is.
+            foreach (var side in new[] { p, o })
+            {
+                foreach (var c in side.InvocationCards.ToList())
+                {
+                    if (side.InvocationCards.Contains(c) && !c.CancelEffect
+                        && Has(c, AbilityName.SurviveOneTurn) && c.NumberOfTurnOnField >= 1)
+                    {
+                        SendToYellowBin(side, c);
+                    }
+                }
+            }
+
+            // Bébé Terreur-Nocturne sends everything back again at the start of the turn of its owner
+            foreach (var c in p.InvocationCards.ToList())
+            {
+                if (p.InvocationCards.Contains(c) && !c.CancelEffect && Has(c, AbilityName.SendAllCardToHands))
+                {
+                    SendAllToHands(p, o, c);
+                }
+            }
+        }
+
+        #endregion
+
+        #region Action
+
+        public bool HasAction(IInGameInvocationCard card) =>
+            card is InGameInvocationCard c
+            && (Has(c, AbilityName.GiveAtkDefToRpgMember)
+                || Has(c, AbilityName.GiveAtkDefToFistilandMember)
+                || Has(c, AbilityName.SacrificeToInvoke));
+
+        public bool CanUseAction(IInGameInvocationCard card, IPlayerCardCollection owner, IPlayerCardCollection opponent)
+        {
+            if (!(card is InGameInvocationCard c) || !(owner is PlayerCards p)) return false;
+
+            if (Has(c, AbilityName.GiveAtkDefToRpgMember) && CanGiveStars(c, p, CardFamily.Rpg)) return true;
+            if (Has(c, AbilityName.GiveAtkDefToFistilandMember) && CanGiveStars(c, p, CardFamily.Fistiland)) return true;
+            return Has(c, AbilityName.SacrificeToInvoke) && CanSwapForYellowBinCard(c, p);
+        }
+
+        public void UseAction(IInGameInvocationCard card, IPlayerCardCollection owner, IPlayerCardCollection opponent, object canvas)
+        {
+            if (!(card is InGameInvocationCard c) || !(owner is PlayerCards p)) return;
+
+            if (Has(c, AbilityName.GiveAtkDefToRpgMember) && CanGiveStars(c, p, CardFamily.Rpg))
+                GiveStars(c, p, CardFamily.Rpg, canvas);
+            else if (Has(c, AbilityName.GiveAtkDefToFistilandMember) && CanGiveStars(c, p, CardFamily.Fistiland))
+                GiveStars(c, p, CardFamily.Fistiland, canvas);
+            else if (Has(c, AbilityName.SacrificeToInvoke) && CanSwapForYellowBinCard(c, p))
+                SwapForYellowBinCard(c, p, canvas);
+        }
+
+        /// <summary>Sangoku and L'Elfette: the stars have not been given, and another invocation of the family is there.</summary>
+        private static bool CanGiveStars(InGameInvocationCard giver, PlayerCards p, CardFamily family) =>
+            giver.Receiver == null && Receivers(giver, p, family).Any();
+
+        private static IEnumerable<InGameInvocationCard> Receivers(InGameInvocationCard giver, PlayerCards p, CardFamily family) =>
+            p.InvocationCards.Where(each => each.Title != giver.Title && InFamily(each, family));
+
+        private void GiveStars(InGameInvocationCard giver, PlayerCards p, CardFamily family, object canvas)
+        {
+            System.Action<object> give = chosen =>
+            {
+                if (chosen is InGameInvocationCard receiver && giver.Receiver == null && p.InvocationCards.Contains(giver))
+                {
+                    receiver.Attack += giver.BaseAttack;
+                    receiver.Defense += giver.BaseDefense;
+                    giver.Attack -= giver.BaseAttack;
+                    giver.Defense -= giver.BaseDefense;
+                    giver.Receiver = receiver.Title;
+                }
+                else
+                {
+                    Inform(canvas, LocalizationKeys.INFORMATION_NO_WIN_STARS_MESSAGE);
+                }
+            };
+
+            _dialogs.ShowMessageBox(canvas, new MessageBoxOptions
+            {
+                Title = Text(LocalizationKeys.ACTION_CONFIRM_TITLE),
+                Message = Text(LocalizationKeys.ACTION_CONFIRM_TRANSFER_ATK_DEF_MESSAGE),
+                ShowPositiveButton = true,
+                ShowNegativeButton = true,
+                OnPositive = () => _dialogs.ShowCardSelector(canvas, new CardSelectorOptions
+                {
+                    Title = Text(LocalizationKeys.CARDS_SELECTOR_TITLE_CHOICE_RECEIVER_CARD),
+                    Cards = Receivers(giver, p, family).Cast<object>().ToList(),
+                    ShowPositiveButton = true,
+                    ShowNegativeButton = true,
+                    NumberCardSelection = 1,
+                    // "Oui" confirms the choice on the screen; the OK button of the window does the same thing
+                    OnPositiveSingle = give,
+                    OnOkSingle = give,
+                    OnNegative = () => Inform(canvas, LocalizationKeys.INFORMATION_NO_WIN_STARS_MESSAGE)
+                })
+            });
+        }
+
+        /// <summary>Sheik Point: a non-collector invocation of the yellow bin can come back (Where, not TakeWhile).</summary>
+        private static bool CanSwapForYellowBinCard(InGameInvocationCard card, PlayerCards p) =>
+            p.InvocationCards.Contains(card) && p.YellowCards.OfType<InGameInvocationCard>().Any(each => !each.Collector);
+
+        private void SwapForYellowBinCard(InGameInvocationCard card, PlayerCards p, object canvas)
+        {
+            Ask(canvas, string.Format(Text(LocalizationKeys.QUESTION_INVOKE_NON_COLLECTOR_BY_SACRFICE_MESSAGE), card.Title), () =>
+                ChooseOrInform(canvas, LocalizationKeys.CARDS_SELECTOR_TITLE_CHOICE_INVOKE,
+                    p.YellowCards.OfType<InGameInvocationCard>().Where(each => !each.Collector).Cast<InGameCard>().ToList(),
+                    LocalizationKeys.INFORMATION_NO_INVOKED_CARD_MESSAGE, chosen =>
+                    {
+                        if (!(chosen is InGameInvocationCard invocation) || !p.InvocationCards.Contains(card)) return;
+
+                        SendToYellowBin(p, card);
+                        p.YellowCards.Remove(invocation);
+                        p.InvocationCards.Add(invocation);
+                    }));
+        }
+
+        #endregion
+
+        #region Helpers
+
+        private static IReadOnlyList<AbilityName> NamesOf(InGameInvocationCard card) => card.AbilityNames;
+
+        private static bool Has(InGameInvocationCard card, AbilityName name) => NamesOf(card).Contains(name);
+
+        private static bool InFamily(InGameInvocationCard card, CardFamily family) =>
+            card.Families != null && Array.IndexOf(card.Families, family) >= 0;
+
+        /// <summary>An invocation leaves the board for the yellow bin of its side, its equipment first.</summary>
+        private static void SendToYellowBin(PlayerCards side, InGameInvocationCard card)
+        {
+            if (!side.InvocationCards.Contains(card)) return;
+
+            var equipment = card.EquipmentCard;
+            if (equipment != null)
+            {
+                side.YellowCards.Add(equipment);
+                card.EquipmentCard = null;
+            }
+
+            side.InvocationCards.Remove(card);
+            side.YellowCards.Add(card);
+        }
+
+        private string Text(LocalizationKeys key) => _text.GetLocalizedValue(key);
+
+        /// <summary>A question with "Oui" and "Non"; only "Oui" does something.</summary>
+        private void Ask(object canvas, string message, System.Action onYes)
+        {
+            _dialogs.ShowMessageBox(canvas, new MessageBoxOptions
+            {
+                Title = Text(LocalizationKeys.QUESTION_TITLE),
+                Message = message,
+                ShowPositiveButton = true,
+                ShowNegativeButton = true,
+                OnPositive = onYes
+            });
+        }
+
+        private void Inform(object canvas, LocalizationKeys message)
+        {
+            _dialogs.ShowMessageBox(canvas, new MessageBoxOptions
+            {
+                Title = Text(LocalizationKeys.INFORMATION_TITLE),
+                Message = Text(message),
+                ShowOkButton = true
+            });
+        }
+
+        /// <summary>A choice window of one card, confirmed with "Oui" (the OK button of the window does the same). Nothing chosen: the message says so.</summary>
+        private void ChooseOrInform(object canvas, LocalizationKeys title, IEnumerable<InGameCard> cards,
+            LocalizationKeys none, System.Action<InGameCard> chosen)
+        {
+            System.Action<object> pick = card =>
+            {
+                if (card is InGameCard picked) chosen(picked);
+                else Inform(canvas, none);
+            };
+
+            _dialogs.ShowCardSelector(canvas, new CardSelectorOptions
+            {
+                Title = Text(title),
+                Cards = cards.Cast<object>().ToList(),
+                ShowPositiveButton = true,
+                NumberCardSelection = 1,
+                OnPositiveSingle = pick,
+                OnOkSingle = pick
+            });
+        }
+
+        #endregion
+    }
+}

@@ -33,6 +33,7 @@ public class TurnService : ITurnService
     private readonly ICardSyncService _cardSyncService;
     private readonly Transform _canvas;
     private readonly IEffectCardScreen _effectCardScreen;
+    private readonly IInvocationCardScreen _invocationCardScreen;
 
     /// <summary>
     /// Phase 157: Added null validation for critical dependencies to prevent runtime crashes.
@@ -44,7 +45,8 @@ public class TurnService : ITurnService
         IPlayerStatusProvider playerStatusProvider,
         ICardSyncService cardSyncService,
         Transform canvas,
-        IEffectCardScreen effectCardScreen = null)
+        IEffectCardScreen effectCardScreen = null,
+        IInvocationCardScreen invocationCardScreen = null)
     {
         // Phase 157: Validate critical dependencies that would cause NullReferenceException if null
         _gameStateService = gameStateService ?? throw new System.ArgumentNullException(
@@ -60,6 +62,7 @@ public class TurnService : ITurnService
         _cardSyncService = cardSyncService; // Phase 151: For ability context card conversion
         _canvas = canvas; // Can be null in test scenarios
         _effectCardScreen = effectCardScreen; // F58: moves the effect cards whose time ends to the yellow bin
+        _invocationCardScreen = invocationCardScreen; // F60: the rules of the invocations that act on the screen
     }
 
     public void OnTurnStart()
@@ -82,6 +85,9 @@ public class TurnService : ITurnService
         // Apply abilities for both players
         ApplyInvocationOnTurnStart(copyInvocationCards, playerCards, opponentCards);
         ApplyInvocationOnTurnStart(copyOpponentInvocationCards, opponentCards, playerCards);
+
+        // F60: the rules of the screen cards (Papy Grenier, Bébé Terreur-Nocturne), before the effect cards
+        _invocationCardScreen?.OnTurnStart(playerCards, opponentCards, _canvas);
 
         ApplyEffectOnTurnStart(copyEffectCards, playerStatus, playerCards, opponentStatus, opponentCards);
         ApplyEffectOnTurnStart(copyOpponentEffectCards, opponentStatus, opponentCards, playerStatus, playerCards);
@@ -130,7 +136,9 @@ public class TurnService : ITurnService
 
             // Phase 118: Use modern abilities with OnTurnStart trigger for invocations
             // Phase 148: Added null-coalescing to prevent NullReferenceException
-            foreach (var ability in invocationCard.ModernAbilities ?? System.Linq.Enumerable.Empty<IAbility>())
+            // F60: the abilities of a screen card are carried out by the screen (OnTurnStart), not by this loop
+            var isScreenCard = _invocationCardScreen != null && _invocationCardScreen.IsScreenCard(invocationCard);
+            foreach (var ability in isScreenCard ? System.Linq.Enumerable.Empty<IAbility>() : invocationCard.ModernAbilities ?? System.Linq.Enumerable.Empty<IAbility>())
             {
                 if (ability is IPassiveAbility passiveAbility && passiveAbility.Trigger == AbilityTrigger.OnTurnStart)
                 {

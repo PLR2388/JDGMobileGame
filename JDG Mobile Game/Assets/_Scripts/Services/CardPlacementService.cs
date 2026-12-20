@@ -40,13 +40,17 @@ public class CardPlacementService : ICardPlacementService
     /// </summary>
     private readonly GameStateService _gameStateService;
 
+    /// <summary>F60: the rules of the invocations whose ability acts on the screen. Null: every card as before.</summary>
+    private readonly IInvocationCardScreen _invocationCardScreen;
+
     public CardPlacementService(
         ICardCollectionService cardCollectionService,
         IPlayerStatusProvider playerStatusProvider,
         IAudioService audioService,
         IAbilityExecutor abilityExecutor,
         GameStateService gameStateService,
-        ICardSyncService cardSyncService = null)
+        ICardSyncService cardSyncService = null,
+        IInvocationCardScreen invocationCardScreen = null)
     {
         _cardCollectionService = cardCollectionService;
         _playerStatusProvider = playerStatusProvider;
@@ -54,6 +58,7 @@ public class CardPlacementService : ICardPlacementService
         _abilityExecutor = abilityExecutor;
         _gameStateService = gameStateService;
         _cardSyncService = cardSyncService;
+        _invocationCardScreen = invocationCardScreen;
     }
 
     /// <summary>
@@ -114,8 +119,11 @@ public class CardPlacementService : ICardPlacementService
         }
         var context = new AbilityContext(ownerId, opponentId, domainCard, JDG.Domain.AbilityName.Default);
 
+        // F60: the abilities of a screen card are carried out by the screen (OnPutDown below), not by this loop
+        var isScreenCard = _invocationCardScreen != null && _invocationCardScreen.IsScreenCard(card);
+
         // Phase 148: Added null-coalescing to prevent NullReferenceException
-        foreach (var ability in card.ModernAbilities ?? System.Linq.Enumerable.Empty<IAbility>())
+        foreach (var ability in isScreenCard ? System.Linq.Enumerable.Empty<IAbility>() : card.ModernAbilities ?? System.Linq.Enumerable.Empty<IAbility>())
         {
             if (ability.CanActivate(context))
             {
@@ -131,6 +139,12 @@ public class CardPlacementService : ICardPlacementService
 
         // Notify ability executor for OnCardAddedToField triggers on other cards
         _abilityExecutor.ExecuteOnCardAddedToField(card, currentPlayerCard, opponentPlayerCards);
+
+        // F60: what the text of the card says happens once the card is on the board, after the board is announced
+        if (isScreenCard)
+        {
+            _invocationCardScreen.OnPutDown(card, currentPlayerCard, opponentPlayerCards, canvas);
+        }
 
         return true;
     }

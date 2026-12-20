@@ -342,7 +342,8 @@ namespace JDG.DI
                     container.Resolve<IPlayerStatusProvider>(),
                     container.Resolve<ICardSyncService>(),
                     container.Resolve<Transform>(),
-                    container.Resolve<IEffectCardScreen>()
+                    container.Resolve<IEffectCardScreen>(),
+                    container.Resolve<IInvocationCardScreen>()
                 );
             }, Lifetime.Scoped);
 

@@ -105,6 +105,22 @@ namespace JDG.Infrastructure.Cards
         public InGameEquipmentCard EquipmentCard { get; set; }
 
         /// <summary>
+        /// F60: the ability names of the base card, in order (what IInvocationCardScreen reads).
+        /// </summary>
+        public IReadOnlyList<AbilityName> AbilityNames =>
+            (IReadOnlyList<AbilityName>)BaseInvocationCard?.Abilities ?? System.Array.Empty<AbilityName>();
+
+        /// <summary>
+        /// F60: what the rules that depend on the other cards of the board add to the attack now. 0 off the board.
+        /// </summary>
+        public float AuraAttack { get; set; }
+
+        /// <summary>
+        /// F60: what the rules that depend on the other cards of the board add to the defense now. 0 off the board.
+        /// </summary>
+        public float AuraDefense { get; set; }
+
+        /// <summary>
         /// F59: the field card whose bonus this card holds, or null. A card holds the bonus of at most one
         /// field card, at most once.
         /// </summary>

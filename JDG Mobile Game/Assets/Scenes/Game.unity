@@ -1286,8 +1286,8 @@ MonoBehaviour:
   m_OnClick:
     m_PersistentCalls:
       m_Calls:
-      - m_Target: {fileID: 0}
-        m_TargetAssemblyTypeName: CardManager, Assembly-CSharp
+      - m_Target: {fileID: 397230404}
+        m_TargetAssemblyTypeName:
         m_MethodName: UseSpecialAction
         m_Mode: 1
         m_Arguments:

@@ -46,6 +46,9 @@ public class CombatService : ICombatService
     private readonly IEventBus _eventBus;
     private readonly Transform _canvas;
 
+    /// <summary>F60: the rules of the invocations whose ability acts on the screen. Null: every card as before.</summary>
+    private readonly IInvocationCardScreen _invocationCardScreen;
+
     /// <summary>
     /// Phase 166: Interface properties with concrete backing fields.
     /// Internal methods still need InGameInvocationCard for legacy operations.
@@ -76,7 +79,8 @@ public class CombatService : ICombatService
         IAbilityExecutor abilityExecutor,
         ICardSyncService cardSyncService,
         IEventBus eventBus,
-        Transform canvas)
+        Transform canvas,
+        IInvocationCardScreen invocationCardScreen = null)
     {
         // Phase 144: Validate required parameters
         _cardCollectionService = cardCollectionService ?? throw new System.ArgumentNullException(nameof(cardCollectionService));
@@ -85,7 +89,16 @@ public class CombatService : ICombatService
         _cardSyncService = cardSyncService; // Optional - null check on use (for test compatibility)
         _eventBus = eventBus; // Optional - null check on use
         _canvas = canvas; // Optional - can be null in tests
+        _invocationCardScreen = invocationCardScreen; // F60: optional - null check on use
     }
+
+    /// <summary>F60: the card is carried out by the screen, so none of its modern abilities runs.</summary>
+    private bool IsScreenCard(InGameInvocationCard card) =>
+        _invocationCardScreen != null && card != null && _invocationCardScreen.IsScreenCard(card);
+
+    /// <summary>F60: the card cannot be destroyed by the other one (Jean-Louis La Chaussette).</summary>
+    private bool CannotBeDestroyed(InGameInvocationCard card, InGameInvocationCard other) =>
+        _invocationCardScreen != null && !_invocationCardScreen.CanBeDestroyedBy(card, other);
 
     public bool CanAttackerAttack()
     {
@@ -98,6 +111,10 @@ public class CombatService : ICombatService
 
     public bool HasAttackerAction()
     {
+        // F60: with a screen, "Action spéciale" is for the cards the screen says have one (not for a plain card)
+        if (_invocationCardScreen != null)
+            return _attacker != null && _invocationCardScreen.HasAction(_attacker);
+
         return _attacker != null && _attacker.HasAction();
     }
 
@@ -185,6 +202,13 @@ public class CombatService : ICombatService
         var playerCards = _cardCollectionService.GetCurrentPlayerCards();
         var opponentCards = _cardCollectionService.GetOpponentPlayerCards();
 
+        // F60: the screen carries out the action
+        if (_invocationCardScreen != null)
+        {
+            _invocationCardScreen.UseAction(_attacker, playerCards, opponentCards, _canvas);
+            return;
+        }
+
         // Phase 118: Execute modern abilities that are actions
         // Phase 151: Create linked domain Card for proper ability context
         var (context, domainCard) = CreateAbilityContext(_attacker, playerCards);
@@ -215,9 +239,13 @@ public class CombatService : ICombatService
         if (_attacker.CancelEffect)
             return false;
 
+        // F60: the screen says whether the action can be used now
+        var playerCards = _cardCollectionService.GetCurrentPlayerCards();
+        if (_invocationCardScreen != null)
+            return _invocationCardScreen.CanUseAction(_attacker, playerCards, _cardCollectionService.GetOpponentPlayerCards());
+
         // Phase 118: Check if any modern ability can activate
         // Phase 151: Create linked domain Card for proper ability context
-        var playerCards = _cardCollectionService.GetCurrentPlayerCards();
         var (context, _) = CreateAbilityContext(_attacker, playerCards);
 
         // Phase 148: Added null-safe check to prevent NullReferenceException
@@ -239,15 +267,27 @@ public class CombatService : ICombatService
         var playerStatus = _playerStatusProvider.GetCurrentPlayerStatus();
         var opponentStatus = _playerStatusProvider.GetOpponentPlayerStatus();
 
-        // Phase 118: Execute modern abilities with OnDefend trigger for defender
+        // F60: the attack may be taken by another card of the defending side (Patate, Granolax), before any damage
+        if (_invocationCardScreen != null)
+        {
+            _opponent = _invocationCardScreen.ChooseDefender(_attacker, _opponent, opponentCards) as InGameInvocationCard ?? _opponent;
+        }
+
+        // Phase 118: Execute modern abilities with OnDefend trigger for defender (F60: not for a screen card)
         // Phase 151: Create linked domain Cards for proper ability context
         var (defenderContext, defenderDomainCard) = CreateAbilityContext(_opponent, opponentCards);
-        ExecuteModernAbilities(_opponent.ModernAbilities, AbilityTrigger.OnDefend, defenderContext);
+        if (!IsScreenCard(_opponent))
+        {
+            ExecuteModernAbilities(_opponent.ModernAbilities, AbilityTrigger.OnDefend, defenderContext);
+        }
         SyncCardStateIfNeeded(defenderDomainCard);
 
-        // Phase 118: Execute modern abilities with OnAttack trigger for attacker
+        // Phase 118: Execute modern abilities with OnAttack trigger for attacker (F60: not for a screen card)
         var (attackerContext, attackerDomainCard) = CreateAbilityContext(_attacker, playerCards);
-        ExecuteModernAbilities(_attacker.ModernAbilities, AbilityTrigger.OnAttack, attackerContext);
+        if (!IsScreenCard(_attacker))
+        {
+            ExecuteModernAbilities(_attacker.ModernAbilities, AbilityTrigger.OnAttack, attackerContext);
+        }
         SyncCardStateIfNeeded(attackerDomainCard);
 
         // Phase 118: Calculate and apply combat damage (moved from Ability.OnCardAttacked)
@@ -268,6 +308,9 @@ public class CombatService : ICombatService
         {
             defenderDestroyed = HandleNegativeAttackResult(_opponent, playerCards, opponentCards, opponentStatus, resultAttack);
         }
+
+        // F60: what the text of a card says about its attack or its destruction (Sandrine)
+        _invocationCardScreen?.AfterAttack(_attacker, _opponent, playerCards, opponentCards);
 
         // Phase 144: Publish AttackExecutedEvent for attack animations/UI feedback
         _eventBus?.Publish(new AttackExecutedEvent
@@ -346,7 +389,7 @@ public class CombatService : ICombatService
         PlayerStatus currentPlayerStatus,
         float resultAttack)
     {
-        if (!IsEquipmentCardProtected(attacker, playerCards))
+        if (!IsEquipmentCardProtected(attacker, playerCards) && !CannotBeDestroyed(attacker, _opponent))
         {
             bool cardDied = HandleCardDeath(attacker, playerCards, opponentCards);
             if (cardDied)
@@ -369,8 +412,8 @@ public class CombatService : ICombatService
         PlayerCards playerCards,
         PlayerCards opponentCards)
     {
-        bool isProtectedAttacker = IsEquipmentCardProtected(attacker, playerCards);
-        bool isProtectedAttacked = IsEquipmentCardProtected(attackedCard, opponentCards);
+        bool isProtectedAttacker = IsEquipmentCardProtected(attacker, playerCards) || CannotBeDestroyed(attacker, attackedCard);
+        bool isProtectedAttacked = IsEquipmentCardProtected(attackedCard, opponentCards) || CannotBeDestroyed(attackedCard, attacker);
         bool defenderDestroyed = false;
         bool attackerDestroyed = false;
 
@@ -399,7 +442,7 @@ public class CombatService : ICombatService
         PlayerStatus opponentPlayerStatus,
         float resultAttack)
     {
-        if (!IsEquipmentCardProtected(attackedCard, opponentCards))
+        if (!IsEquipmentCardProtected(attackedCard, opponentCards) && !CannotBeDestroyed(attackedCard, _attacker))
         {
             bool cardDied = HandleCardDeath(attackedCard, opponentCards, playerCards);
             if (cardDied)
@@ -474,8 +517,11 @@ public class CombatService : ICombatService
             deadCard.EquipmentCard = null;
         }
 
-        // Increment death counter
-        deadCard.IncrementNumberDeaths();
+        // Increment death counter (F60: with a screen, the yellow bin event counts the death, on every path)
+        if (_invocationCardScreen == null)
+        {
+            deadCard.IncrementNumberDeaths();
+        }
 
         // Execute death abilities via IAbilityExecutor
         _abilityExecutor.ExecuteOnCardDeath(deadCard, ownerCards, opponentCards);

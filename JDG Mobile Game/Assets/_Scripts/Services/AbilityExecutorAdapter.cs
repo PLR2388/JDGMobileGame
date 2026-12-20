@@ -25,11 +25,22 @@ namespace Services
         private readonly ICanvasProvider _canvasProvider;
         private readonly ICardSyncService _cardSyncService;
 
-        public AbilityExecutorAdapter(ICanvasProvider canvasProvider, ICardSyncService cardSyncService)
+        /// <summary>F60: the rules of the invocations whose ability acts on the screen. Null: every card as before.</summary>
+        private readonly IInvocationCardScreen _invocationCardScreen;
+
+        public AbilityExecutorAdapter(
+            ICanvasProvider canvasProvider,
+            ICardSyncService cardSyncService,
+            IInvocationCardScreen invocationCardScreen = null)
         {
             _canvasProvider = canvasProvider ?? throw new System.ArgumentNullException(nameof(canvasProvider));
             _cardSyncService = cardSyncService ?? throw new System.ArgumentNullException(nameof(cardSyncService));
+            _invocationCardScreen = invocationCardScreen;
         }
+
+        /// <summary>F60: the card is carried out by the screen, so none of its modern abilities runs.</summary>
+        private bool IsScreenCard(InGameInvocationCard card) =>
+            _invocationCardScreen != null && _invocationCardScreen.IsScreenCard(card);
 
         #region Modern Ability Helpers
 
@@ -229,6 +240,19 @@ namespace Services
         {
             if (deadCard is InGameInvocationCard concreteDeadCard)
             {
+                // F60: the card is in the yellow bin of its owner (the YellowCards event, not the earlier call of the
+                // combat): the death is counted here, on every path, and the screen carries out the rules of its text.
+                if (_invocationCardScreen != null && ownerCards is PlayerCards owner && owner.YellowCards.Contains(concreteDeadCard))
+                {
+                    concreteDeadCard.IncrementNumberDeaths();
+                    if (_invocationCardScreen.IsScreenCard(concreteDeadCard))
+                    {
+                        _invocationCardScreen.OnSentToYellowBin(concreteDeadCard, ownerCards, opponentCards, _canvasProvider.GetGameCanvas());
+                    }
+                }
+
+                if (IsScreenCard(concreteDeadCard)) return;
+
                 var context = CreateAbilityContext(concreteDeadCard, concreteDeadCard.CardOwner);
                 ExecuteModernAbilities(concreteDeadCard.ModernAbilities, AbilityTrigger.OnDeath, context);
             }
@@ -266,6 +290,8 @@ namespace Services
                 // 2. Trigger existing invocation card abilities on same field
                 foreach (var existingCard in concreteOwner.InvocationCards ?? System.Linq.Enumerable.Empty<InGameInvocationCard>())
                 {
+                    if (IsScreenCard(existingCard)) continue; // F60
+
                     var invocContext = CreateAbilityContext(existingCard, existingCard.CardOwner);
                     ExecuteModernAbilities(existingCard.ModernAbilities, AbilityTrigger.OnCardPlayed, invocContext);
                 }
@@ -286,13 +312,20 @@ namespace Services
                 GiveFieldBonus(concreteOwner.FieldCard, concreteAdded,
                     concreteOwner.IsPlayerOne ? CardOwner.Player1 : CardOwner.Player2);
 
-                // 5. Trigger OnSummon for the added card's modern abilities
-                var summonContext = CreateAbilityContext(concreteAdded, concreteAdded.CardOwner);
-                ExecuteModernAbilities(concreteAdded.ModernAbilities, AbilityTrigger.OnSummon, summonContext);
+                // 5. Trigger OnSummon for the added card's modern abilities (F60: not for a screen card)
+                if (!IsScreenCard(concreteAdded))
+                {
+                    var summonContext = CreateAbilityContext(concreteAdded, concreteAdded.CardOwner);
+                    ExecuteModernAbilities(concreteAdded.ModernAbilities, AbilityTrigger.OnSummon, summonContext);
+                }
 
                 // Phase 143: Sync all field cards after ability executions
                 var ownerPlayerId = PlayerId.FromCardOwner(concreteAdded.CardOwner);
                 _cardSyncService.SyncAllFieldCards(ownerPlayerId, concreteOwner);
+
+                // 6. F60: the bonuses and flags that depend on the board are recomputed for the whole side. This comes
+                // last, after the sync of step 5. The put-down is announced twice; the second call changes nothing.
+                _invocationCardScreen?.OnInvocationAdded(concreteAdded, concreteOwner);
             }
         }
 
@@ -306,6 +339,9 @@ namespace Services
             if (removedCard is InGameInvocationCard concreteRemoved)
             {
                 TakeFieldBonusBack(concreteRemoved);
+
+                // F60: the card gives up its own bonus and the board is recomputed (the opponent is not needed)
+                if (ownerCards != null) _invocationCardScreen?.OnInvocationRemoved(concreteRemoved, ownerCards);
             }
         }
 
@@ -354,7 +390,7 @@ namespace Services
             {
                 foreach (var invocation in concretePlayer.InvocationCards ?? System.Linq.Enumerable.Empty<InGameInvocationCard>())
                 {
-                    if (invocation is InGameInvocationCard invocationCard)
+                    if (invocation is InGameInvocationCard invocationCard && !IsScreenCard(invocationCard))
                     {
                         var context = CreateAbilityContext(invocationCard, invocationCard.CardOwner);
                         ExecuteModernAbilities(invocationCard.ModernAbilities, AbilityTrigger.OnTurnStart, context);
@@ -389,7 +425,7 @@ namespace Services
             {
                 foreach (var invocation in concretePlayer.InvocationCards ?? System.Linq.Enumerable.Empty<InGameInvocationCard>())
                 {
-                    if (invocation is InGameInvocationCard invocationCard)
+                    if (invocation is InGameInvocationCard invocationCard && !IsScreenCard(invocationCard))
                     {
                         var context = CreateAbilityContext(invocationCard, invocationCard.CardOwner);
                         ExecuteModernAbilities(invocationCard.ModernAbilities, AbilityTrigger.OnTurnEnd, context);

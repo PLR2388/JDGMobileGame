@@ -423,6 +423,16 @@ public class GameLoop : MonoBehaviour
     }
 
     /// <summary>
+    /// F60: the "Action spéciale" button of the invocation menu. Hides the menu, then the combat service
+    /// carries out the action of the touched card (the SpecialButton of Game.unity calls it).
+    /// </summary>
+    public void UseSpecialAction()
+    {
+        _invocationMenuService.Hide();
+        _combatService.UseSpecialAction();
+    }
+
+    /// <summary>
     /// Display the MessageBox with the available opponents.
     /// Phase 127: Uses CardSelectorPresenter directly with interface types.
     /// Phase 140: Added tracing for debugging target display.
