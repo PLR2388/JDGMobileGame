@@ -19,4 +19,4 @@ MonoBehaviour:
   type: 2
   materialCard: {fileID: 2100000, guid: dbb6ce8f37c259d46becd94cbbcbc244, type: 2}
   collector: 0
-  EquipmentAbilities: 03000000
+  EquipmentAbilities: 04000000

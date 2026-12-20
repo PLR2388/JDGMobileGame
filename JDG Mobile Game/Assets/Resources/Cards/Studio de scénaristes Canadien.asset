@@ -22,7 +22,7 @@ MonoBehaviour:
   _invocationCardStats:
     Attack: 1
     Defense: 1
-    Families: 01000000
+    Families: 02000000
     AffectedByEffect: 1
   Conditions: 
   Abilities: 36000000

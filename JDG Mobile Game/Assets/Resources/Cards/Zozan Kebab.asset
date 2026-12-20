@@ -19,6 +19,6 @@ MonoBehaviour:
   type: 3
   materialCard: {fileID: 2100000, guid: a97f23475120d2d4e8bd1ec2473247ca, type: 2}
   collector: 0
-  family: 10
+  family: 11
   fieldCardEffect: {fileID: 11400000, guid: 2f1ec6777a41f9449b6f0a2c8813b31f, type: 2}
-  FieldAbilities: 00000000
+  FieldAbilities: 01000000

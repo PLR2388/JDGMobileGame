@@ -21,7 +21,7 @@ MonoBehaviour:
   _invocationCardStats:
     Attack: 1.5
     Defense: 3.5
-    Families: 05000000
+    Families: 06000000
     InvocationConditions: {fileID: 0}
     InvocationStartEffect: {fileID: 0}
     InvocationPermEffect: {fileID: 0}

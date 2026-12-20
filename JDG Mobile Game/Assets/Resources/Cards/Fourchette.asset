@@ -22,7 +22,7 @@ MonoBehaviour:
   _invocationCardStats:
     Attack: 2
     Defense: 2
-    Families: 06000000
+    Families: 07000000
     InvocationConditions: {fileID: 0}
     InvocationStartEffect: {fileID: 11400000, guid: e4aba13b2d8b1a44d890c70718f8026c,
       type: 2}
