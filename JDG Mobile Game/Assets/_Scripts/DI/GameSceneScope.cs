@@ -14,6 +14,9 @@ using OnePlayer.DialogueBox;
 using UnityEngine;
 using VContainer;
 using VContainer.Unity;
+using IPlayerRepository = JDG.Application.Repositories.IPlayerRepository;
+using PlayerRepository = JDG.Infrastructure.Repositories.PlayerRepository;
+using ScreenPlayerMirror = JDG.Bridge.ScreenPlayerMirror;
 
 namespace JDG.DI
 {
@@ -350,6 +353,18 @@ namespace JDG.DI
                 );
             }, Lifetime.Scoped);
 
+            // F57: what the two PlayerCards and the life points show, as the players of IPlayerRepository.
+            // Attached to the repository in the build callback below. Disposing it detaches it.
+            builder.Register<ScreenPlayerMirror>(container =>
+            {
+                return new ScreenPlayerMirror(
+                    player1CardManager.GetComponent<PlayerCards>(),
+                    player2CardManager.GetComponent<PlayerCards>(),
+                    container.Resolve<IPlayerService>(),
+                    container.Resolve<IPlayerRepository>() as PlayerRepository
+                );
+            }, Lifetime.Scoped);
+
 #if UNITY_EDITOR
             Debug.Log("GameSceneScope: Registered ITurnService and ICardDrawService with PlayerCardManagers");
             Debug.Log("GameSceneScope: Scene-specific services registered");
@@ -363,6 +378,17 @@ namespace JDG.DI
 #if UNITY_EDITOR
                 Debug.Log("GameSceneScope: Injecting dependencies into scene MonoBehaviours...");
 #endif
+
+                // F57: a game starts with its two players at full life, and the players of IPlayerRepository
+                // follow the screen from now on (before PlayerStatus reads its life points in Start).
+                container.Resolve<IPlayerService>().ResetPlayers();
+                var playerRepository = container.Resolve<IPlayerRepository>() as PlayerRepository;
+                if (playerRepository == null)
+                {
+                    throw new System.InvalidOperationException(
+                        "GameSceneScope: IPlayerRepository is not a PlayerRepository; the players of the game cannot follow the screen.");
+                }
+                playerRepository.Attach(container.Resolve<ScreenPlayerMirror>());
 
                 // ============================================
                 // CRITICAL ORDER DEPENDENCY - DO NOT REORDER
@@ -544,6 +570,17 @@ namespace JDG.DI
             {
                 var canvasProvider = Container?.Resolve<CanvasProviderService>();
                 canvasProvider?.ClearCanvas();
+            }
+            catch (System.Exception)
+            {
+                // Container might already be disposed, which is fine
+            }
+
+            // F57: the mirror follows the PlayerCards of this scene; once they go, the repository must stop reading them.
+            // Disposing twice (the container disposes it too) does nothing.
+            try
+            {
+                Container?.Resolve<ScreenPlayerMirror>()?.Dispose();
             }
             catch (System.Exception)
             {

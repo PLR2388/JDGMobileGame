@@ -231,6 +231,11 @@ namespace JDG.Infrastructure.Cards
             blockAttackNextTurn = false;
         }
 
+        /// <summary>
+        /// True while the attack of the card is blocked (BlockAttack was called and UnblockAttack was not).
+        /// </summary>
+        public bool IsAttackBlocked => blockAttackNextTurn;
+
         public bool IsAffectedByEffectCard { get; set; } = true;
 
         /// <summary>

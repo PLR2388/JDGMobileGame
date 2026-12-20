@@ -20,6 +20,7 @@ namespace JDG.Domain.Entities
         private readonly List<Card> _hand;
         private readonly List<Card> _field;
         private readonly List<Card> _graveyard;
+        private readonly List<Card> _effectCards;
 
         // Player State (ECS: can become components)
         public float Health { get; private set; }
@@ -33,6 +34,10 @@ namespace JDG.Domain.Entities
         public IReadOnlyList<Card> Hand => _hand.AsReadOnly();
         public IReadOnlyList<Card> Field => _field.AsReadOnly();
         public IReadOnlyList<Card> Graveyard => _graveyard.AsReadOnly();
+
+        // Effect cards in play and the field card. Never part of Field, which holds invocations only (cap of 4).
+        public IReadOnlyList<Card> EffectCards => _effectCards.AsReadOnly();
+        public Card FieldCard { get; }
 
         // Counts (for UI and logic)
         public int DeckCount => _deck.Count;
@@ -53,6 +58,38 @@ namespace JDG.Domain.Entities
             _hand = new List<Card>();
             _field = new List<Card>();
             _graveyard = new List<Card>();
+            _effectCards = new List<Card>();
+        }
+
+        /// <summary>
+        /// Builds a player in a given state (every zone and the life points), for a player read from the screen.
+        /// The order of each list is kept; the top of the pile is the last element, as in DrawCard.
+        /// Health is clamped to [0, maxHealth].
+        /// </summary>
+        public Player(
+            PlayerId id,
+            IEnumerable<Card> deck,
+            IEnumerable<Card> hand,
+            IEnumerable<Card> field,
+            IEnumerable<Card> graveyard,
+            IEnumerable<Card> effectCards,
+            Card fieldCard,
+            float health,
+            float maxHealth = 30f)
+        {
+            Id = id;
+            MaxHealth = maxHealth;
+            Health = Math.Min(maxHealth, Math.Max(0f, health));
+            Shields = 0;
+            BlockAttack = false;
+            SkipCurrentDraw = false;
+
+            _deck = new List<Card>(deck ?? Enumerable.Empty<Card>());
+            _hand = new List<Card>(hand ?? Enumerable.Empty<Card>());
+            _field = new List<Card>(field ?? Enumerable.Empty<Card>());
+            _graveyard = new List<Card>(graveyard ?? Enumerable.Empty<Card>());
+            _effectCards = new List<Card>(effectCards ?? Enumerable.Empty<Card>());
+            FieldCard = fieldCard;
         }
 
         #region Card Operations
