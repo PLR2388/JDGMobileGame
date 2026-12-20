@@ -92,13 +92,18 @@ public class TurnService : ITurnService
         ApplyEffectOnTurnStart(copyEffectCards, playerStatus, playerCards, opponentStatus, opponentCards);
         ApplyEffectOnTurnStart(copyOpponentEffectCards, opponentStatus, opponentCards, playerStatus, playerCards);
 
-        ApplyFieldOnTurnStart(playerCards, playerStatus);
+        ApplyFieldOnTurnStart(playerCards, opponentCards, playerStatus);
     }
 
     public void HandleEndTurn()
     {
         var currentCardManager = GetCurrentPlayerCardManager();
         currentCardManager.ProcessEndOfTurn();
+
+        // F64: Convocation au lycée asks whether it is kept, at the end of each turn of its owner
+        if (_effectCardScreen == null) return;
+        var (playerCards, opponentCards) = GetCurrentAndOpponentCards();
+        _effectCardScreen.OnTurnEnd(playerCards, opponentCards, _canvas);
     }
 
     private (PlayerCards current, PlayerCards opponent) GetCurrentAndOpponentCards()
@@ -239,8 +244,12 @@ public class TurnService : ITurnService
     /// Phase 116: Updated to use modern IAbility with AbilityTrigger.OnTurnStart.
     /// Phase 151: Field abilities don't require SourceCard since they don't reference themselves.
     /// </summary>
-    private void ApplyFieldOnTurnStart(PlayerCards playerCards, PlayerStatus playerStatus)
+    private void ApplyFieldOnTurnStart(PlayerCards playerCards, PlayerCards opponentCards, PlayerStatus playerStatus)
     {
+        // F64: Filtre dégueulasse FMV cancels the effects of the field cards
+        if (EffectCardRules.FieldEffectsCancelled(playerCards, opponentCards))
+            return;
+
         if (playerCards.FieldCard == null)
             return;
 

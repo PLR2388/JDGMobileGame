@@ -93,8 +93,9 @@ namespace JDG.Infrastructure.Services
         {
             _modernAbilityDictionary = new Dictionary<DomainEffectAbilityName, IAbility>
             {
+                // F64: the screen does these four cards (IEffectCardScreen): the domain ability does not run a second time
                 // Hand manipulation
-                [DomainEffectAbilityName.LimitHandCardTo5] = _factory.CreateLimitHand(5),
+                [DomainEffectAbilityName.LimitHandCardTo5] = new DefaultAbility(),
 
                 // Damage abilities
                 [DomainEffectAbilityName.Lose2Point5StarsByInvocations] = _factory.CreateDamageOpponent(
@@ -137,7 +138,7 @@ namespace JDG.Infrastructure.Services
 
                 // Stat modification abilities
                 [DomainEffectAbilityName.SwitchAtkDef] = new DefaultAbility(),
-                [DomainEffectAbilityName.DivideDEFOpponentBy2] = _factory.CreateDivideDefense(2),
+                [DomainEffectAbilityName.DivideDEFOpponentBy2] = new DefaultAbility(),
 
                 // Shield abilities
                 [DomainEffectAbilityName.Add3ShieldsForUser] = new DefaultAbility(),
@@ -146,7 +147,8 @@ namespace JDG.Infrastructure.Services
                 [DomainEffectAbilityName.Control1OpponentInvocationCard] = new DefaultAbility(),
 
                 // Field effect abilities
-                [DomainEffectAbilityName.ApplyFamilyFieldToInvocations] = _factory.CreateApplyFamilyField(0.5f)
+                [DomainEffectAbilityName.ApplyFamilyFieldToInvocations] = new DefaultAbility(),
+                [DomainEffectAbilityName.CancelFieldCardEffects] = new DefaultAbility()
             };
         }
     }

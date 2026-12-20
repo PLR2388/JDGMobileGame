@@ -34,7 +34,8 @@ public class PlayerCardManager : MonoBehaviour
     /// Draws a card from the deck. If the deck is empty, invokes the provided callback.
     /// </summary>
     /// <param name="onEmptyDeckCallback">Action to perform if the deck is empty.</param>
-    public void DrawCard(UnityAction onEmptyDeckCallback)
+    /// <param name="withFieldBonus">False while the effects of the field cards are cancelled (F64): one card, no bonus draw.</param>
+    public void DrawCard(UnityAction onEmptyDeckCallback, bool withFieldBonus = true)
     {
         if (PlayerCards.SkipCurrentDraw)
         {
@@ -46,7 +47,7 @@ public class PlayerCardManager : MonoBehaviour
 
             // F59: Le grenier and the like: more cards from the top of the pile. A missing card is not drawn
             // and does not end the game.
-            var bonusDraws = PlayerCards.FieldCard?.ModernFieldAbilities?
+            var bonusDraws = !withFieldBonus ? 0 : PlayerCards.FieldCard?.ModernFieldAbilities?
                 .OfType<DrawBonusFieldAbility>().Sum(ability => ability.BonusDraws) ?? 0;
             for (var i = 0; i < bonusDraws && PlayerCards.Deck.Count > 0; i++)
             {

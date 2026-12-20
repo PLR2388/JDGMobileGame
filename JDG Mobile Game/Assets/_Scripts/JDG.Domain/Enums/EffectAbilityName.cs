@@ -32,6 +32,8 @@ namespace JDG.Domain.Enums
         DestroyOpponentInvocationCard,
         Lose1HPPerOpponentHandCards,
         GetBackAllHPBySacrifice5AtkDef,
-        Control1OpponentInvocationCard
+        Control1OpponentInvocationCard,
+        /// <summary>Cancels the effects of every field card for this turn and the next (Filtre dégueulasse FMV).</summary>
+        CancelFieldCardEffects
     }
 }

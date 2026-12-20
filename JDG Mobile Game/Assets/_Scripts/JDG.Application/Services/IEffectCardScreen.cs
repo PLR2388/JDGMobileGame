@@ -29,5 +29,12 @@ namespace JDG.Application.Services
         /// to the yellow bin of its owner.
         /// </summary>
         void OnTurnStart(IPlayerCardCollection currentPlayer, IPlayerCardCollection opponent);
+
+        /// <summary>
+        /// F64: called at the end of a turn, after the end-of-turn rules of the cards. Acts only on the effect cards
+        /// of <paramref name="currentPlayer"/> (Convocation au lycée asks whether it is kept).
+        /// </summary>
+        /// <param name="canvas">The Unity Transform of the canvas (passed as object to avoid a Unity dependency).</param>
+        void OnTurnEnd(IPlayerCardCollection currentPlayer, IPlayerCardCollection opponent, object canvas);
     }
 }

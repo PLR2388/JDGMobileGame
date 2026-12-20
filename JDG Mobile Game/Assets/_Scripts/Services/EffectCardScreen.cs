@@ -21,10 +21,16 @@ public class EffectCardScreen : IEffectCardScreen
     private const float MaxLife = 30f;
     private const int MaxInvocations = 4;
     private const int OrderedCards = 5;
+    private const int HandLimit = 5;
+    private const float FamilyKeepCost = 0.5f;
 
-    /// <summary>The 19 screen cards.</summary>
+    /// <summary>The 19 screen cards of F58 and the 4 of F64.</summary>
     private static readonly HashSet<DomainEffectAbilityName> Handled = new HashSet<DomainEffectAbilityName>
     {
+        DomainEffectAbilityName.LimitHandCardTo5,
+        DomainEffectAbilityName.DivideDEFOpponentBy2,
+        DomainEffectAbilityName.ApplyFamilyFieldToInvocations,
+        DomainEffectAbilityName.CancelFieldCardEffects,
         DomainEffectAbilityName.DestroyOpponentInvocationCard,
         DomainEffectAbilityName.DestroyFieldFor7HalfCost,
         DomainEffectAbilityName.DestroyOneCardByRemovingOneHandCard,
@@ -118,7 +124,13 @@ public class EffectCardScreen : IEffectCardScreen
             case DomainEffectAbilityName.DoubleAttackPerTurn:
                 return p.InvocationCards.Count > 0;
             case DomainEffectAbilityName.ManiabilitePourrieSkipAttackForOpponent:
+            case DomainEffectAbilityName.LimitHandCardTo5:
+            case DomainEffectAbilityName.CancelFieldCardEffects:
                 return true;
+            case DomainEffectAbilityName.DivideDEFOpponentBy2:
+                return o.InvocationCards.Count > 0;
+            case DomainEffectAbilityName.ApplyFamilyFieldToInvocations:
+                return p.FieldCard != null && p.InvocationCards.Count > 0;
             case DomainEffectAbilityName.Add3ShieldsForUser:
                 return p.InvocationCards.Count == 0;
             case DomainEffectAbilityName.DirectAttackIfUnder5HP:
@@ -316,7 +328,134 @@ public class EffectCardScreen : IEffectCardScreen
 
             case DomainEffectAbilityName.DirectAttackIfUnder5HP:
                 break; // CombatService lets the player be attacked while the card is in EffectCards
+
+            case DomainEffectAbilityName.LimitHandCardTo5:
+                // the owner first, the opponent once the window of the owner ends
+                LimitHand(p, canvas, () => LimitHand(o, canvas, null));
+                break;
+
+            case DomainEffectAbilityName.DivideDEFOpponentBy2:
+            {
+                var halved = new Dictionary<InGameInvocationCard, float>();
+                foreach (var invocation in o.InvocationCards.ToList())
+                {
+                    var half = invocation.Defense / 2f;
+                    invocation.Defense -= half;
+                    halved[invocation] = half;
+                }
+
+                AddUndo(self, () =>
+                {
+                    foreach (var pair in halved.Where(each => o.InvocationCards.Contains(each.Key)))
+                        pair.Key.Defense += pair.Value;
+                });
+                break;
+            }
+
+            case DomainEffectAbilityName.CancelFieldCardEffects:
+                // step 1 of the executor takes the bonus back; step 2 gives nothing, the effects are cancelled
+                RefreshFieldBonus(p, o);
+                break;
+
+            case DomainEffectAbilityName.ApplyFamilyFieldToInvocations:
+                if (p.FieldCard == null) break;
+                foreach (var invocation in p.InvocationCards)
+                    invocation.Families = new[] { p.FieldCard.Family };
+                _abilities?.ExecuteOnFieldCardChanged(p.FieldCard, p.FieldCard, p, o);
+                break;
         }
+    }
+
+    /// <summary>
+    /// F64: a player draws or discards until holding five cards. A short pile does not end the game. More than five:
+    /// the player chooses the cards to discard; a wrong number of cards is told and the window stays.
+    /// </summary>
+    private void LimitHand(PlayerCards side, object canvas, System.Action next)
+    {
+        var count = side.HandCards.Count;
+        if (count <= HandLimit)
+        {
+            for (var held = count; held < HandLimit && side.Deck.Count > 0; held++)
+            {
+                var top = side.Deck[side.Deck.Count - 1];
+                side.HandCards.Add(top);
+                side.Deck.RemoveAt(side.Deck.Count - 1);
+            }
+
+            next?.Invoke();
+            return;
+        }
+
+        var excess = count - HandLimit;
+        _dialogs.ShowCardSelector(canvas, new CardSelectorOptions
+        {
+            Title = string.Format(Text(LocalizationKeys.CARDS_SELECTOR_TITLE_CHOICE_REMOVE_CARDS_FROM_HAND),
+                Who(side) == JDG.Domain.CardOwner.Player1 ? "1" : "2", excess),
+            Cards = side.HandCards.Cast<object>().ToList(),
+            ShowOkButton = true,
+            NumberCardSelection = excess,
+            OnOkMultiple = chosen =>
+            {
+                var cards = chosen.OfType<InGameCard>().ToList();
+                if (cards.Count != excess)
+                {
+                    Warn(canvas, string.Format(Text(LocalizationKeys.WARNING_MUST_CHOOSE_CARDS), excess));
+                    return;
+                }
+
+                foreach (var card in cards) Discard(side, card);
+                next?.Invoke();
+            }
+        });
+    }
+
+    /// <summary>
+    /// F64: the bonus of the field card of each side is worked out again, with the cancel (or the family) as it stands now.
+    /// </summary>
+    private void RefreshFieldBonus(PlayerCards a, PlayerCards b)
+    {
+        if (a.FieldCard != null) _abilities?.ExecuteOnFieldCardChanged(a.FieldCard, a.FieldCard, a, b);
+        if (b.FieldCard != null) _abilities?.ExecuteOnFieldCardChanged(b.FieldCard, b.FieldCard, b, a);
+    }
+
+    private static bool Names(InGameEffectCard effect, DomainEffectAbilityName name) =>
+        effect.EffectAbilityNames.Contains(name);
+
+    /// <summary>
+    /// F64: at the end of each turn of its owner, Convocation au lycée asks whether it is kept.
+    /// </summary>
+    public void OnTurnEnd(IPlayerCardCollection currentPlayer, IPlayerCardCollection opponent, object canvas)
+    {
+        if (!(currentPlayer is PlayerCards p) || !(opponent is PlayerCards o)) return;
+
+        foreach (var effect in p.EffectCards.Where(each => Names(each, DomainEffectAbilityName.ApplyFamilyFieldToInvocations)).ToList())
+        {
+            var card = effect;
+            _dialogs.ShowMessageBox(canvas, new MessageBoxOptions
+            {
+                Title = Text(LocalizationKeys.ACTION_TITLE),
+                Message = string.Format(Text(LocalizationKeys.ACTION_CONTINUE_APPLY_FAMILY_MESSAGE), "0,5"),
+                ShowPositiveButton = true,
+                ShowNegativeButton = true,
+                OnPositive = () => ChangeLife(p, -FamilyKeepCost),
+                OnNegative = () => DropFamily(card, p, o)
+            });
+        }
+    }
+
+    /// <summary>
+    /// F64: Convocation au lycée is not kept: it goes to the yellow bin, the invocations get their own families
+    /// back and lose the bonus they no longer qualify for.
+    /// </summary>
+    private void DropFamily(InGameEffectCard card, PlayerCards p, PlayerCards o)
+    {
+        if (!p.EffectCards.Remove(card)) return;
+        p.YellowCards.Add(card);
+
+        foreach (var invocation in p.InvocationCards)
+            invocation.Families = invocation.BaseInvocationCard.BaseInvocationCardStats.Families;
+
+        if (p.FieldCard != null) _abilities?.ExecuteOnFieldCardChanged(p.FieldCard, p.FieldCard, p, o);
     }
 
     private void DestroyEverything(PlayerCards p, PlayerCards o, InGameEffectCard self, object canvas)
@@ -426,19 +565,31 @@ public class EffectCardScreen : IEffectCardScreen
                 RunUndo(effect);
                 side.EffectCards.Remove(effect);
                 side.YellowCards.Add(effect);
+                BonusBackAfterCancel(effect, current, other);
             }
         }
     }
 
-    /// <summary>The cards this screen moves out: the screen cards and the damage cards (the 4 cards of F64 stay as they are).</summary>
+    /// <summary>F64: once Filtre dégueulasse FMV is gone, the bonus of the field cards is given back.</summary>
+    private void BonusBackAfterCancel(InGameEffectCard effect, PlayerCards a, PlayerCards b)
+    {
+        if (Names(effect, DomainEffectAbilityName.CancelFieldCardEffects)) RefreshFieldBonus(a, b);
+    }
+
+    /// <summary>
+    /// The cards this screen moves out at a turn start: the screen cards and the damage cards.
+    /// Convocation au lycée stays until its owner answers no (OnTurnEnd).
+    /// </summary>
     private static bool Leaves(InGameEffectCard effect) =>
-        effect.EffectAbilityNames.Any(name => Handled.Contains(name) || Damage.Contains(name));
+        effect.EffectAbilityNames.Any(name =>
+            (Handled.Contains(name) && name != DomainEffectAbilityName.ApplyFamilyFieldToInvocations) || Damage.Contains(name));
 
     /// <summary>Unless a card says otherwise, it leaves at the start of the next turn.</summary>
     private bool TimeEnds(InGameEffectCard effect, PlayerCards side, PlayerCards current)
     {
         var names = effect.EffectAbilityNames;
-        if (names.Contains(DomainEffectAbilityName.ManiabilitePourrieSkipAttackForOpponent))
+        if (names.Contains(DomainEffectAbilityName.ManiabilitePourrieSkipAttackForOpponent)
+            || names.Contains(DomainEffectAbilityName.CancelFieldCardEffects))
             return ReferenceEquals(side, current); // the start of the turn of its owner
         if (names.Contains(DomainEffectAbilityName.Add3ShieldsForUser))
             return _players.GetPlayerState(Who(side)).ShieldCount == 0;
@@ -500,6 +651,8 @@ public class EffectCardScreen : IEffectCardScreen
 
         var home = card.CardOwner == Who(a) ? a : b;
         if (!home.YellowCards.Contains(card)) home.YellowCards.Add(card);
+
+        if (card is InGameEffectCard gone) BonusBackAfterCancel(gone, a, b);
     }
 
     private static void Discard(PlayerCards side, InGameCard card)
@@ -570,12 +723,14 @@ public class EffectCardScreen : IEffectCardScreen
         });
     }
 
-    private void Warn(object canvas, LocalizationKeys message)
+    private void Warn(object canvas, LocalizationKeys message) => Warn(canvas, Text(message));
+
+    private void Warn(object canvas, string message)
     {
         _dialogs.ShowMessageBox(canvas, new MessageBoxOptions
         {
             Title = Text(LocalizationKeys.WARNING_TITLE),
-            Message = Text(message),
+            Message = message,
             ShowOkButton = true
         });
     }

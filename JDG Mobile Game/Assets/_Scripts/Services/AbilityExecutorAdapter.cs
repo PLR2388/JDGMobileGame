@@ -28,6 +28,10 @@ namespace Services
         /// <summary>F60: the rules of the invocations whose ability acts on the screen. Null: every card as before.</summary>
         private readonly IInvocationCardScreen _invocationCardScreen;
 
+        /// <summary>F64: the field abilities each invocation was given the bonus of (see TakeFieldBonusBack).</summary>
+        private readonly System.Collections.Generic.Dictionary<InGameInvocationCard, System.Collections.Generic.List<IAbility>>
+            _givenBonus = new System.Collections.Generic.Dictionary<InGameInvocationCard, System.Collections.Generic.List<IAbility>>();
+
         public AbilityExecutorAdapter(
             ICanvasProvider canvasProvider,
             ICardSyncService cardSyncService,
@@ -194,15 +198,18 @@ namespace Services
             context.TargetCard = _cardSyncService.CreateLinkedCard(card);
             if (context.TargetCard == null) return;
 
-            var given = false;
+            var given = new System.Collections.Generic.List<IAbility>();
             foreach (var ability in abilities)
             {
                 if (ability.CanActivate(context) && ability.Execute(context).IsSuccess)
-                    given = true;
+                    given.Add(ability);
             }
 
             SyncAndClear(context.TargetCard, card);
-            if (given) card.FieldBonusFrom = field;
+            if (given.Count == 0) return;
+
+            card.FieldBonusFrom = field;
+            _givenBonus[card] = given; // F64: taken back as given, whatever the families of the card became meanwhile
         }
 
         /// <summary>
@@ -217,16 +224,17 @@ namespace Services
             context.TargetCard = _cardSyncService.CreateLinkedCard(card);
             if (context.TargetCard == null) return;
 
-            // shortcut: the abilities that still match the card are reverted; a card whose family changed
-            // since it got the bonus keeps it, upgrade when a card changes family while a field card is on.
-            foreach (var ability in FieldBonusAbilities(field))
-            {
-                if (ability.CanActivate(context))
-                    ((IRevertibleAbility)ability).Revert(context);
-            }
+            // F64: what was given is taken back, even when Convocation au lycée has changed the families since.
+            // A card with no record (its bonus set from outside) is reverted when its abilities still match it.
+            var held = _givenBonus.TryGetValue(card, out var given)
+                ? given
+                : FieldBonusAbilities(field).FindAll(ability => ability.CanActivate(context));
+            foreach (var ability in held)
+                ((IRevertibleAbility)ability).Revert(context);
 
             SyncAndClear(context.TargetCard, card);
             card.FieldBonusFrom = null;
+            _givenBonus.Remove(card);
         }
 
         #endregion
@@ -309,8 +317,12 @@ namespace Services
                 // 4. F59: the bonus of the owner's field card goes to the added card alone, once. This comes before the
                 // sync of step 5, which matches the cards by title. The put-down is announced twice (the collection
                 // event and CardPlacementService): FieldBonusFrom makes the second call harmless.
-                GiveFieldBonus(concreteOwner.FieldCard, concreteAdded,
-                    concreteOwner.IsPlayerOne ? CardOwner.Player1 : CardOwner.Player2);
+                // F64: Convocation au lycée gives the field family first; Filtre dégueulasse FMV gives no bonus at all.
+                if (EffectCardRules.GivesFieldFamily(concreteOwner))
+                    concreteAdded.Families = new[] { concreteOwner.FieldCard.Family };
+                if (!EffectCardRules.FieldEffectsCancelled(concreteOwner, concreteOpponent))
+                    GiveFieldBonus(concreteOwner.FieldCard, concreteAdded,
+                        concreteOwner.IsPlayerOne ? CardOwner.Player1 : CardOwner.Player2);
 
                 // 5. Trigger OnSummon for the added card's modern abilities (F60: not for a screen card)
                 if (!IsScreenCard(concreteAdded))
@@ -367,8 +379,22 @@ namespace Services
                 }
             }
 
+            // 1b. F64: Convocation au lycée: every invocation of the owner has the family of the field card
+            // (its own families when there is none)
+            if (EffectCardRules.GivesFieldFamily(concreteOwner))
+            {
+                foreach (var invocation in board)
+                {
+                    invocation.Families = newFieldCard is InGameFieldCard family
+                        ? new[] { family.Family }
+                        : invocation.BaseInvocationCard.BaseInvocationCardStats.Families;
+                }
+            }
+
             // 2. The bonus of the new one goes to every invocation of the owner that holds none
-            if (newFieldCard is InGameFieldCard concreteNew)
+            // (F64: none while Filtre dégueulasse FMV cancels the effects of the field cards)
+            if (newFieldCard is InGameFieldCard concreteNew &&
+                !EffectCardRules.FieldEffectsCancelled(concreteOwner, opponentCards))
             {
                 foreach (var invocation in board)
                 {
@@ -397,7 +423,7 @@ namespace Services
                     }
                 }
 
-                if (concretePlayer.FieldCard != null)
+                if (concretePlayer.FieldCard != null && !EffectCardRules.FieldEffectsCancelled(concretePlayer, opponentCards))
                 {
                     var fieldContext = CreateAbilityContext(concretePlayer.FieldCard, concretePlayer.FieldCard.CardOwner);
                     ExecuteModernAbilities(concretePlayer.FieldCard.ModernFieldAbilities, AbilityTrigger.OnTurnStart, fieldContext);
@@ -432,7 +458,7 @@ namespace Services
                     }
                 }
 
-                if (concretePlayer.FieldCard != null)
+                if (concretePlayer.FieldCard != null && !EffectCardRules.FieldEffectsCancelled(concretePlayer, opponentCards))
                 {
                     var fieldContext = CreateAbilityContext(concretePlayer.FieldCard, concretePlayer.FieldCard.CardOwner);
                     ExecuteModernAbilities(concretePlayer.FieldCard.ModernFieldAbilities, AbilityTrigger.OnTurnEnd, fieldContext);

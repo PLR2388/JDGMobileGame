@@ -60,6 +60,13 @@ public class CardDrawService : ICardDrawService
             return;
         }
 
+        // F64: Filtre dégueulasse FMV cancels the field cards: no Fistiland offer, one card and no bonus draw
+        if (EffectCardRules.FieldEffectsCancelled(_player1CardManager?.PlayerCards, _player2CardManager?.PlayerCards))
+        {
+            currentCardManager.DrawCard(onNoCard, withFieldBonus: false);
+            return;
+        }
+
         // F59: Fistiland: the player answers first; the usual draw runs when the answer is no
         var family = FistilandFamily(currentCardManager.PlayerCards);
         if (family != null)

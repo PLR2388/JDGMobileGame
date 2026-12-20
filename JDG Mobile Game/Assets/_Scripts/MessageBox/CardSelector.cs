@@ -259,7 +259,12 @@ public class CardSelector : MonoBehaviour, IMessageBoxBaseComponent
         var cardSelectorConfig = config as CardSelectorConfig;
 
         GetChildGameObject(newGameObject, "Cards").SetActive(true);
-        GetDescriptionTextGameObject(newGameObject).SetActive(false);
+        var description = GetDescriptionTextGameObject(newGameObject);
+        description.SetActive(false);
+        // F64: the window shows no description; its hidden DescriptionText carries the title, so the title of a
+        // window can be read from its DescriptionText as the one of a message box (and not stay "New Text")
+        if (description.TryGetComponent<TMPro.TMP_Text>(out var descriptionText))
+            descriptionText.text = cardSelectorConfig?.Title;
 
         var displayCardsScript = GetDisplayCards(newGameObject);
         displayCardsScript.CardsList = cardSelectorConfig?.Cards;

@@ -325,6 +325,8 @@ namespace JDG.DI
             var player2CardManager = playerCardManagers[1];
 
             // F58: the card rules, choice windows and lifetimes of the effect cards carried out on the screen
+            // F64: also the four cards Bloue touche, Quart de smiley sur la main, Filtre dégueulasse FMV and
+            // Convocation au lycée; it takes the IAbilityExecutor singleton of the root scope (field bonus, field family)
             builder.Register<IEffectCardScreen, EffectCardScreen>(Lifetime.Scoped);
 
             // ITurnService - depends on GameStateService, PlayerCardManagers, IPlayerStatusProvider, ICardSyncService, Transform
@@ -333,6 +335,8 @@ namespace JDG.DI
             // 1. GameSceneScope (LifetimeScope) is destroyed on scene unload
             // 2. VContainer disposes the container, releasing these lambdas
             // 3. Services are Scoped lifetime, destroyed with the container
+            // F64: the effect card screen is the last-but-one argument: TurnService.HandleEndTurn calls its OnTurnEnd
+            // (Convocation au lycée asks whether it is kept) and OnTurnStart moves the cards whose time ends.
             builder.Register<ITurnService>(container =>
             {
                 return new TurnService(
