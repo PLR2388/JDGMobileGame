@@ -72,8 +72,20 @@ public class DisplayCards : MonoBehaviour
     /// </summary>
     private void OnDestroy()
     {
+        ReleaseCards();
+        _cardsList.CollectionChanged -= CardList_CollectionChanged;
+    }
+
+    /// <summary>
+    /// Phase 167: Gives every card object of this window back to the pool. Must run before the window is
+    /// destroyed, otherwise Unity destroys the card objects with their parent. A second call does nothing.
+    /// </summary>
+    public void ReleaseCards()
+    {
         foreach (var cardGameObject in associatedGameObject)
         {
+            if (cardGameObject == null) continue;
+
             // Phase 9: Use injected service instead of CardPoolManager.Instance
             if (_cardPoolService?.CardPoolHolder != null)
             {
@@ -86,7 +98,6 @@ public class DisplayCards : MonoBehaviour
             cardGameObject.SetActive(false);
         }
         associatedGameObject.Clear();
-        _cardsList.CollectionChanged -= CardList_CollectionChanged;
     }
 
     /// <summary>

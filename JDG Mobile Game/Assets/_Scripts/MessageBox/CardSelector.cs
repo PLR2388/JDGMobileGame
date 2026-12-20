@@ -139,6 +139,16 @@ public class CardSelector : MonoBehaviour, IMessageBoxBaseComponent
     }
 
     /// <summary>
+    /// Phase 167: Gives the window's card objects back to the pool, then destroys the window.
+    /// Destroying first would destroy the pooled card objects with it.
+    /// </summary>
+    private void CloseWindow(GameObject window)
+    {
+        GetDisplayCards(window)?.ReleaseCards();
+        Destroy(window);
+    }
+
+    /// <summary>
     /// Configures the provided button to invoke the specified action and optionally destroy the provided GameObject.
     /// </summary>
     private void ConfigureButton(Button button, UnityAction action, GameObject gameObjectToDestroy)
@@ -148,7 +158,7 @@ public class CardSelector : MonoBehaviour, IMessageBoxBaseComponent
         {
             action?.Invoke();
             if (gameObjectToDestroy != null)
-                Destroy(gameObjectToDestroy);
+                CloseWindow(gameObjectToDestroy);
         });
     }
 
@@ -179,7 +189,7 @@ public class CardSelector : MonoBehaviour, IMessageBoxBaseComponent
                     break;
                 }
                 case 0:
-                    Destroy(newGameObject);
+                    CloseWindow(newGameObject);
                     break;
                 default:
                 {
@@ -220,7 +230,7 @@ public class CardSelector : MonoBehaviour, IMessageBoxBaseComponent
         if (_cardSelectionService.SelectedCards.Count > 0)
         {
             _cardSelectionService.ClearSelection();
-            Destroy(newGameObject);
+            CloseWindow(newGameObject);
         }
     }
 
@@ -232,7 +242,7 @@ public class CardSelector : MonoBehaviour, IMessageBoxBaseComponent
         if (_cardSelectionService.SelectedCards.Count == cardSelectorConfig?.NumberCardSelection)
         {
             _cardSelectionService.ClearSelection();
-            Destroy(newGameObject);
+            CloseWindow(newGameObject);
         }
     }
 
