@@ -42,6 +42,9 @@ public class InGameMenuScript : MonoBehaviour, ICardMenuView
     // Phase 135: GameStateService for phase/state validation
     protected GameStateService _gameStateService;
 
+    // F58: card rules of the effect cards carried out on the screen (null where there is none)
+    protected IEffectCardScreen _effectCardScreen;
+
     // Phase 109: EventBus subscription for card click events
     private IDisposable _cardClickedSubscription;
     // Serialized fields for UI components
@@ -142,8 +145,10 @@ public class InGameMenuScript : MonoBehaviour, ICardMenuView
         IEventBus eventBus,
         IPlayerStatusProvider playerStatusProvider,
         ILocalizationService localizationService,
-        GameStateService gameStateService)
+        GameStateService gameStateService,
+        IEffectCardScreen effectCardScreen)
     {
+        _effectCardScreen = effectCardScreen; // F58: the card rules of the effect cards carried out on the screen
         _cardCollectionService = cardCollectionService;
         _cardCollectionProvider = cardCollectionProvider;
         _eventBus = eventBus;
@@ -160,7 +165,7 @@ public class InGameMenuScript : MonoBehaviour, ICardMenuView
     protected void InitializeCardHandlers()
     {
         CardHandlerMap[CardType.Invocation] = new InvocationCardHandler(this, _cardCollectionProvider, _localizationService, _eventBus);
-        CardHandlerMap[CardType.Effect] = new EffectCardHandler(this, _cardCollectionProvider, _localizationService, _eventBus);
+        CardHandlerMap[CardType.Effect] = new EffectCardHandler(this, _cardCollectionProvider, _localizationService, _eventBus, _effectCardScreen);
         CardHandlerMap[CardType.Contre] = new ContreCardHandler(this, _cardCollectionProvider, _localizationService, _eventBus);
         CardHandlerMap[CardType.Field] = new FieldCardHandler(this, _cardCollectionProvider, _localizationService, _eventBus);
         CardHandlerMap[CardType.Equipment] = new EquipmentCardHandler(this, _cardCollectionProvider, _localizationService, _eventBus);

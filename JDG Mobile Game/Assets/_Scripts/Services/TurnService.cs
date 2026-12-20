@@ -32,6 +32,7 @@ public class TurnService : ITurnService
     private readonly IPlayerStatusProvider _playerStatusProvider;
     private readonly ICardSyncService _cardSyncService;
     private readonly Transform _canvas;
+    private readonly IEffectCardScreen _effectCardScreen;
 
     /// <summary>
     /// Phase 157: Added null validation for critical dependencies to prevent runtime crashes.
@@ -42,7 +43,8 @@ public class TurnService : ITurnService
         PlayerCardManager player2CardManager,
         IPlayerStatusProvider playerStatusProvider,
         ICardSyncService cardSyncService,
-        Transform canvas)
+        Transform canvas,
+        IEffectCardScreen effectCardScreen = null)
     {
         // Phase 157: Validate critical dependencies that would cause NullReferenceException if null
         _gameStateService = gameStateService ?? throw new System.ArgumentNullException(
@@ -57,6 +59,7 @@ public class TurnService : ITurnService
         // Optional dependencies (used with null-conditional operators)
         _cardSyncService = cardSyncService; // Phase 151: For ability context card conversion
         _canvas = canvas; // Can be null in test scenarios
+        _effectCardScreen = effectCardScreen; // F58: moves the effect cards whose time ends to the yellow bin
     }
 
     public void OnTurnStart()
@@ -66,6 +69,9 @@ public class TurnService : ITurnService
         var opponentStatus = _playerStatusProvider.GetOpponentPlayerStatus();
 
         playerCards.ResetInvocationCardNewTurn();
+
+        // F58: the effect cards whose time ends are undone and leave, before the copies below are taken
+        _effectCardScreen?.OnTurnStart(playerCards, opponentCards);
 
         // Create copies to avoid collection modification during iteration
         var copyInvocationCards = playerCards.InvocationCards.ToList();

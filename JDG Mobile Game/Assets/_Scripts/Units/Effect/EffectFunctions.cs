@@ -36,17 +36,25 @@ namespace Cards.EffectCards
         private IEventBus _eventBus;
         private IDisposable _effectPlayRequestedSubscription;
 
+        // F58: the effects carried out on the screen, and the two players they work on
+        private IEffectCardScreen _effectCardScreen;
+        private ICardCollectionProvider _cardCollectionProvider;
+
         [Inject]
         public void Construct(
             ICardPlacementService cardPlacementService,
             ILocalizationService localizationService,
             IDialogService dialogService,
-            IEventBus eventBus)
+            IEventBus eventBus,
+            IEffectCardScreen effectCardScreen,
+            ICardCollectionProvider cardCollectionProvider)
         {
             _cardPlacementService = cardPlacementService;
             _localizationService = localizationService;
             _dialogService = dialogService;
             _eventBus = eventBus;
+            _effectCardScreen = effectCardScreen;
+            _cardCollectionProvider = cardCollectionProvider;
         }
 
         /// <summary>
@@ -80,6 +88,19 @@ namespace Cards.EffectCards
             }
         }
 
+        private void ApplyScreenEffects(InGameEffectCard effectCard)
+        {
+            if (_effectCardScreen == null || _cardCollectionProvider == null) return;
+
+            var owner = _cardCollectionProvider.GetCurrentPlayerCardCollection();
+            var opponent = _cardCollectionProvider.GetOpponentPlayerCardCollection();
+            foreach (var name in effectCard.EffectAbilityNames)
+            {
+                if (_effectCardScreen.Handles(name))
+                    _effectCardScreen.Apply(effectCard, name, owner, opponent, canvas);
+            }
+        }
+
         /// <summary>
         /// Processes the placement of an effect card on the field. If there are less than 4 effect cards on the field, it applies the card's effects.
         /// Otherwise, a warning is shown to the player.
@@ -96,6 +117,10 @@ namespace Cards.EffectCards
             {
                 // Hide mini card menu on successful placement
                 miniCardMenu.SetActive(false);
+
+                // F58: the effects carried out on the screen open their windows and apply what is chosen, once.
+                // The card is already among the effect cards of its owner, the current player.
+                ApplyScreenEffects(effectCard);
 
                 // Phase 144: Publish CardPlayedEvent to trigger abilities
                 _eventBus.Publish(new CardPlayedEvent

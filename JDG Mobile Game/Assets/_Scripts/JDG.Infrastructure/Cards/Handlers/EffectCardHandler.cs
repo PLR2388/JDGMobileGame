@@ -29,10 +29,14 @@ namespace JDG.Infrastructure.Cards.Handlers
             ICardMenuView menuView,
             ICardCollectionProvider cardCollectionProvider,
             ILocalizationService localizationService,
-            IEventBus eventBus)
+            IEventBus eventBus,
+            IEffectCardScreen effectCardScreen = null)
             : base(menuView, cardCollectionProvider, localizationService, eventBus)
         {
+            _effectCardScreen = effectCardScreen; // F58: optional, null where the screen rules are not wanted
         }
+
+        private readonly IEffectCardScreen _effectCardScreen;
 
         /// <summary>
         /// Handles the card's behavior and updates the UI elements associated with an effect card.
@@ -70,7 +74,24 @@ namespace JDG.Infrastructure.Cards.Handlers
             var opponentId = PlayerId.FromCardOwner(opponentOwner);
             var context = new AbilityContext(ownerId, opponentId, null, AbilityName.Default);
 
-            return effectCard.ModernEffectAbilities.All(ability => ability.CanActivate(context));
+            // F58: an effect the screen carries out is judged by its card rule, read on the screen;
+            // every other one by its ability, as before.
+            var names = effectCard.EffectAbilityNames;
+            for (var index = 0; index < effectCard.ModernEffectAbilities.Count; index++)
+            {
+                if (_effectCardScreen != null && index < names.Count && _effectCardScreen.Handles(names[index]))
+                {
+                    var current = cardCollectionProvider.GetCurrentPlayerCardCollection();
+                    var opponent = cardCollectionProvider.GetOpponentPlayerCardCollection();
+                    if (!_effectCardScreen.CanUse(names[index], current, opponent)) return false;
+                }
+                else if (!effectCard.ModernEffectAbilities[index].CanActivate(context))
+                {
+                    return false;
+                }
+            }
+
+            return true;
         }
 
         /// <summary>

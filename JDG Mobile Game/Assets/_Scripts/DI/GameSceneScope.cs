@@ -324,6 +324,9 @@ namespace JDG.DI
             var player1CardManager = playerCardManagers[0];
             var player2CardManager = playerCardManagers[1];
 
+            // F58: the card rules, choice windows and lifetimes of the effect cards carried out on the screen
+            builder.Register<IEffectCardScreen, EffectCardScreen>(Lifetime.Scoped);
+
             // ITurnService - depends on GameStateService, PlayerCardManagers, IPlayerStatusProvider, ICardSyncService, Transform
             // Phase 151: Added ICardSyncService for SourceCard conversion in ability contexts
             // Phase 156: Note - lambdas capture MonoBehaviour references. This is safe because:
@@ -338,7 +341,8 @@ namespace JDG.DI
                     player2CardManager,
                     container.Resolve<IPlayerStatusProvider>(),
                     container.Resolve<ICardSyncService>(),
-                    container.Resolve<Transform>()
+                    container.Resolve<Transform>(),
+                    container.Resolve<IEffectCardScreen>()
                 );
             }, Lifetime.Scoped);
 
@@ -382,6 +386,10 @@ namespace JDG.DI
                 // F57: a game starts with its two players at full life, and the players of IPlayerRepository
                 // follow the screen from now on (before PlayerStatus reads its life points in Start).
                 container.Resolve<IPlayerService>().ResetPlayers();
+
+                // F58: GameStateService is a singleton of the shared scope, so a game would start with the phase, turn
+                // and current player the previous game ended on (GameLoop.Draw expects Draw, turn 0, player one).
+                container.Resolve<GameStateService>().ResetGame();
                 var playerRepository = container.Resolve<IPlayerRepository>() as PlayerRepository;
                 if (playerRepository == null)
                 {

@@ -104,41 +104,46 @@ namespace JDG.Infrastructure.Services
                 [DomainEffectAbilityName.Lose1HPPerOpponentHandCards] = _factory.CreateDamageOpponent(
                     DamageCalculationType.ByOpponentHandCount, 1f),
 
+                // F58: the other effects are carried out on the screen by IEffectCardScreen
+                // (the card rules, the choice windows, how long they last): the domain ability does nothing for them.
+
                 // Healing abilities
-                [DomainEffectAbilityName.GetHPFor1Sacrifice3ATKDEFCondition] = _factory.CreateHealPlayer(15f, 3),
-                [DomainEffectAbilityName.Get7HalfHPFor1Sacrifice] = _factory.CreateHealPlayer(7.5f),
-                [DomainEffectAbilityName.GetBackAllHPBySacrifice5AtkDef] = _factory.CreateHealPlayer(0f, 5), // 0 = full heal
+                [DomainEffectAbilityName.GetHPFor1Sacrifice3ATKDEFCondition] = new DefaultAbility(),
+                [DomainEffectAbilityName.Get7HalfHPFor1Sacrifice] = new DefaultAbility(),
+                [DomainEffectAbilityName.GetBackAllHPBySacrifice5AtkDef] = new DefaultAbility(),
 
                 // Attack modification abilities
+                // Fatalite keeps its ability: CombatService looks for it among the abilities of the effect cards
+                // to let the player be attacked directly.
                 [DomainEffectAbilityName.DirectAttackIfUnder5HP] = _factory.CreateEnableDirectAttack(5f),
-                [DomainEffectAbilityName.DoubleAttackPerTurn] = _factory.CreateDoubleAttacks(1),
-                [DomainEffectAbilityName.ManiabilitePourrieSkipAttackForOpponent] = _factory.CreateSkipAttackPhase(),
+                [DomainEffectAbilityName.DoubleAttackPerTurn] = new DefaultAbility(),
+                [DomainEffectAbilityName.ManiabilitePourrieSkipAttackForOpponent] = new DefaultAbility(),
 
                 // Card destruction abilities
-                [DomainEffectAbilityName.DestroyAllCardsUnderManyConditions] = _factory.CreateDestroyMultiple(0), // All
-                [DomainEffectAbilityName.DestroyOneCardByRemovingOneHandCard] = _factory.CreateDestroyMultiple(1),
-                [DomainEffectAbilityName.DestroyEquipmentCard] = _factory.CreateDestroyMultiple(1),
-                [DomainEffectAbilityName.DestroyOpponentInvocationCard] = _factory.CreateDestroyMultiple(1),
-                [DomainEffectAbilityName.DestroyFieldFor7HalfCost] = _factory.CreateDestroyFieldCard(7.5f),
+                [DomainEffectAbilityName.DestroyAllCardsUnderManyConditions] = new DefaultAbility(),
+                [DomainEffectAbilityName.DestroyOneCardByRemovingOneHandCard] = new DefaultAbility(),
+                [DomainEffectAbilityName.DestroyEquipmentCard] = new DefaultAbility(),
+                [DomainEffectAbilityName.DestroyOpponentInvocationCard] = new DefaultAbility(),
+                [DomainEffectAbilityName.DestroyFieldFor7HalfCost] = new DefaultAbility(),
 
                 // Card manipulation abilities
-                [DomainEffectAbilityName.ChangeFieldCardFromDeck] = _factory.CreateChangeField(),
-                [DomainEffectAbilityName.GetCardFromYellowDeck] = _factory.CreateDrawFromGraveyard(),
-                [DomainEffectAbilityName.InvokeCardFromYellowTrash] = _factory.CreateInvokeFromDeck(),
+                [DomainEffectAbilityName.ChangeFieldCardFromDeck] = new DefaultAbility(),
+                [DomainEffectAbilityName.GetCardFromYellowDeck] = new DefaultAbility(),
+                [DomainEffectAbilityName.InvokeCardFromYellowTrash] = new DefaultAbility(),
 
                 // View abilities
-                [DomainEffectAbilityName.LookAndOrderDeckCards] = _factory.CreateLookDeck(5),
-                [DomainEffectAbilityName.LookOpponentHandCardsAndChangeIt] = _factory.CreateLookHand(),
+                [DomainEffectAbilityName.LookAndOrderDeckCards] = new DefaultAbility(),
+                [DomainEffectAbilityName.LookOpponentHandCardsAndChangeIt] = new DefaultAbility(),
 
                 // Stat modification abilities
-                [DomainEffectAbilityName.SwitchAtkDef] = _factory.CreateSwapStats(),
+                [DomainEffectAbilityName.SwitchAtkDef] = new DefaultAbility(),
                 [DomainEffectAbilityName.DivideDEFOpponentBy2] = _factory.CreateDivideDefense(2),
 
                 // Shield abilities
-                [DomainEffectAbilityName.Add3ShieldsForUser] = _factory.CreateAddShields(3),
+                [DomainEffectAbilityName.Add3ShieldsForUser] = new DefaultAbility(),
 
                 // Control abilities
-                [DomainEffectAbilityName.Control1OpponentInvocationCard] = _factory.CreateControlCard(),
+                [DomainEffectAbilityName.Control1OpponentInvocationCard] = new DefaultAbility(),
 
                 // Field effect abilities
                 [DomainEffectAbilityName.ApplyFamilyFieldToInvocations] = _factory.CreateApplyFamilyField(0.5f)

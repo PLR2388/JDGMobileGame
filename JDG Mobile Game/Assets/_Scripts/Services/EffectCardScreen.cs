@@ -1,0 +1,584 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using JDG.Application.Abilities;
+using JDG.Application.Cards;
+using JDG.Application.Services;
+using JDG.Domain.ValueObjects;
+using JDG.Infrastructure.Cards;
+using DomainEffectAbilityName = JDG.Domain.Enums.EffectAbilityName;
+
+/// <summary>
+/// F58: the card rules of the 19 effect cards carried out on the screen (the two PlayerCards of the scene):
+/// when the card can be put down, its choice windows, how long it lasts and how it is undone.
+/// The rules are those of the classes of the release 2.1.1 (Units/Effect/EffectAbility/*).
+///
+/// Life changes only through IPlayerService.SetHealth, clamped to [0, 30]; shields do not change effect damage.
+/// Lives in the default assembly: it works on PlayerCards, a MonoBehaviour.
+/// </summary>
+public class EffectCardScreen : IEffectCardScreen
+{
+    private const float MaxLife = 30f;
+    private const int MaxInvocations = 4;
+    private const int OrderedCards = 5;
+
+    /// <summary>The 19 screen cards.</summary>
+    private static readonly HashSet<DomainEffectAbilityName> Handled = new HashSet<DomainEffectAbilityName>
+    {
+        DomainEffectAbilityName.DestroyOpponentInvocationCard,
+        DomainEffectAbilityName.DestroyFieldFor7HalfCost,
+        DomainEffectAbilityName.DestroyOneCardByRemovingOneHandCard,
+        DomainEffectAbilityName.DestroyEquipmentCard,
+        DomainEffectAbilityName.DestroyAllCardsUnderManyConditions,
+        DomainEffectAbilityName.GetHPFor1Sacrifice3ATKDEFCondition,
+        DomainEffectAbilityName.Get7HalfHPFor1Sacrifice,
+        DomainEffectAbilityName.GetBackAllHPBySacrifice5AtkDef,
+        DomainEffectAbilityName.ChangeFieldCardFromDeck,
+        DomainEffectAbilityName.GetCardFromYellowDeck,
+        DomainEffectAbilityName.InvokeCardFromYellowTrash,
+        DomainEffectAbilityName.LookAndOrderDeckCards,
+        DomainEffectAbilityName.LookOpponentHandCardsAndChangeIt,
+        DomainEffectAbilityName.Control1OpponentInvocationCard,
+        DomainEffectAbilityName.SwitchAtkDef,
+        DomainEffectAbilityName.DoubleAttackPerTurn,
+        DomainEffectAbilityName.ManiabilitePourrieSkipAttackForOpponent,
+        DomainEffectAbilityName.Add3ShieldsForUser,
+        DomainEffectAbilityName.DirectAttackIfUnder5HP
+    };
+
+    /// <summary>The three damage cards: the domain applies them, this screen only moves them out at the next turn.</summary>
+    private static readonly HashSet<DomainEffectAbilityName> Damage = new HashSet<DomainEffectAbilityName>
+    {
+        DomainEffectAbilityName.Lose2Point5StarsByInvocations,
+        DomainEffectAbilityName.LoseHPBasedOnNumberInvocation,
+        DomainEffectAbilityName.Lose1HPPerOpponentHandCards
+    };
+
+    private readonly IPlayerService _players;
+    private readonly IDialogService _dialogs;
+    private readonly ILocalizationService _text;
+    private readonly IAbilityExecutor _abilities;
+
+    /// <summary>What a card undoes when it leaves, by card.</summary>
+    // System.Action: the game has its own enum named Action (OnePlayer), which hides it here.
+    private readonly Dictionary<InGameEffectCard, System.Action> _undo = new Dictionary<InGameEffectCard, System.Action>();
+
+    public EffectCardScreen(
+        IPlayerService players,
+        IDialogService dialogs,
+        ILocalizationService text,
+        IAbilityExecutor abilities)
+    {
+        _players = players;
+        _dialogs = dialogs;
+        _text = text;
+        _abilities = abilities;
+    }
+
+    public bool Handles(DomainEffectAbilityName name) => Handled.Contains(name);
+
+    #region CanUse
+
+    public bool CanUse(DomainEffectAbilityName name, IPlayerCardCollection owner, IPlayerCardCollection opponent)
+    {
+        if (!(owner is PlayerCards p) || !(opponent is PlayerCards o)) return false;
+
+        switch (name)
+        {
+            case DomainEffectAbilityName.DestroyOpponentInvocationCard:
+                return o.InvocationCards.Count > 0;
+            case DomainEffectAbilityName.DestroyFieldFor7HalfCost:
+                return p.FieldCard != null || o.FieldCard != null;
+            case DomainEffectAbilityName.DestroyOneCardByRemovingOneHandCard:
+                return OtherHandCards(p, name) > 0 && AnyCardOnBoard(p, o);
+            case DomainEffectAbilityName.DestroyEquipmentCard:
+                return Equipments(p, o).Any();
+            case DomainEffectAbilityName.DestroyAllCardsUnderManyConditions:
+                return p.Deck.Count > 0 && p.InvocationCards.Count > 0 && OtherHandCards(p, name) > 0;
+            case DomainEffectAbilityName.GetHPFor1Sacrifice3ATKDEFCondition:
+                return Sacrificable(p, 3f).Any();
+            case DomainEffectAbilityName.Get7HalfHPFor1Sacrifice:
+                return p.InvocationCards.Count > 0;
+            case DomainEffectAbilityName.GetBackAllHPBySacrifice5AtkDef:
+                return Sacrificable(p, 5f).Any();
+            case DomainEffectAbilityName.ChangeFieldCardFromDeck:
+                return p.Deck.OfType<InGameFieldCard>().Any();
+            case DomainEffectAbilityName.GetCardFromYellowDeck:
+                return p.Deck.Count + p.YellowCards.Count > 0;
+            case DomainEffectAbilityName.InvokeCardFromYellowTrash:
+                return p.InvocationCards.Count < MaxInvocations && p.YellowCards.OfType<InGameInvocationCard>().Any();
+            case DomainEffectAbilityName.LookAndOrderDeckCards:
+                return p.Deck.Count > 0 || o.Deck.Count > 0;
+            case DomainEffectAbilityName.LookOpponentHandCardsAndChangeIt:
+                return o.HandCards.Count > 0;
+            case DomainEffectAbilityName.Control1OpponentInvocationCard:
+                return o.InvocationCards.Count > 0 && p.InvocationCards.Count < MaxInvocations;
+            case DomainEffectAbilityName.SwitchAtkDef:
+                return p.InvocationCards.Count + o.InvocationCards.Count > 0;
+            case DomainEffectAbilityName.DoubleAttackPerTurn:
+                return p.InvocationCards.Count > 0;
+            case DomainEffectAbilityName.ManiabilitePourrieSkipAttackForOpponent:
+                return true;
+            case DomainEffectAbilityName.Add3ShieldsForUser:
+                return p.InvocationCards.Count == 0;
+            case DomainEffectAbilityName.DirectAttackIfUnder5HP:
+                return _players.GetPlayerState(Who(o)).CurrentHealth < 5f;
+            default:
+                return false;
+        }
+    }
+
+    /// <summary>The hand without the card being put down (the one that carries this effect).</summary>
+    private static int OtherHandCards(PlayerCards p, DomainEffectAbilityName name)
+    {
+        var self = p.HandCards.Any(card => card is InGameEffectCard effect && effect.EffectAbilityNames.Contains(name));
+        return p.HandCards.Count - (self ? 1 : 0);
+    }
+
+    private static bool AnyCardOnBoard(PlayerCards p, PlayerCards o) =>
+        p.InvocationCards.Count > 0 || o.InvocationCards.Count > 0
+        || p.EffectCards.Count > 0 || o.EffectCards.Count > 0
+        || p.FieldCard != null || o.FieldCard != null;
+
+    private static IEnumerable<InGameEquipmentCard> Equipments(PlayerCards p, PlayerCards o) =>
+        p.InvocationCards.Concat(o.InvocationCards).Select(invocation => invocation.EquipmentCard).Where(each => each != null);
+
+    private static IEnumerable<InGameInvocationCard> Sacrificable(PlayerCards p, float atLeast) =>
+        p.InvocationCards.Where(invocation => invocation.GetCurrentAttack() >= atLeast || invocation.GetCurrentDefense() >= atLeast);
+
+    #endregion
+
+    #region Apply
+
+    public void Apply(IInGameEffectCard card, DomainEffectAbilityName name, IPlayerCardCollection owner,
+        IPlayerCardCollection opponent, object canvas)
+    {
+        if (!(owner is PlayerCards p) || !(opponent is PlayerCards o)) return;
+        var self = card as InGameEffectCard;
+
+        switch (name)
+        {
+            case DomainEffectAbilityName.DestroyOpponentInvocationCard:
+                Choose(canvas, LocalizationKeys.CARDS_SELECTOR_TITLE_CHOICE_DESTROY_CARD, o.InvocationCards,
+                    chosen => SendToYellowBin(p, o, chosen));
+                break;
+
+            case DomainEffectAbilityName.DestroyFieldFor7HalfCost:
+                Choose(canvas, LocalizationKeys.CARDS_SELECTOR_TITLE_CHOICE_DESTROY_FIELD_CARD,
+                    new InGameCard[] { p.FieldCard, o.FieldCard }.Where(each => each != null).ToList(),
+                    chosen =>
+                    {
+                        SendToYellowBin(p, o, chosen);
+                        ChangeLife(p, -7.5f);
+                    });
+                break;
+
+            case DomainEffectAbilityName.DestroyOneCardByRemovingOneHandCard:
+                Choose(canvas, LocalizationKeys.CARDS_SELECTOR_TITLE_CHOICE_REMOVE_CARDS_FROM_HAND, p.HandCards,
+                    discarded =>
+                    {
+                        Discard(p, discarded);
+                        var board = BoardCards(p, o).Where(each => !ReferenceEquals(each, self)).ToList();
+                        Choose(canvas, LocalizationKeys.CARDS_SELECTOR_TITLE_CHOICE_DESTROY_CARD, board,
+                            chosen => SendToYellowBin(p, o, chosen));
+                    });
+                break;
+
+            case DomainEffectAbilityName.DestroyEquipmentCard:
+                Choose(canvas, LocalizationKeys.CARDS_SELECTOR_TITLE_CHOICE_DESTROY_CARD, Equipments(p, o).ToList(),
+                    chosen => SendToYellowBin(p, o, chosen));
+                break;
+
+            case DomainEffectAbilityName.DestroyAllCardsUnderManyConditions:
+                DestroyEverything(p, o, self, canvas);
+                break;
+
+            case DomainEffectAbilityName.GetHPFor1Sacrifice3ATKDEFCondition:
+                Sacrifice(p, o, Sacrificable(p, 3f).ToList(), canvas, () => ChangeLife(p, 15f));
+                break;
+
+            case DomainEffectAbilityName.Get7HalfHPFor1Sacrifice:
+                Sacrifice(p, o, p.InvocationCards.ToList(), canvas, () => ChangeLife(p, 7.5f));
+                break;
+
+            case DomainEffectAbilityName.GetBackAllHPBySacrifice5AtkDef:
+                Sacrifice(p, o, Sacrificable(p, 5f).ToList(), canvas, () => SetLife(p, MaxLife));
+                break;
+
+            case DomainEffectAbilityName.ChangeFieldCardFromDeck:
+                Choose(canvas, LocalizationKeys.CARDS_SELECTOR_TITLE_CHOICE_FIELD, p.Deck.OfType<InGameFieldCard>().ToList(),
+                    chosen =>
+                    {
+                        if (!(chosen is InGameFieldCard field)) return;
+                        p.Deck.Remove(field);
+                        if (p.FieldCard != null) SendToYellowBin(p, o, p.FieldCard);
+                        p.FieldCard = field;
+                        RunFieldAbilities(field, p, o);
+                    });
+                break;
+
+            case DomainEffectAbilityName.GetCardFromYellowDeck:
+                Choose(canvas, LocalizationKeys.CARDS_SELECTOR_TITLE_CHOICE_CARD_FROM_DECK_YELLOW,
+                    p.Deck.Concat(p.YellowCards).ToList(),
+                    chosen =>
+                    {
+                        if (!p.Deck.Remove(chosen)) p.YellowCards.Remove(chosen);
+                        p.HandCards.Add(chosen);
+                    });
+                break;
+
+            case DomainEffectAbilityName.InvokeCardFromYellowTrash:
+                Choose(canvas, LocalizationKeys.CARDS_SELECTOR_TITLE_CHOICE_INVOKE,
+                    p.YellowCards.OfType<InGameInvocationCard>().ToList(),
+                    chosen =>
+                    {
+                        if (!(chosen is InGameInvocationCard invocation) || p.InvocationCards.Count >= MaxInvocations) return;
+                        p.YellowCards.Remove(invocation);
+                        p.InvocationCards.Add(invocation);
+                    });
+                break;
+
+            case DomainEffectAbilityName.LookAndOrderDeckCards:
+                _dialogs.ShowMessageBox(canvas, new MessageBoxOptions
+                {
+                    Title = Text(LocalizationKeys.QUESTION_CHOICE_TITLE),
+                    Message = Text(LocalizationKeys.QUESTION_CHOICE_SEE_DECK_MESSAGE),
+                    ShowPositiveButton = true,
+                    ShowNegativeButton = true,
+                    OnPositive = () => LookAndOrder(p, canvas),
+                    OnNegative = () => LookAndOrder(o, canvas)
+                });
+                break;
+
+            case DomainEffectAbilityName.LookOpponentHandCardsAndChangeIt:
+                LookAtOpponentHand(p, o, canvas);
+                break;
+
+            case DomainEffectAbilityName.Control1OpponentInvocationCard:
+                Choose(canvas, LocalizationKeys.CARDS_SELECTOR_TITLE_CHOICE_CONTROLLED_INVOCATION, o.InvocationCards,
+                    chosen =>
+                    {
+                        if (!(chosen is InGameInvocationCard invocation) || p.InvocationCards.Count >= MaxInvocations) return;
+                        invocation.ControlCard();
+                        invocation.UnblockAttack();
+                        invocation.ResetNewTurn(); // it can attack this turn
+                        o.InvocationCards.Remove(invocation);
+                        p.InvocationCards.Add(invocation);
+                        AddUndo(self, () =>
+                        {
+                            if (!p.InvocationCards.Contains(invocation)) return; // gone from the board meanwhile
+                            invocation.UnblockAttack();
+                            invocation.FreeCard();
+                            p.InvocationCards.Remove(invocation);
+                            o.InvocationCards.Add(invocation);
+                            invocation.ResetNewTurn(); // back at its owner on a turn of its owner
+                        });
+                    });
+                break;
+
+            case DomainEffectAbilityName.SwitchAtkDef:
+            {
+                var swapped = p.InvocationCards.Concat(o.InvocationCards).ToList();
+                swapped.ForEach(Swap);
+                AddUndo(self, () =>
+                {
+                    foreach (var invocation in swapped.Where(each => p.InvocationCards.Contains(each) || o.InvocationCards.Contains(each)))
+                        Swap(invocation);
+                });
+                break;
+            }
+
+            case DomainEffectAbilityName.DoubleAttackPerTurn:
+            {
+                var boosted = p.InvocationCards.ToList();
+                foreach (var invocation in boosted)
+                {
+                    invocation.BonusAttacks = 1;
+                    invocation.SetRemainedAttackThisTurn(2); // BonusAttacks alone is not read by the combat
+                }
+
+                AddUndo(self, () =>
+                {
+                    foreach (var invocation in boosted.Where(each => p.InvocationCards.Contains(each)))
+                        invocation.BonusAttacks = 0;
+                });
+                break;
+            }
+
+            case DomainEffectAbilityName.ManiabilitePourrieSkipAttackForOpponent:
+                _players.EnableBlockAttack(Who(o));
+                AddUndo(self, () => _players.DisableBlockAttack(Who(o)));
+                break;
+
+            case DomainEffectAbilityName.Add3ShieldsForUser:
+                _players.SetShieldCount(Who(p), 3);
+                break;
+
+            case DomainEffectAbilityName.DirectAttackIfUnder5HP:
+                break; // CombatService lets the player be attacked while the card is in EffectCards
+        }
+    }
+
+    private void DestroyEverything(PlayerCards p, PlayerCards o, InGameEffectCard self, object canvas)
+    {
+        var top = p.Deck[p.Deck.Count - 1];
+        p.Deck.Remove(top);
+        p.YellowCards.Add(top);
+
+        Choose(canvas, LocalizationKeys.CARDS_SELECTOR_TITLE_CHOICE_SACRIFICE, p.InvocationCards, sacrificed =>
+        {
+            SendToYellowBin(p, o, sacrificed);
+            Choose(canvas, LocalizationKeys.CARDS_SELECTOR_TITLE_CHOICE_REMOVE_CARDS_FROM_HAND, p.HandCards, discarded =>
+            {
+                Discard(p, discarded);
+                var everything = new List<InGameCard>();
+                everything.AddRange(p.InvocationCards);
+                everything.AddRange(o.InvocationCards);
+                everything.AddRange(new InGameCard[] { p.FieldCard, o.FieldCard }.Where(each => each != null));
+                everything.AddRange(p.EffectCards.Where(each => !ReferenceEquals(each, self)));
+                everything.AddRange(o.EffectCards.Where(each => !ReferenceEquals(each, self)));
+                foreach (var card in everything) SendToYellowBin(p, o, card);
+            });
+        });
+    }
+
+    private void Sacrifice(PlayerCards p, PlayerCards o, List<InGameInvocationCard> candidates, object canvas, System.Action afterwards)
+    {
+        Choose(canvas, LocalizationKeys.CARDS_SELECTOR_TITLE_CHOICE_SACRIFICE, candidates, chosen =>
+        {
+            SendToYellowBin(p, o, chosen);
+            afterwards();
+        });
+    }
+
+    private void LookAndOrder(PlayerCards pile, object canvas)
+    {
+        var count = Math.Min(OrderedCards, pile.Deck.Count);
+        if (count == 0) return;
+
+        var top = Enumerable.Range(0, count).Select(index => pile.Deck[pile.Deck.Count - 1 - index]).ToList();
+        _dialogs.ShowCardSelector(canvas, new CardSelectorOptions
+        {
+            Title = Text(LocalizationKeys.CARDS_SELECTOR_TITLE_CHANGE_ORDER_CARTES),
+            Cards = top.Cast<object>().ToList(),
+            ShowOkButton = true,
+            NumberCardSelection = count,
+            ShowOrder = true,
+            OnOkMultiple = ordered =>
+            {
+                if (ordered.Count != count)
+                {
+                    Warn(canvas, LocalizationKeys.WARNING_MUST_ORDER_CARDS);
+                    return;
+                }
+
+                var cards = ordered.OfType<InGameCard>().ToList();
+                foreach (var card in cards) pile.Deck.Remove(card);
+                // the first chosen goes back on top (the top of the pile is the last element)
+                for (var index = cards.Count - 1; index >= 0; index--) pile.Deck.Add(cards[index]);
+            }
+        });
+    }
+
+    private void LookAtOpponentHand(PlayerCards p, PlayerCards o, object canvas)
+    {
+        _dialogs.ShowCardSelector(canvas, new CardSelectorOptions
+        {
+            Title = Text(LocalizationKeys.CARDS_SELECTOR_TITLE_OPPONENT_CARDS),
+            Cards = o.HandCards.Cast<object>().ToList(),
+            ShowOkButton = true,
+            NumberCardSelection = 0, // only to look at the cards
+            OnOkSingle = _ =>
+            {
+                if (p.HandCards.Count == 0) return;
+                _dialogs.ShowMessageBox(canvas, new MessageBoxOptions
+                {
+                    Title = Text(LocalizationKeys.QUESTION_TITLE),
+                    Message = Text(LocalizationKeys.QUESTION_REMOVE_CARD_OPPONENT_HAND_MESSAGE),
+                    ShowPositiveButton = true,
+                    ShowNegativeButton = true,
+                    OnPositive = () => Choose(canvas, LocalizationKeys.CARDS_SELECTOR_TITLE_REMOVE_CARD_FROM_OPPONENT_HAND,
+                        o.HandCards, theirs => Choose(canvas, LocalizationKeys.CARDS_SELECTOR_TITLE_REMOVE_CARD_FROM_HAND,
+                            p.HandCards, mine =>
+                            {
+                                Discard(o, theirs);
+                                Discard(p, mine);
+                            }))
+                });
+            }
+        });
+    }
+
+    #endregion
+
+    #region OnTurnStart
+
+    public void OnTurnStart(IPlayerCardCollection currentPlayer, IPlayerCardCollection opponent)
+    {
+        if (!(currentPlayer is PlayerCards current) || !(opponent is PlayerCards other)) return;
+
+        foreach (var side in new[] { current, other })
+        {
+            foreach (var effect in side.EffectCards.ToList())
+            {
+                if (!Leaves(effect) || !TimeEnds(effect, side, current)) continue;
+
+                RunUndo(effect);
+                side.EffectCards.Remove(effect);
+                side.YellowCards.Add(effect);
+            }
+        }
+    }
+
+    /// <summary>The cards this screen moves out: the screen cards and the damage cards (the 4 cards of F64 stay as they are).</summary>
+    private static bool Leaves(InGameEffectCard effect) =>
+        effect.EffectAbilityNames.Any(name => Handled.Contains(name) || Damage.Contains(name));
+
+    /// <summary>Unless a card says otherwise, it leaves at the start of the next turn.</summary>
+    private bool TimeEnds(InGameEffectCard effect, PlayerCards side, PlayerCards current)
+    {
+        var names = effect.EffectAbilityNames;
+        if (names.Contains(DomainEffectAbilityName.ManiabilitePourrieSkipAttackForOpponent))
+            return ReferenceEquals(side, current); // the start of the turn of its owner
+        if (names.Contains(DomainEffectAbilityName.Add3ShieldsForUser))
+            return _players.GetPlayerState(Who(side)).ShieldCount == 0;
+        return true;
+    }
+
+    private void AddUndo(InGameEffectCard card, System.Action undo)
+    {
+        if (card == null) return;
+        _undo.TryGetValue(card, out var before);
+        _undo[card] = before + undo;
+    }
+
+    private void RunUndo(InGameEffectCard card)
+    {
+        if (!_undo.TryGetValue(card, out var undo)) return;
+        _undo.Remove(card);
+        undo?.Invoke();
+    }
+
+    #endregion
+
+    #region Moving cards
+
+    /// <summary>
+    /// A card leaves the board it is on for the yellow bin of its owner.
+    /// An invocation: out of InvocationCards. A field card: FieldCard set to null. An effect card: its undo runs first.
+    /// An equipment card: its OnUnequip abilities run, then the invocation lets go of it.
+    /// </summary>
+    private void SendToYellowBin(PlayerCards a, PlayerCards b, InGameCard card)
+    {
+        foreach (var side in new[] { a, b })
+        {
+            var other = ReferenceEquals(side, a) ? b : a;
+            switch (card)
+            {
+                case InGameInvocationCard invocation:
+                    side.InvocationCards.Remove(invocation);
+                    break;
+                case InGameEffectCard effect:
+                    if (side.EffectCards.Contains(effect))
+                    {
+                        RunUndo(effect);
+                        side.EffectCards.Remove(effect);
+                    }
+                    break;
+                case InGameFieldCard field:
+                    if (ReferenceEquals(side.FieldCard, field)) side.FieldCard = null;
+                    break;
+                case InGameEquipmentCard equipment:
+                    foreach (var holder in side.InvocationCards.Where(each => ReferenceEquals(each.EquipmentCard, equipment)).ToList())
+                    {
+                        _abilities?.ExecuteOnEquipmentDetached(equipment, holder, side, other);
+                        holder.SetEquipmentCard(null);
+                    }
+                    break;
+            }
+        }
+
+        var home = card.CardOwner == Who(a) ? a : b;
+        if (!home.YellowCards.Contains(card)) home.YellowCards.Add(card);
+    }
+
+    private static void Discard(PlayerCards side, InGameCard card)
+    {
+        side.HandCards.Remove(card);
+        side.YellowCards.Add(card);
+    }
+
+    /// <summary>Every card of both boards: invocations, their equipment, effect cards and field cards.</summary>
+    private static IEnumerable<InGameCard> BoardCards(PlayerCards p, PlayerCards o)
+    {
+        foreach (var side in new[] { p, o })
+        {
+            foreach (var invocation in side.InvocationCards)
+            {
+                yield return invocation;
+                if (invocation.EquipmentCard != null) yield return invocation.EquipmentCard;
+            }
+
+            foreach (var effect in side.EffectCards) yield return effect;
+            if (side.FieldCard != null) yield return side.FieldCard;
+        }
+    }
+
+    private static void Swap(InGameInvocationCard invocation) =>
+        (invocation.Attack, invocation.Defense) = (invocation.Defense, invocation.Attack);
+
+    private static void RunFieldAbilities(InGameFieldCard field, PlayerCards p, PlayerCards o)
+    {
+        var context = new AbilityContext(
+            PlayerId.FromCardOwner(Who(p)), PlayerId.FromCardOwner(Who(o)), null, JDG.Domain.AbilityName.Default);
+        foreach (var ability in field.ModernFieldAbilities ?? Enumerable.Empty<IAbility>())
+        {
+            if (ability.CanActivate(context)) ability.Execute(context);
+        }
+    }
+
+    #endregion
+
+    #region Life and windows
+
+    /// <summary>PlayerCards gives its owner only through IPlayerCardCollection.</summary>
+    private static JDG.Domain.CardOwner Who(PlayerCards side) =>
+        ((IPlayerCardCollection)side).Owner;
+
+    private void ChangeLife(PlayerCards side, float delta) =>
+        SetLife(side, _players.GetPlayerState(Who(side)).CurrentHealth + delta);
+
+    private void SetLife(PlayerCards side, float life) =>
+        _players.SetHealth(Who(side), Math.Max(0f, Math.Min(MaxLife, life)));
+
+    private string Text(LocalizationKeys key) => _text.GetLocalizedValue(key);
+
+    /// <summary>A choice window of one card, OK only. Nothing chosen: the player is told to choose and the window stays.</summary>
+    private void Choose(object canvas, LocalizationKeys title, IEnumerable<InGameCard> cards, System.Action<InGameCard> chosen)
+    {
+        _dialogs.ShowCardSelector(canvas, new CardSelectorOptions
+        {
+            Title = Text(title),
+            Cards = cards.Cast<object>().ToList(),
+            ShowOkButton = true,
+            NumberCardSelection = 1,
+            OnOkSingle = card =>
+            {
+                if (card is InGameCard picked) chosen(picked);
+                else Warn(canvas, LocalizationKeys.WARNING_MUST_CHOOSE_CARD);
+            }
+        });
+    }
+
+    private void Warn(object canvas, LocalizationKeys message)
+    {
+        _dialogs.ShowMessageBox(canvas, new MessageBoxOptions
+        {
+            Title = Text(LocalizationKeys.WARNING_TITLE),
+            Message = Text(message),
+            ShowOkButton = true
+        });
+    }
+
+    #endregion
+}
