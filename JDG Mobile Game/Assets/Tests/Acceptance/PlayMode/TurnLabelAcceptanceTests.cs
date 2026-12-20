@@ -20,7 +20,6 @@ namespace JDG.Acceptance.PlayMode
     {
         private const string PlayerOne = "Joueur 1";
         private const string PlayerTwo = "Joueur 2";
-        private const string DrawPhase = "Phase de pioche";
         private const int MaxPressesPerTurn = 4;
         private const float SceneTimeoutSeconds = 30f;
         private const BindingFlags AnyInstance = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
@@ -70,12 +69,15 @@ namespace JDG.Acceptance.PlayMode
         }
 
         /// <summary>
-        /// Presses the next-phase button until the turn ends (the phase text is back to the draw phase), at most
-        /// MaxPressesPerTurn times. After a press that does not end the turn the label must name the player who plays;
-        /// after the press that ends it, the next player.
+        /// Presses the next-phase button until the turn ends, at most MaxPressesPerTurn times. The draw phase text is
+        /// never on screen after a press: the press that ends a turn deals the next player's card in the same call and
+        /// leaves the first phase of the new turn. So a turn has ended when the phase text is back to the one it
+        /// showed at the start of the turn (read before the first press). After a press that does not end the turn
+        /// the label must name the player who plays; after the press that ends it, the next player.
         /// </summary>
         private static IEnumerator PlayTurn(Turn turn, List<string> failures, string name, string playing, string nextMoment, string next)
         {
+            var startOfTurn = TextOf("roundText");
             for (var press = 1; press <= MaxPressesPerTurn; press++)
             {
                 var button = NextRoundButton();
@@ -88,7 +90,7 @@ namespace JDG.Acceptance.PlayMode
                 button.onClick.Invoke();
                 yield return new WaitForSeconds(1f);
 
-                if (TextOf("roundText") == DrawPhase)
+                if (TextOf("roundText") == startOfTurn)
                 {
                     turn.Ended = true;
                     CheckLabel(failures, nextMoment, next);
