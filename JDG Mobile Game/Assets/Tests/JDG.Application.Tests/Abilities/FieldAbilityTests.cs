@@ -97,6 +97,57 @@ namespace JDG.Application.Tests.Abilities
         #region FamilyBoostFieldAbility Tests
 
         [Test]
+        public void FamilyBoostFieldAbility_Execute_WithTargetCard_BoostsOnlyTheTarget()
+        {
+            var ability = new FamilyBoostFieldAbility(CardFamily.Human, 1, 2, _playerRepository);
+            var target = CreateInvocationCard("Target", 3, 2);
+            var other = CreateInvocationCard("Other", 3, 2);
+            var context = CreateContext();
+            context.TargetCard = target;
+
+            var result = ability.Execute(context);
+
+            Assert.That(result.IsSuccess, Is.True);
+            Assert.That(target.Stats.Value.Attack, Is.EqualTo(4));
+            Assert.That(target.Stats.Value.Defense, Is.EqualTo(4));
+            Assert.That(other.Stats.Value.Attack, Is.EqualTo(3));
+            Assert.That(other.Stats.Value.Defense, Is.EqualTo(2));
+        }
+
+        [Test]
+        public void FamilyBoostFieldAbility_CanActivate_WithTargetCardOfAnotherFamily_ReturnsFalse()
+        {
+            var ability = new FamilyBoostFieldAbility(CardFamily.Human, 1, 0, _playerRepository);
+            var context = CreateContext();
+            context.TargetCard = CreateInvocationCard("Target", 3, 2, CardFamily.Spatial);
+
+            Assert.That(ability.CanActivate(context), Is.False);
+        }
+
+        [Test]
+        public void FamilyBoostFieldAbility_Revert_WithTargetCard_TakesTheBonusBack()
+        {
+            var ability = new FamilyBoostFieldAbility(CardFamily.Human, 1, 0.5f, _playerRepository);
+            var target = CreateInvocationCard("Target", 3, 2);
+            var context = CreateContext();
+            context.TargetCard = target;
+            ability.Execute(context);
+
+            var result = ((IRevertibleAbility)ability).Revert(context);
+
+            Assert.That(result.IsSuccess, Is.True);
+            Assert.That(target.Stats.Value.Attack, Is.EqualTo(3));
+            Assert.That(target.Stats.Value.Defense, Is.EqualTo(2));
+        }
+
+        [Test]
+        public void DrawBonusFieldAbility_BonusDraws_IsTheGivenNumber()
+        {
+            Assert.That(new DrawBonusFieldAbility(1).BonusDraws, Is.EqualTo(1));
+            Assert.That(new DrawBonusFieldAbility(3).BonusDraws, Is.EqualTo(3));
+        }
+
+        [Test]
         public void FamilyBoostFieldAbility_Constructor_SetsProperties()
         {
             var ability = new FamilyBoostFieldAbility(

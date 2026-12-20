@@ -105,6 +105,12 @@ namespace JDG.Infrastructure.Cards
         public InGameEquipmentCard EquipmentCard { get; set; }
 
         /// <summary>
+        /// F59: the field card whose bonus this card holds, or null. A card holds the bonus of at most one
+        /// field card, at most once.
+        /// </summary>
+        public InGameFieldCard FieldBonusFrom { get; set; }
+
+        /// <summary>
         /// Initializes an instance of the InGameInvocationCard.
         /// Phase 24-25: Added dependency injection for IEventBus and ICardCollectionProvider.
         /// Phase 42ag: IAbilityProvider is now required (legacy AbilityLibrary removed).
@@ -261,8 +267,8 @@ namespace JDG.Infrastructure.Cards
         /// <returns>true if can attack; otherwise, false.</returns>
         public bool CanAttack()
         {
-            if (EquipmentCard == null) return remainedAttackThisTurn > 0 && !blockAttackNextTurn;
-            return remainedAttackThisTurn > 0 && !blockAttackNextTurn; //& !equipmentBlockedAttack;
+            if (EquipmentCard?.PreventsAttack == true) return false;
+            return remainedAttackThisTurn > 0 && !blockAttackNextTurn;
         }
 
         /// <summary>

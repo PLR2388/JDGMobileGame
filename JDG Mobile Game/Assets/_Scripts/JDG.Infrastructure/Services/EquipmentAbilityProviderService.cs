@@ -93,7 +93,7 @@ namespace JDG.Infrastructure.Services
             _modernAbilityDictionary = new Dictionary<DomainEquipmentAbilityName, IAbility>
             {
                 // Multiply stats abilities
-                [DomainEquipmentAbilityName.MultiplyDefBy2ButPreventAttack] = _factory.CreateMultiplyStats(1f, 2f),
+                [DomainEquipmentAbilityName.MultiplyDefBy2ButPreventAttack] = _factory.CreateMultiplyStats(1f, 2f, preventsAttack: true),
                 [DomainEquipmentAbilityName.MultiplyAtkBy3] = _factory.CreateMultiplyStats(3f, 1f),
                 [DomainEquipmentAbilityName.MultiplyAtkBy2AndDefByHalf] = _factory.CreateMultiplyStats(2f, 0.5f),
 

@@ -221,25 +221,11 @@ public class CardPlacementService : ICardPlacementService
         if (currentPlayerCard.FieldCard != null)
             return false;
 
-        // Set field card and remove from hand
+        // Set field card and remove from hand.
+        // F59: the setter hands the field card to the ability executor, which gives its bonus to the invocations;
+        // the OnTurnStart abilities (Lycée magique) run at the start of the owner's turns only (TurnService).
         currentPlayerCard.FieldCard = card;
         currentPlayerCard.HandCards.Remove(card);
-
-        // Phase 116: Apply field abilities using modern IAbility
-        var owner = currentPlayerCard.IsPlayerOne ? JDG.Domain.CardOwner.Player1 : JDG.Domain.CardOwner.Player2;
-        var ownerId = PlayerId.FromCardOwner(owner);
-        var opponentOwner = currentPlayerCard.IsPlayerOne ? JDG.Domain.CardOwner.Player2 : JDG.Domain.CardOwner.Player1;
-        var opponentId = PlayerId.FromCardOwner(opponentOwner);
-        var context = new AbilityContext(ownerId, opponentId, null, JDG.Domain.AbilityName.Default);
-
-        // Phase 148: Added null-coalescing to prevent NullReferenceException
-        foreach (var ability in card.ModernFieldAbilities ?? System.Linq.Enumerable.Empty<IAbility>())
-        {
-            if (ability.CanActivate(context))
-            {
-                ability.Execute(context);
-            }
-        }
 
         // Play family-specific music
         // Phase 37: Use IAudioService instead of AudioSystem.Instance
@@ -314,6 +300,18 @@ public class CardPlacementService : ICardPlacementService
 
         var currentPlayerCards = _cardCollectionService.GetCurrentPlayerCards();
         var opponentPlayerCards = _cardCollectionService.GetOpponentPlayerCards();
+
+        // F59: an equipment card already in place leaves: it stops acting and goes to the yellow bin of its owner
+        var old = target.EquipmentCard;
+        if (old != null && !ReferenceEquals(old, equipment))
+        {
+            _abilityExecutor.ExecuteOnEquipmentDetached(old, target, currentPlayerCards, opponentPlayerCards);
+            target.SetEquipmentCard(null);
+
+            var currentOwner = currentPlayerCards.IsPlayerOne ? JDG.Domain.CardOwner.Player1 : JDG.Domain.CardOwner.Player2;
+            var home = old.CardOwner == currentOwner ? currentPlayerCards : opponentPlayerCards;
+            home.YellowCards.Add(old);
+        }
 
         // Phase 117: Execute equipment abilities through IAbilityExecutor
         _abilityExecutor.ExecuteOnEquipmentAttached(equipment, target, currentPlayerCards, opponentPlayerCards);

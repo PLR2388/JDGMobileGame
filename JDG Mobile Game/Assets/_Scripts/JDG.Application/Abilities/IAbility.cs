@@ -117,6 +117,18 @@ namespace JDG.Application.Abilities
     }
 
     /// <summary>
+    /// An ability whose effect on one card can be taken back, so that a bonus lasts only
+    /// while the card that gives it is on the board.
+    /// </summary>
+    public interface IRevertibleAbility : IAbility
+    {
+        /// <summary>
+        /// Takes back what Execute gave to context.TargetCard.
+        /// </summary>
+        AbilityResult Revert(AbilityContext context);
+    }
+
+    /// <summary>
     /// Defines when a passive ability triggers.
     /// </summary>
     public enum AbilityTrigger

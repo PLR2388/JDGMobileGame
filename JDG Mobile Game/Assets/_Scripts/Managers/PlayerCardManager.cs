@@ -1,4 +1,5 @@
 using System.Linq;
+using JDG.Application.Abilities.Implementations;
 using UnityEngine;
 using UnityEngine.Events;
 
@@ -42,6 +43,15 @@ public class PlayerCardManager : MonoBehaviour
         else
         {
             DrawFromDeck(onEmptyDeckCallback);
+
+            // F59: Le grenier and the like: more cards from the top of the pile. A missing card is not drawn
+            // and does not end the game.
+            var bonusDraws = PlayerCards.FieldCard?.ModernFieldAbilities?
+                .OfType<DrawBonusFieldAbility>().Sum(ability => ability.BonusDraws) ?? 0;
+            for (var i = 0; i < bonusDraws && PlayerCards.Deck.Count > 0; i++)
+            {
+                DrawFromDeck(onEmptyDeckCallback);
+            }
         }
     }
     

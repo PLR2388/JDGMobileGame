@@ -350,10 +350,14 @@ namespace JDG.DI
             // Phase 156: Same safety note as ITurnService above
             builder.Register<ICardDrawService>(container =>
             {
+                // F59: the dialog service and the texts are for the Fistiland question before the draw
                 return new CardDrawService(
                     container.Resolve<GameStateService>(),
                     player1CardManager,
-                    player2CardManager
+                    player2CardManager,
+                    container.Resolve<IDialogService>(),
+                    container.Resolve<ILocalizationService>(),
+                    container.Resolve<Transform>()
                 );
             }, Lifetime.Scoped);
 

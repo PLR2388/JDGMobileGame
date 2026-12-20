@@ -137,6 +137,87 @@ namespace Services
             }
         }
 
+        /// <summary>
+        /// Syncs the linked domain card back to its invocation and clears the mapping.
+        /// CardSyncService.SyncCardState always writes AttackBlocked from the linked card, which never copies it:
+        /// without this, every sync would unblock a card that Cicatrice maudite blocked.
+        /// </summary>
+        private void SyncAndClear(DomainCard linked, InGameInvocationCard card)
+        {
+            var blocked = card.IsAttackBlocked;
+            _cardSyncService.SyncCardState(linked);
+            _cardSyncService.ClearMapping(linked);
+            if (blocked) card.BlockAttack();
+        }
+
+        #endregion
+
+        #region Field Bonus (F59)
+
+        /// <summary>
+        /// The Continuous abilities of a field card that can be given to one invocation and taken back.
+        /// </summary>
+        private static System.Collections.Generic.List<IAbility> FieldBonusAbilities(InGameFieldCard field)
+        {
+            var bonus = new System.Collections.Generic.List<IAbility>();
+            foreach (var ability in field?.ModernFieldAbilities ?? System.Linq.Enumerable.Empty<IAbility>())
+            {
+                if (ability is IRevertibleAbility &&
+                    ability is IPassiveAbility passive && passive.Trigger == AbilityTrigger.Continuous)
+                    bonus.Add(ability);
+            }
+            return bonus;
+        }
+
+        /// <summary>
+        /// Gives the bonus of a field card to an invocation of its owner, once.
+        /// </summary>
+        private void GiveFieldBonus(InGameFieldCard field, InGameInvocationCard card, CardOwner owner)
+        {
+            if (field == null || card == null || card.FieldBonusFrom != null) return;
+
+            var abilities = FieldBonusAbilities(field);
+            if (abilities.Count == 0) return;
+
+            var context = CreateAbilityContext(field, owner);
+            context.TargetCard = _cardSyncService.CreateLinkedCard(card);
+            if (context.TargetCard == null) return;
+
+            var given = false;
+            foreach (var ability in abilities)
+            {
+                if (ability.CanActivate(context) && ability.Execute(context).IsSuccess)
+                    given = true;
+            }
+
+            SyncAndClear(context.TargetCard, card);
+            if (given) card.FieldBonusFrom = field;
+        }
+
+        /// <summary>
+        /// Takes back from an invocation the bonus it holds, if any.
+        /// </summary>
+        private void TakeFieldBonusBack(InGameInvocationCard card)
+        {
+            var field = card?.FieldBonusFrom;
+            if (field == null) return;
+
+            var context = CreateAbilityContext(field, field.CardOwner);
+            context.TargetCard = _cardSyncService.CreateLinkedCard(card);
+            if (context.TargetCard == null) return;
+
+            // shortcut: the abilities that still match the card are reverted; a card whose family changed
+            // since it got the bonus keeps it, upgrade when a card changes family while a field card is on.
+            foreach (var ability in FieldBonusAbilities(field))
+            {
+                if (ability.CanActivate(context))
+                    ((IRevertibleAbility)ability).Revert(context);
+            }
+
+            SyncAndClear(context.TargetCard, card);
+            card.FieldBonusFrom = null;
+        }
+
         #endregion
 
         #region Death Triggers
@@ -199,12 +280,11 @@ namespace Services
                     }
                 }
 
-                // 4. Trigger field card abilities
-                if (concreteOwner.FieldCard != null)
-                {
-                    var fieldContext = CreateAbilityContext(concreteOwner.FieldCard, concreteOwner.FieldCard.CardOwner);
-                    ExecuteModernAbilities(concreteOwner.FieldCard.ModernFieldAbilities, AbilityTrigger.OnCardPlayed, fieldContext);
-                }
+                // 4. F59: the bonus of the owner's field card goes to the added card alone, once. This comes before the
+                // sync of step 5, which matches the cards by title. The put-down is announced twice (the collection
+                // event and CardPlacementService): FieldBonusFrom makes the second call harmless.
+                GiveFieldBonus(concreteOwner.FieldCard, concreteAdded,
+                    concreteOwner.IsPlayerOne ? CardOwner.Player1 : CardOwner.Player2);
 
                 // 5. Trigger OnSummon for the added card's modern abilities
                 var summonContext = CreateAbilityContext(concreteAdded, concreteAdded.CardOwner);
@@ -222,6 +302,11 @@ namespace Services
             IPlayerCardCollection opponentCards)
         {
             // Phase 118: Modern abilities don't have a specific OnCardRemoved trigger yet
+            // F59: the card leaves with no bonus of a field card
+            if (removedCard is InGameInvocationCard concreteRemoved)
+            {
+                TakeFieldBonusBack(concreteRemoved);
+            }
         }
 
         public void ExecuteOnFieldCardChanged(
@@ -230,9 +315,30 @@ namespace Services
             IPlayerCardCollection ownerCards,
             IPlayerCardCollection opponentCards)
         {
-            if (oldFieldCard is InGameFieldCard concreteOldField)
+            if (ownerCards is not PlayerCards concreteOwner)
+                return;
+
+            var owner = concreteOwner.IsPlayerOne ? CardOwner.Player1 : CardOwner.Player2;
+            var board = concreteOwner.InvocationCards.ToList();
+
+            // 1. The bonus of the old field card goes back from every invocation of the owner that holds it
+            if (oldFieldCard is InGameFieldCard concreteOld)
             {
-                var context = CreateAbilityContext(concreteOldField, concreteOldField.CardOwner);
+                foreach (var invocation in board)
+                {
+                    if (ReferenceEquals(invocation.FieldBonusFrom, concreteOld))
+                        TakeFieldBonusBack(invocation);
+                }
+            }
+
+            // 2. The bonus of the new one goes to every invocation of the owner that holds none
+            if (newFieldCard is InGameFieldCard concreteNew)
+            {
+                foreach (var invocation in board)
+                {
+                    if (invocation.FieldBonusFrom == null)
+                        GiveFieldBonus(concreteNew, invocation, owner);
+                }
             }
         }
 
@@ -322,20 +428,33 @@ namespace Services
         {
             if (playerCards is PlayerCards concretePlayer)
             {
-                foreach (var invocation in concretePlayer.InvocationCards ?? System.Linq.Enumerable.Empty<InGameInvocationCard>())
+                // F59: the hand counted is the hand of the equipped invocation's owner, after the change. What the
+                // equipment gave is taken off and worked out again, never added on top.
+                foreach (var invocationCard in (concretePlayer.InvocationCards ?? System.Linq.Enumerable.Empty<InGameInvocationCard>()).ToList())
                 {
-                    if (invocation is InGameInvocationCard invocationCard &&
-                        invocationCard.EquipmentCard != null)
+                    var equipment = invocationCard?.EquipmentCard;
+                    if (equipment == null || !HasAbilityOnTrigger(equipment, AbilityTrigger.OnHandChange)) continue;
+
+                    invocationCard.Attack -= equipment.GivenAttack;
+                    invocationCard.Defense -= equipment.GivenDefense;
+                    var attackBefore = invocationCard.Attack;
+                    var defenseBefore = invocationCard.Defense;
+
+                    var context = CreateAbilityContext(equipment, invocationCard.CardOwner);
+                    context.TargetCard = _cardSyncService.CreateLinkedCard(invocationCard);
+                    if (context.TargetCard == null)
                     {
-                        var context = CreateAbilityContext(invocationCard.EquipmentCard, invocationCard.CardOwner);
-                        context.TargetCard = _cardSyncService.CreateLinkedCard(invocationCard);
-                        if (context.TargetCard == null) continue;
-
-                        ExecuteModernAbilities(invocationCard.EquipmentCard.ModernEquipmentAbilities, AbilityTrigger.OnHandChange, context);
-
-                        _cardSyncService.SyncCardState(context.TargetCard);
-                        _cardSyncService.ClearMapping(context.TargetCard);
+                        // nothing to ask: put back what was taken off
+                        invocationCard.Attack += equipment.GivenAttack;
+                        invocationCard.Defense += equipment.GivenDefense;
+                        continue;
                     }
+
+                    ExecuteModernAbilities(equipment.ModernEquipmentAbilities, AbilityTrigger.OnHandChange, context);
+
+                    SyncAndClear(context.TargetCard, invocationCard);
+                    equipment.GivenAttack = invocationCard.Attack - attackBefore;
+                    equipment.GivenDefense = invocationCard.Defense - defenseBefore;
                 }
             }
         }
@@ -357,10 +476,20 @@ namespace Services
                 context.TargetCard = _cardSyncService.CreateLinkedCard(target);
                 if (context.TargetCard == null) return;
 
-                ExecuteModernAbilities(concreteEquipment.ModernEquipmentAbilities, AbilityTrigger.OnEquip, context);
+                // F59: what the invocation had before, to give back when the equipment leaves
+                var attackBefore = concreteTarget.Attack;
+                var defenseBefore = concreteTarget.Defense;
+                concreteEquipment.CanDirectAttackBefore = concreteTarget.CanDirectAttack;
+                concreteEquipment.CantBeAttackBefore = concreteTarget.CantBeAttack;
+                concreteEquipment.CancelEffectBefore = concreteTarget.CancelEffect;
 
-                _cardSyncService.SyncCardState(context.TargetCard);
-                _cardSyncService.ClearMapping(context.TargetCard);
+                ExecuteModernAbilities(concreteEquipment.ModernEquipmentAbilities, AbilityTrigger.OnEquip, context);
+                // the abilities that follow the hand are asked at once, with the hand as it is now
+                ExecuteModernAbilities(concreteEquipment.ModernEquipmentAbilities, AbilityTrigger.OnHandChange, context);
+
+                SyncAndClear(context.TargetCard, concreteTarget);
+                concreteEquipment.GivenAttack = concreteTarget.Attack - attackBefore;
+                concreteEquipment.GivenDefense = concreteTarget.Defense - defenseBefore;
             }
         }
 
@@ -373,15 +502,34 @@ namespace Services
             if (equipment is InGameEquipmentCard concreteEquipment &&
                 previousTarget is InGameInvocationCard concreteTarget)
             {
+                // F59: what the equipment gave goes back, flags included
+                concreteTarget.Attack -= concreteEquipment.GivenAttack;
+                concreteTarget.Defense -= concreteEquipment.GivenDefense;
+                concreteTarget.CanDirectAttack = concreteEquipment.CanDirectAttackBefore;
+                concreteTarget.CantBeAttack = concreteEquipment.CantBeAttackBefore;
+                if (concreteTarget.CancelEffect != concreteEquipment.CancelEffectBefore)
+                    concreteTarget.CancelEffect = concreteEquipment.CancelEffectBefore;
+                concreteEquipment.GivenAttack = 0f;
+                concreteEquipment.GivenDefense = 0f;
+
                 var context = CreateAbilityContext(concreteEquipment, concreteTarget.CardOwner);
                 context.TargetCard = _cardSyncService.CreateLinkedCard(previousTarget);
                 if (context.TargetCard == null) return;
 
                 ExecuteModernAbilities(concreteEquipment.ModernEquipmentAbilities, AbilityTrigger.OnUnequip, context);
 
-                _cardSyncService.SyncCardState(context.TargetCard);
-                _cardSyncService.ClearMapping(context.TargetCard);
+                SyncAndClear(context.TargetCard, concreteTarget);
             }
+        }
+
+        private static bool HasAbilityOnTrigger(InGameEquipmentCard equipment, AbilityTrigger trigger)
+        {
+            foreach (var ability in equipment.ModernEquipmentAbilities ?? System.Linq.Enumerable.Empty<IAbility>())
+            {
+                if (ability is IPassiveAbility passive && passive.Trigger == trigger)
+                    return true;
+            }
+            return false;
         }
 
         #endregion
