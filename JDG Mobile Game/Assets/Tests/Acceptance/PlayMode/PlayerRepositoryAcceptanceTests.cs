@@ -156,13 +156,22 @@ namespace JDG.Acceptance.PlayMode
             var factory = Service(game, "ICardFactory", failures);
             var placement = Service(game, "ICardPlacementService", failures);
             var combat = Service(game, "JDG.Application.Services.ICombatService", failures);
-            if (draw == null || factory == null || placement == null || combat == null) Finish(failures);
+            var stateType = FindType("JDG.Infrastructure.Services.GameStateService");
+            var state = Service(game, "JDG.Infrastructure.Services.GameStateService", failures);
+            if (draw == null || factory == null || placement == null || combat == null || state == null) Finish(failures);
 
             var canvas = Object.FindObjectsByType<Canvas>(FindObjectsSortMode.None)
                 .FirstOrDefault(each => each.isActiveAndEnabled && each.isRootCanvas && each.renderMode == RenderMode.ScreenSpaceOverlay);
 
             // R5: the game has started.
             CompareBoth(game, "game start", failures);
+
+            // The state of the game (phase, turn, current player) is a root singleton that nothing resets between two
+            // games of one session: Draw() of a later game moves the phase on from the one the earlier game left (Choose
+            // becomes Attack) while the round text says "Phase de pose". Put it back to the choose phase of player one,
+            // as a game in a fresh session has it, so that the draw and the put-down below act on player one.
+            Call(failures, stateType, state, "ResetGame");
+            Call(failures, stateType, state, "SetPhase", Enum.Parse(FindType("JDG.Domain.Phase"), "Choose"));
 
             // R6: a draw.
             var handBefore = Items(Member(game.One.Cards, "HandCards")).Count;
@@ -173,14 +182,7 @@ namespace JDG.Acceptance.PlayMode
             if (handAfter <= handBefore) failures.Add("after a draw: the hand of player one did not grow");
             CompareBoth(game, "after a draw", failures);
 
-            // R7: a card of the hand is put down. Cards go on the board in the phase "Phase de pose".
-            var presses = 0;
-            while (RoundText() != "" && RoundText() != PosePhase && presses < MaxNextRoundPresses && PressNextRound())
-            {
-                presses++;
-                yield return new WaitForSeconds(1f);
-            }
-
+            // R7: a card of the hand is put down. Cards go on the board in the choose phase, set above.
             var mine = Call(failures, factoryType, factory, "CreateInvocationCard", fantome, game.One.Owner);
             var placed = false;
             if (mine != null)
