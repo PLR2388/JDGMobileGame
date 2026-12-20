@@ -112,6 +112,11 @@ namespace JDG.Acceptance.PlayMode
             yield return EnterGame(failures);
             if (_ready)
             {
+                // Game holds two CardPoolManager components; the pool the game hands cards out of is the one the
+                // card pool service wraps, the only one that holds Player of player two (PlayerCards adds it through the service).
+                var handOut = _manager.GetType().GetMethod("GetPooledObject");
+                _manager = Everything(_manager.GetType()).FirstOrDefault(each => handOut.Invoke(each, new[] { _card }) != null) ?? _manager;
+
                 // The pool as the game built it: every object and every component on it is alive.
                 SnapshotPool();
 
