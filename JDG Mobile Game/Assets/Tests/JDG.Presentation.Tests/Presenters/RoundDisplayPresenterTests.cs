@@ -124,8 +124,8 @@ namespace JDG.Presentation.Tests.Presenters
 
             // Assert
             Assert.AreEqual(1, _view.SetPlayerTurnTextCalls.Count);
-            // When player 2's turn, display shows player 1 (opposite logic)
-            Assert.AreEqual("PLAYER_ONE", _view.SetPlayerTurnTextCalls[0]);
+            // When player 2's turn, display shows player 2
+            Assert.AreEqual("PLAYER_TWO", _view.SetPlayerTurnTextCalls[0]);
         }
     }
 

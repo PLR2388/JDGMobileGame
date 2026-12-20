@@ -77,7 +77,8 @@ namespace JDG.Presentation.Presenters
                         _view.RotateCamera();
                     }
 
-                    UpdatePlayerTurnText();
+                    // The turn is ending: the label names the player who plays next.
+                    UpdatePlayerTurnText(_currentPlayer == PlayerId.Player1 ? PlayerId.Player2 : PlayerId.Player1);
                     break;
 
                 case Phase.Attack:
@@ -101,7 +102,7 @@ namespace JDG.Presentation.Presenters
             _currentPlayer = evt.NewPlayer == JDG.Domain.CardOwner.Player1
                 ? PlayerId.Player1
                 : PlayerId.Player2;
-            UpdatePlayerTurnText();
+            UpdatePlayerTurnText(_currentPlayer);
         }
 
         private void UpdateDisplay()
@@ -120,14 +121,11 @@ namespace JDG.Presentation.Presenters
             _view.SetRoundText(phaseText);
         }
 
-        private void UpdatePlayerTurnText()
+        private void UpdatePlayerTurnText(PlayerId playerToName)
         {
-            bool isPlayer1Turn = _currentPlayer == PlayerId.Player1;
-
-            // Note: Display shows the NEXT player's name at end phase
-            string playerName = isPlayer1Turn
-                ? _localizationService.GetLocalizedValue(LocalizationKeys.PLAYER_TWO.ToString())
-                : _localizationService.GetLocalizedValue(LocalizationKeys.PLAYER_ONE.ToString());
+            string playerName = playerToName == PlayerId.Player1
+                ? _localizationService.GetLocalizedValue(LocalizationKeys.PLAYER_ONE.ToString())
+                : _localizationService.GetLocalizedValue(LocalizationKeys.PLAYER_TWO.ToString());
 
             _view.SetPlayerTurnText(playerName);
         }
