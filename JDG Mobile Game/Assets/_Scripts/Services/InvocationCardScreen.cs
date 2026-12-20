@@ -63,7 +63,12 @@ namespace Services
             AbilityName.SacrificeToInvoke,
             AbilityName.GetPatronInfogramesFromDeckYellowTrash,
             AbilityName.ComesBackFromDeath5Times,
-            AbilityName.GiveAtkDefToFistilandMember
+            AbilityName.GiveAtkDefToFistilandMember,
+            // F63
+            AbilityName.GetForetElfesSylvains,
+            AbilityName.Draw2Cards,
+            AbilityName.Win1Atk1DefDeveloper,
+            AbilityName.Win1ATK1DefJaponWith2ATK2DEFCondition
         };
 
         private readonly IDialogService _dialogs;
@@ -136,8 +141,31 @@ namespace Services
                     case AbilityName.SacrificeToInvoke:
                         if (CanSwapForYellowBinCard(c, p)) SwapForYellowBinCard(c, p, canvas);
                         break;
+                    case AbilityName.GetForetElfesSylvains:
+                        GetFromPile(p, "Forêt des elfes sylvains", canvas);
+                        break;
+                    case AbilityName.Draw2Cards:
+                        DrawFromPile(p, 2, canvas);
+                        break;
                 }
             }
+        }
+
+        /// <summary>Asks, then moves up to n cards, one at a time, from the top of the pile (its last element) to the hand.</summary>
+        private void DrawFromPile(PlayerCards p, int count, object canvas)
+        {
+            var n = Math.Min(count, p.Deck.Count);
+            if (n == 0) return;
+
+            Ask(canvas, string.Format(Text(LocalizationKeys.QUESTION_DRAW_CARDS_MESSAGE), n), () =>
+            {
+                for (var i = 0; i < n && p.Deck.Count > 0; i++)
+                {
+                    var top = p.Deck[p.Deck.Count - 1];
+                    p.Deck.RemoveAt(p.Deck.Count - 1);
+                    p.HandCards.Add(top);
+                }
+            });
         }
 
         /// <summary>Asks, then moves the first card of that title from the pile to the hand.</summary>
@@ -324,6 +352,18 @@ namespace Services
                 if (Has(c, AbilityName.Win1Atk1DefFistiland) && !c.CancelEffect)
                 {
                     stars += board.Count(s => s.Title != c.Title && InFamily(s, CardFamily.Fistiland));
+                }
+
+                // David Gnouf: one star for each other Developer of the side
+                if (Has(c, AbilityName.Win1Atk1DefDeveloper) && !c.CancelEffect)
+                {
+                    stars += board.Count(s => s.Title != c.Title && InFamily(s, CardFamily.Developer));
+                }
+
+                // Dresseur de Bidulmon: one star for each other Japan of base 2 / 2 of the side
+                if (Has(c, AbilityName.Win1ATK1DefJaponWith2ATK2DEFCondition) && !c.CancelEffect)
+                {
+                    stars += board.Count(s => s.Title != c.Title && InFamily(s, CardFamily.Japan) && IsBase2By2(s));
                 }
 
                 c.Attack += stars;
@@ -587,6 +627,15 @@ namespace Services
 
         private static bool InFamily(InGameInvocationCard card, CardFamily family) =>
             card.Families != null && Array.IndexOf(card.Families, family) >= 0;
+
+        /// <summary>The base stats of the card (what a bonus never changes) are both 2.</summary>
+        private static bool IsBase2By2(InGameInvocationCard card)
+        {
+            if (card.BaseInvocationCard == null) return false;
+
+            var stats = card.BaseInvocationCard.BaseInvocationCardStats;
+            return stats.Attack == 2 && stats.Defense == 2;
+        }
 
         /// <summary>An invocation leaves the board for the yellow bin of its side, its equipment first.</summary>
         private static void SendToYellowBin(PlayerCards side, InGameInvocationCard card)
