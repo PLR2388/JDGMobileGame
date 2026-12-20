@@ -224,8 +224,9 @@ public class EffectCardScreen : IEffectCardScreen
                         if (!(chosen is InGameFieldCard field)) return;
                         p.Deck.Remove(field);
                         if (p.FieldCard != null) SendToYellowBin(p, o, p.FieldCard);
+                        // The setter hands the card to the ability executor (bonus given, old one taken back);
+                        // OnTurnStart and draw abilities of the new field card wait for their own trigger.
                         p.FieldCard = field;
-                        RunFieldAbilities(field, p, o);
                     });
                 break;
 
@@ -679,16 +680,6 @@ public class EffectCardScreen : IEffectCardScreen
 
     private static void Swap(InGameInvocationCard invocation) =>
         (invocation.Attack, invocation.Defense) = (invocation.Defense, invocation.Attack);
-
-    private static void RunFieldAbilities(InGameFieldCard field, PlayerCards p, PlayerCards o)
-    {
-        var context = new AbilityContext(
-            PlayerId.FromCardOwner(Who(p)), PlayerId.FromCardOwner(Who(o)), null, JDG.Domain.AbilityName.Default);
-        foreach (var ability in field.ModernFieldAbilities ?? Enumerable.Empty<IAbility>())
-        {
-            if (ability.CanActivate(context)) ability.Execute(context);
-        }
-    }
 
     #endregion
 
