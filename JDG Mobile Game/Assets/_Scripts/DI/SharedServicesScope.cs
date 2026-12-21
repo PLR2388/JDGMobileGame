@@ -184,6 +184,10 @@ namespace JDG.DI
             // Phase 141: Card sync service for syncing domain Card changes back to InGameInvocationCard
             builder.Register<ICardSyncService, CardSyncService>(Lifetime.Singleton);
 
+            // F65: the stars of an invocation, worked out again in one fixed order (registered before the executor and
+            // the screens that take it)
+            builder.Register<StarOrder>(Lifetime.Singleton);
+
             // F60: the rules of the invocation cards whose ability acts on the screen (registered before the executor,
             // CardPlacementService, CombatService and TurnService that take it)
             builder.Register<IInvocationCardScreen, InvocationCardScreen>(Lifetime.Singleton);

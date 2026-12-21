@@ -120,6 +120,25 @@ namespace JDG.Infrastructure.Cards
         /// </summary>
         public float AuraDefense { get; set; }
 
+        /// <summary>F65: the attack the field card in FieldBonusFrom gives now. 0 when FieldBonusFrom is null.</summary>
+        public float FieldAttack { get; set; }
+
+        /// <summary>F65: the defence the field card in FieldBonusFrom gives now. 0 when FieldBonusFrom is null.</summary>
+        public float FieldDefense { get; set; }
+
+        /// <summary>
+        /// F65: the stars the ability of the card set, for both attack and defence, instead of the base ones
+        /// (Daffy, Mohammad: 4.5). Null otherwise, and set back to null when the card leaves the board.
+        /// </summary>
+        public float? OwnStars { get; set; }
+
+        /// <summary>
+        /// F65: what the effect cards do to the stars of the card, in the order they were played.
+        /// Empty at first, cleared when the card leaves the board.
+        /// </summary>
+        public List<(InGameEffectCard Source, EffectStarStep Step)> EffectSteps { get; } =
+            new List<(InGameEffectCard Source, EffectStarStep Step)>();
+
         /// <summary>
         /// F59: the field card whose bonus this card holds, or null. A card holds the bonus of at most one
         /// field card, at most once.

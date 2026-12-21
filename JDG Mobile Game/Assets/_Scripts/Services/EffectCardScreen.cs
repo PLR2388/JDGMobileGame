@@ -69,16 +69,21 @@ public class EffectCardScreen : IEffectCardScreen
     // System.Action: the game has its own enum named Action (OnePlayer), which hides it here.
     private readonly Dictionary<InGameEffectCard, System.Action> _undo = new Dictionary<InGameEffectCard, System.Action>();
 
+    /// <summary>F65: works the stars of an invocation out again, in one fixed order.</summary>
+    private readonly Services.StarOrder _starOrder;
+
     public EffectCardScreen(
         IPlayerService players,
         IDialogService dialogs,
         ILocalizationService text,
-        IAbilityExecutor abilities)
+        IAbilityExecutor abilities,
+        Services.StarOrder starOrder)
     {
         _players = players;
         _dialogs = dialogs;
         _text = text;
         _abilities = abilities;
+        _starOrder = starOrder ?? throw new ArgumentNullException(nameof(starOrder));
     }
 
     public bool Handles(DomainEffectAbilityName name) => !TutorialScene.IsActive && Handled.Contains(name);
@@ -294,12 +299,8 @@ public class EffectCardScreen : IEffectCardScreen
             case DomainEffectAbilityName.SwitchAtkDef:
             {
                 var swapped = p.InvocationCards.Concat(o.InvocationCards).ToList();
-                swapped.ForEach(Swap);
-                AddUndo(self, () =>
-                {
-                    foreach (var invocation in swapped.Where(each => p.InvocationCards.Contains(each) || o.InvocationCards.Contains(each)))
-                        Swap(invocation);
-                });
+                AddStep(swapped, self, EffectStarStep.SwapAttackAndDefense);
+                AddUndo(self, () => RemoveStep(swapped, self, p, o));
                 break;
             }
 
@@ -339,19 +340,9 @@ public class EffectCardScreen : IEffectCardScreen
 
             case DomainEffectAbilityName.DivideDEFOpponentBy2:
             {
-                var halved = new Dictionary<InGameInvocationCard, float>();
-                foreach (var invocation in o.InvocationCards.ToList())
-                {
-                    var half = invocation.Defense / 2f;
-                    invocation.Defense -= half;
-                    halved[invocation] = half;
-                }
-
-                AddUndo(self, () =>
-                {
-                    foreach (var pair in halved.Where(each => o.InvocationCards.Contains(each.Key)))
-                        pair.Key.Defense += pair.Value;
-                });
+                var halved = o.InvocationCards.ToList();
+                AddStep(halved, self, EffectStarStep.HalveDefense);
+                AddUndo(self, () => RemoveStep(halved, self, p, o));
                 break;
             }
 
@@ -680,8 +671,26 @@ public class EffectCardScreen : IEffectCardScreen
         }
     }
 
-    private static void Swap(InGameInvocationCard invocation) =>
-        (invocation.Attack, invocation.Defense) = (invocation.Defense, invocation.Attack);
+    /// <summary>F65: the card acts on the stars of these invocations, after their equipment, in the order it was played.</summary>
+    private void AddStep(List<InGameInvocationCard> invocations, InGameEffectCard source, EffectStarStep step)
+    {
+        foreach (var invocation in invocations)
+        {
+            invocation.EffectSteps.Add((source, step));
+            _starOrder.Recompute(invocation);
+        }
+    }
+
+    /// <summary>F65: the card stops acting on these invocations; the ones still on a board are worked out again.</summary>
+    private void RemoveStep(List<InGameInvocationCard> invocations, InGameEffectCard source, PlayerCards p, PlayerCards o)
+    {
+        foreach (var invocation in invocations)
+        {
+            invocation.EffectSteps.RemoveAll(each => ReferenceEquals(each.Source, source));
+            if (p.InvocationCards.Contains(invocation) || o.InvocationCards.Contains(invocation))
+                _starOrder.Recompute(invocation);
+        }
+    }
 
     #endregion
 

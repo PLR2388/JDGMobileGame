@@ -28,17 +28,18 @@ namespace Services
         /// <summary>F60: the rules of the invocations whose ability acts on the screen. Null: every card as before.</summary>
         private readonly IInvocationCardScreen _invocationCardScreen;
 
-        /// <summary>F64: the field abilities each invocation was given the bonus of (see TakeFieldBonusBack).</summary>
-        private readonly System.Collections.Generic.Dictionary<InGameInvocationCard, System.Collections.Generic.List<IAbility>>
-            _givenBonus = new System.Collections.Generic.Dictionary<InGameInvocationCard, System.Collections.Generic.List<IAbility>>();
+        /// <summary>F65: works the stars of an invocation out again, in one fixed order.</summary>
+        private readonly StarOrder _starOrder;
 
         public AbilityExecutorAdapter(
             ICanvasProvider canvasProvider,
             ICardSyncService cardSyncService,
+            StarOrder starOrder,
             IInvocationCardScreen invocationCardScreen = null)
         {
             _canvasProvider = canvasProvider ?? throw new System.ArgumentNullException(nameof(canvasProvider));
             _cardSyncService = cardSyncService ?? throw new System.ArgumentNullException(nameof(cardSyncService));
+            _starOrder = starOrder ?? throw new System.ArgumentNullException(nameof(starOrder));
             _invocationCardScreen = invocationCardScreen;
         }
 
@@ -198,43 +199,41 @@ namespace Services
             context.TargetCard = _cardSyncService.CreateLinkedCard(card);
             if (context.TargetCard == null) return;
 
-            var given = new System.Collections.Generic.List<IAbility>();
+            var attackBefore = context.TargetCard.Stats?.Attack ?? 0f;
+            var defenseBefore = context.TargetCard.Stats?.Defense ?? 0f;
+
+            var given = 0;
             foreach (var ability in abilities)
             {
                 if (ability.CanActivate(context) && ability.Execute(context).IsSuccess)
-                    given.Add(ability);
+                    given++;
             }
 
-            SyncAndClear(context.TargetCard, card);
-            if (given.Count == 0) return;
+            // F65: the bonus is kept as an amount; the stars are worked out again in the order
+            var attackGiven = (context.TargetCard.Stats?.Attack ?? 0f) - attackBefore;
+            var defenseGiven = (context.TargetCard.Stats?.Defense ?? 0f) - defenseBefore;
 
+            SyncAndClear(context.TargetCard, card);
+            if (given == 0) return;
+
+            card.FieldAttack = attackGiven;
+            card.FieldDefense = defenseGiven;
             card.FieldBonusFrom = field;
-            _givenBonus[card] = given; // F64: taken back as given, whatever the families of the card became meanwhile
+            _starOrder.Recompute(card);
         }
 
         /// <summary>
-        /// Takes back from an invocation the bonus it holds, if any.
+        /// Takes back from an invocation the bonus it holds, if any. Never skipped.
+        /// F65: the amount is set to 0, the stars are worked out again (no Revert: the amount is what was given).
         /// </summary>
         private void TakeFieldBonusBack(InGameInvocationCard card)
         {
-            var field = card?.FieldBonusFrom;
-            if (field == null) return;
+            if (card?.FieldBonusFrom == null) return;
 
-            var context = CreateAbilityContext(field, field.CardOwner);
-            context.TargetCard = _cardSyncService.CreateLinkedCard(card);
-            if (context.TargetCard == null) return;
-
-            // F64: what was given is taken back, even when Convocation au lycée has changed the families since.
-            // A card with no record (its bonus set from outside) is reverted when its abilities still match it.
-            var held = _givenBonus.TryGetValue(card, out var given)
-                ? given
-                : FieldBonusAbilities(field).FindAll(ability => ability.CanActivate(context));
-            foreach (var ability in held)
-                ((IRevertibleAbility)ability).Revert(context);
-
-            SyncAndClear(context.TargetCard, card);
+            card.FieldAttack = 0f;
+            card.FieldDefense = 0f;
             card.FieldBonusFrom = null;
-            _givenBonus.Remove(card);
+            _starOrder.Recompute(card);
         }
 
         #endregion
@@ -352,8 +351,14 @@ namespace Services
             {
                 TakeFieldBonusBack(concreteRemoved);
 
+                // F65: no effect card acts on a card that is off the board
+                concreteRemoved.EffectSteps.Clear();
+
                 // F60: the card gives up its own bonus and the board is recomputed (the opponent is not needed)
                 if (ownerCards != null) _invocationCardScreen?.OnInvocationRemoved(concreteRemoved, ownerCards);
+
+                // F65: off the board, the card has its own stars again
+                _starOrder.Recompute(concreteRemoved);
             }
         }
 
@@ -490,33 +495,14 @@ namespace Services
         {
             if (playerCards is PlayerCards concretePlayer)
             {
-                // F59: the hand counted is the hand of the equipped invocation's owner, after the change. What the
-                // equipment gave is taken off and worked out again, never added on top.
+                // F59: the hand counted is the hand of the equipped invocation's owner, after the change.
+                // F65: the stars are worked out again in the order, never added on top.
                 foreach (var invocationCard in (concretePlayer.InvocationCards ?? System.Linq.Enumerable.Empty<InGameInvocationCard>()).ToList())
                 {
                     var equipment = invocationCard?.EquipmentCard;
                     if (equipment == null || !HasAbilityOnTrigger(equipment, AbilityTrigger.OnHandChange)) continue;
 
-                    invocationCard.Attack -= equipment.GivenAttack;
-                    invocationCard.Defense -= equipment.GivenDefense;
-                    var attackBefore = invocationCard.Attack;
-                    var defenseBefore = invocationCard.Defense;
-
-                    var context = CreateAbilityContext(equipment, invocationCard.CardOwner);
-                    context.TargetCard = _cardSyncService.CreateLinkedCard(invocationCard);
-                    if (context.TargetCard == null)
-                    {
-                        // nothing to ask: put back what was taken off
-                        invocationCard.Attack += equipment.GivenAttack;
-                        invocationCard.Defense += equipment.GivenDefense;
-                        continue;
-                    }
-
-                    ExecuteModernAbilities(equipment.ModernEquipmentAbilities, AbilityTrigger.OnHandChange, context);
-
-                    SyncAndClear(context.TargetCard, invocationCard);
-                    equipment.GivenAttack = invocationCard.Attack - attackBefore;
-                    equipment.GivenDefense = invocationCard.Defense - defenseBefore;
+                    _starOrder.Recompute(invocationCard);
                 }
             }
         }
@@ -534,24 +520,15 @@ namespace Services
             if (equipment is InGameEquipmentCard concreteEquipment &&
                 target is InGameInvocationCard concreteTarget)
             {
-                var context = CreateAbilityContext(concreteEquipment, concreteTarget.CardOwner);
-                context.TargetCard = _cardSyncService.CreateLinkedCard(target);
-                if (context.TargetCard == null) return;
-
-                // F59: what the invocation had before, to give back when the equipment leaves
-                var attackBefore = concreteTarget.Attack;
-                var defenseBefore = concreteTarget.Defense;
+                // F59: the flags the invocation had before, to give back when the equipment leaves
                 concreteEquipment.CanDirectAttackBefore = concreteTarget.CanDirectAttack;
                 concreteEquipment.CantBeAttackBefore = concreteTarget.CantBeAttack;
                 concreteEquipment.CancelEffectBefore = concreteTarget.CancelEffect;
 
-                ExecuteModernAbilities(concreteEquipment.ModernEquipmentAbilities, AbilityTrigger.OnEquip, context);
-                // the abilities that follow the hand are asked at once, with the hand as it is now
-                ExecuteModernAbilities(concreteEquipment.ModernEquipmentAbilities, AbilityTrigger.OnHandChange, context);
-
-                SyncAndClear(context.TargetCard, concreteTarget);
-                concreteEquipment.GivenAttack = concreteTarget.Attack - attackBefore;
-                concreteEquipment.GivenDefense = concreteTarget.Defense - defenseBefore;
+                // F65: the callers set the equipment after this call; the stars are worked out with it on the card.
+                // OnEquip, then OnHandChange (with the hand as it is now), are asked by StarOrder.
+                concreteTarget.SetEquipmentCard(concreteEquipment);
+                _starOrder.Recompute(concreteTarget);
             }
         }
 
@@ -564,9 +541,7 @@ namespace Services
             if (equipment is InGameEquipmentCard concreteEquipment &&
                 previousTarget is InGameInvocationCard concreteTarget)
             {
-                // F59: what the equipment gave goes back, flags included
-                concreteTarget.Attack -= concreteEquipment.GivenAttack;
-                concreteTarget.Defense -= concreteEquipment.GivenDefense;
+                // F59: the flags go back
                 concreteTarget.CanDirectAttack = concreteEquipment.CanDirectAttackBefore;
                 concreteTarget.CantBeAttack = concreteEquipment.CantBeAttackBefore;
                 if (concreteTarget.CancelEffect != concreteEquipment.CancelEffectBefore)
@@ -574,13 +549,18 @@ namespace Services
                 concreteEquipment.GivenAttack = 0f;
                 concreteEquipment.GivenDefense = 0f;
 
+                // F65: the invocation lets go of the equipment, then the stars are worked out again without it
+                concreteTarget.SetEquipmentCard(null);
+
                 var context = CreateAbilityContext(concreteEquipment, concreteTarget.CardOwner);
                 context.TargetCard = _cardSyncService.CreateLinkedCard(previousTarget);
-                if (context.TargetCard == null) return;
+                if (context.TargetCard != null)
+                {
+                    ExecuteModernAbilities(concreteEquipment.ModernEquipmentAbilities, AbilityTrigger.OnUnequip, context);
+                    SyncAndClear(context.TargetCard, concreteTarget);
+                }
 
-                ExecuteModernAbilities(concreteEquipment.ModernEquipmentAbilities, AbilityTrigger.OnUnequip, context);
-
-                SyncAndClear(context.TargetCard, concreteTarget);
+                _starOrder.Recompute(concreteTarget);
             }
         }
 

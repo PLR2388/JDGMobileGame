@@ -74,10 +74,14 @@ namespace Services
         private readonly IDialogService _dialogs;
         private readonly ILocalizationService _text;
 
-        public InvocationCardScreen(IDialogService dialogService, ILocalizationService localizationService)
+        /// <summary>F65: works the stars of an invocation out again, in one fixed order.</summary>
+        private readonly StarOrder _starOrder;
+
+        public InvocationCardScreen(IDialogService dialogService, ILocalizationService localizationService, StarOrder starOrder)
         {
             _dialogs = dialogService ?? throw new ArgumentNullException(nameof(dialogService));
             _text = localizationService ?? throw new ArgumentNullException(nameof(localizationService));
+            _starOrder = starOrder ?? throw new ArgumentNullException(nameof(starOrder));
         }
 
         public bool Handles(AbilityName name) => !TutorialScene.IsActive && Handled.Contains(name);
@@ -253,13 +257,32 @@ namespace Services
             p.InvocationCards.Add(card);
         }
 
-        /// <summary>Bébé Terreur-Nocturne: every other invocation of both sides goes back to the hand of its owner.</summary>
+        /// <summary>
+        /// Bébé Terreur-Nocturne: every other invocation of both sides goes back to the hand of its owner.
+        /// F65: its equipment goes first, to the yellow bin of the owner of the equipment: no equipment stays on a board
+        /// under a card that is not the one it was put on.
+        /// </summary>
         private static void SendAllToHands(PlayerCards p, PlayerCards o, InGameInvocationCard source)
         {
             foreach (var side in new[] { p, o })
             {
                 foreach (var invocation in side.InvocationCards.Where(each => each.Title != source.Title).ToList())
                 {
+                    var equipment = invocation.EquipmentCard;
+                    if (equipment != null)
+                    {
+                        invocation.CanDirectAttack = equipment.CanDirectAttackBefore;
+                        invocation.CantBeAttack = equipment.CantBeAttackBefore;
+                        if (invocation.CancelEffect != equipment.CancelEffectBefore)
+                            invocation.CancelEffect = equipment.CancelEffectBefore;
+                        equipment.GivenAttack = 0f;
+                        equipment.GivenDefense = 0f;
+
+                        invocation.SetEquipmentCard(null);
+                        var equipmentHome = equipment.CardOwner == ((IPlayerCardCollection)p).Owner ? p : o;
+                        equipmentHome.YellowCards.Add(equipment);
+                    }
+
                     var home = invocation.CardOwner == ((IPlayerCardCollection)p).Owner ? p : o;
                     side.InvocationCards.Remove(invocation);
                     home.HandCards.Add(invocation);
@@ -281,8 +304,8 @@ namespace Services
                 if (!p.InvocationCards.Contains(sacrificed)) return;
 
                 SendToYellowBin(p, sacrificed);
-                card.Attack = BoostedStars;
-                card.Defense = BoostedStars;
+                card.OwnStars = BoostedStars;
+                Recompute(p);
             });
         }
 
@@ -316,10 +339,10 @@ namespace Services
             if (TutorialScene.IsActive) return;
             if (removed is InGameInvocationCard card)
             {
-                card.Attack -= card.AuraAttack;
-                card.Defense -= card.AuraDefense;
                 card.AuraAttack = 0f;
                 card.AuraDefense = 0f;
+                card.Receiver = null; // F65: the stars it gave go back to it: nothing is taken off the receiver by hand
+                card.OwnStars = null;
                 if (Has(card, AbilityName.CantBeAttackKill) || Has(card, AbilityName.CantBeAttackIfComics))
                     card.CantBeAttack = false;
             }
@@ -328,19 +351,17 @@ namespace Services
         }
 
         /// <summary>
-        /// The bonuses and flags that depend on the board, for each invocation of the side: its old bonus is taken
-        /// back, the new one is worked out and given. Called as often as the board changes, it always ends the same.
+        /// The bonuses and flags that depend on the board, for each invocation of the side: the bonus is worked out
+        /// and stored in the aura, then StarOrder works the stars out again. Called as often as the board changes,
+        /// it always ends the same.
         /// </summary>
-        private static void Recompute(PlayerCards side)
+        private void Recompute(PlayerCards side)
         {
             var board = side.InvocationCards.ToList();
 
             // First pass: the additive rules
             foreach (var c in board)
             {
-                c.Attack -= c.AuraAttack;
-                c.Defense -= c.AuraDefense;
-
                 var stars = 0f;
 
                 // Babs: half a star for each other Comics
@@ -368,13 +389,28 @@ namespace Services
                     stars += board.Count(s => s.Title != c.Title && InFamily(s, CardFamily.Japan) && IsBase2By2(s));
                 }
 
-                c.Attack += stars;
-                c.Defense += stars;
                 c.AuraAttack = stars;
                 c.AuraDefense = stars;
             }
 
-            // Second pass: the copy (Nounours takes the stars of Benzaie jeune on its side)
+            // The stars given (Sangoku, L'Elfette): the giver, still on the side, gives its base stars to the first
+            // invocation of the side titled Receiver, and has them no more. A cancelled giver gives nothing.
+            foreach (var giver in board)
+            {
+                if (giver.Receiver == null || giver.CancelEffect) continue;
+
+                var receiver = board.FirstOrDefault(s => s.Title == giver.Receiver);
+                if (receiver != null)
+                {
+                    receiver.AuraAttack += giver.BaseAttack;
+                    receiver.AuraDefense += giver.BaseDefense;
+                }
+
+                giver.AuraAttack -= giver.BaseAttack;
+                giver.AuraDefense -= giver.BaseDefense;
+            }
+
+            // Second pass: the copy (Nounours takes the stars of Benzaie jeune on its side, before her equipment)
             foreach (var c in board)
             {
                 if (!Has(c, AbilityName.CopyBenzaieJeune) || c.CancelEffect) continue;
@@ -382,13 +418,15 @@ namespace Services
                 var benzaie = board.FirstOrDefault(s => s.Title == BenzaieJeune);
                 if (benzaie == null) continue;
 
-                var attack = benzaie.Attack - c.Attack;
-                var defense = benzaie.Defense - c.Defense;
-                c.Attack += attack;
-                c.Defense += defense;
-                c.AuraAttack += attack;
-                c.AuraDefense += defense;
+                var (benzaieAttack, benzaieDefense) = _starOrder.BeforeEquipment(benzaie);
+                var (attack, defense) = _starOrder.BeforeEquipment(c);
+                c.AuraAttack += benzaieAttack - attack;
+                c.AuraDefense += benzaieDefense - defense;
             }
+
+            // The stars of each card, worked out in the order
+            foreach (var c in board)
+                _starOrder.Recompute(c);
 
             // Flags: only the cards that carry these names have theirs set
             foreach (var c in board)
@@ -467,19 +505,7 @@ namespace Services
             if (TutorialScene.IsActive) return;
             if (!(card is InGameInvocationCard c) || !(owner is PlayerCards p)) return;
 
-            // The stars given are cancelled when the giver is destroyed
-            if (c.Receiver != null)
-            {
-                var receiver = p.InvocationCards.FirstOrDefault(each => each.Title == c.Receiver);
-                if (receiver != null)
-                {
-                    receiver.Attack -= c.BaseAttack;
-                    receiver.Defense -= c.BaseDefense;
-                }
-
-                c.Receiver = null;
-            }
-
+            // F65: the stars given went back when the giver left the board (its Receiver was cleared then)
             if (c.CancelEffect) return;
 
             // Jean-Marc Soul: back to the hand every time. Studio de scénaristes Canadien: until it died five times.
@@ -574,11 +600,8 @@ namespace Services
             {
                 if (chosen is InGameInvocationCard receiver && giver.Receiver == null && p.InvocationCards.Contains(giver))
                 {
-                    receiver.Attack += giver.BaseAttack;
-                    receiver.Defense += giver.BaseDefense;
-                    giver.Attack -= giver.BaseAttack;
-                    giver.Defense -= giver.BaseDefense;
                     giver.Receiver = receiver.Title;
+                    Recompute(p);
                 }
                 else
                 {
