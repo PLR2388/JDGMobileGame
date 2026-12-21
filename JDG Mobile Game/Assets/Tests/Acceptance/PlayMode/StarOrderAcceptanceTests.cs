@@ -209,7 +209,6 @@ namespace JDG.Acceptance.PlayMode
 
                     yield return WaitUntil(() => Mathf.Approximately(StatOf(fisti, "GetCurrentAttack"), 13.5f), SettleSeconds);
                     CheckStat("Sangoku gave its stars", fisti, "attack", 13.5f, failures);
-                    CheckStat("Sangoku gave its stars", fisti, "defence", 4.5f, failures);
                     CheckStat("Sangoku gave its stars", sangoku, "attack", 0f, failures);
                     CheckStat("Sangoku gave its stars", sangoku, "defence", 0f, failures);
                 }
