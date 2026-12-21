@@ -144,7 +144,9 @@ public class CardSelector : MonoBehaviour, IMessageBoxBaseComponent
     /// </summary>
     private void CloseWindow(GameObject window)
     {
-        GetDisplayCards(window)?.ReleaseCards();
+        // The tutorial keeps the window of the release 2.1.1 (its play-through pins the fault that a card of a closed
+        // window cannot be chosen again).
+        if (!TutorialScene.IsActive) GetDisplayCards(window)?.ReleaseCards();
         Destroy(window);
     }
 

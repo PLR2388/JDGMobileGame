@@ -84,7 +84,7 @@ public class CardDrawService : ICardDrawService
     /// </summary>
     private CardFamily? FistilandFamily(PlayerCards player)
     {
-        if (_dialogService == null || _localizationService == null || _canvas == null || player == null)
+        if (TutorialScene.IsActive || _dialogService == null || _localizationService == null || _canvas == null || player == null)
             return null;
         if (player.SkipCurrentDraw)
             return null;

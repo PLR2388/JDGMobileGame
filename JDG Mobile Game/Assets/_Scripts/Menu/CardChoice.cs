@@ -91,6 +91,15 @@ namespace Menu
 #endif
         }
 
+        private void Start()
+        {
+            var list = container.GetComponentInParent<UnityEngine.UI.ScrollRect>(true);
+            if (list == null)
+                list = container.GetComponentInChildren<UnityEngine.UI.ScrollRect>(true);
+            if (list != null && list.GetComponent<CardListSnap>() == null)
+                list.gameObject.AddComponent<CardListSnap>();
+        }
+
         /// <summary>
         /// Checks and counts the selected cards in the deck.
         /// </summary>

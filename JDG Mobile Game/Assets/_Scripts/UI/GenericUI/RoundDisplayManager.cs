@@ -42,7 +42,10 @@ public class RoundDisplayManager : MonoBehaviour, IRoundDisplayView
         _gameStateService = gameStateService;
 
         // Phase 28: Create presenter with this view and injected services
-        _presenter = new RoundDisplayPresenter(this, eventBus, localizationService);
+        _presenter = new RoundDisplayPresenter(this, eventBus, localizationService)
+        {
+            NamesPlayerWhoPlays = !TutorialScene.IsActive
+        };
     }
 
     private void Start()

@@ -81,18 +81,19 @@ public class EffectCardScreen : IEffectCardScreen
         _abilities = abilities;
     }
 
-    public bool Handles(DomainEffectAbilityName name) => Handled.Contains(name);
+    public bool Handles(DomainEffectAbilityName name) => !TutorialScene.IsActive && Handled.Contains(name);
 
     #region CanUse
 
     public bool CanUse(DomainEffectAbilityName name, IPlayerCardCollection owner, IPlayerCardCollection opponent)
     {
-        if (!(owner is PlayerCards p) || !(opponent is PlayerCards o)) return false;
+        if (TutorialScene.IsActive || !(owner is PlayerCards p) || !(opponent is PlayerCards o)) return false;
 
         switch (name)
         {
             case DomainEffectAbilityName.DestroyOpponentInvocationCard:
-                return o.InvocationCards.Count > 0;
+                // Squalala ! can be put down against an empty board, as in 2.1.1 (Apply then has nothing to choose).
+                return true;
             case DomainEffectAbilityName.DestroyFieldFor7HalfCost:
                 return p.FieldCard != null || o.FieldCard != null;
             case DomainEffectAbilityName.DestroyOneCardByRemovingOneHandCard:
@@ -165,12 +166,13 @@ public class EffectCardScreen : IEffectCardScreen
     public void Apply(IInGameEffectCard card, DomainEffectAbilityName name, IPlayerCardCollection owner,
         IPlayerCardCollection opponent, object canvas)
     {
-        if (!(owner is PlayerCards p) || !(opponent is PlayerCards o)) return;
+        if (TutorialScene.IsActive || !(owner is PlayerCards p) || !(opponent is PlayerCards o)) return;
         var self = card as InGameEffectCard;
 
         switch (name)
         {
             case DomainEffectAbilityName.DestroyOpponentInvocationCard:
+                if (o.InvocationCards.Count == 0) break;
                 Choose(canvas, LocalizationKeys.CARDS_SELECTOR_TITLE_CHOICE_DESTROY_CARD, o.InvocationCards,
                     chosen => SendToYellowBin(p, o, chosen));
                 break;
@@ -427,7 +429,7 @@ public class EffectCardScreen : IEffectCardScreen
     /// </summary>
     public void OnTurnEnd(IPlayerCardCollection currentPlayer, IPlayerCardCollection opponent, object canvas)
     {
-        if (!(currentPlayer is PlayerCards p) || !(opponent is PlayerCards o)) return;
+        if (TutorialScene.IsActive || !(currentPlayer is PlayerCards p) || !(opponent is PlayerCards o)) return;
 
         foreach (var effect in p.EffectCards.Where(each => Names(each, DomainEffectAbilityName.ApplyFamilyFieldToInvocations)).ToList())
         {
@@ -555,7 +557,7 @@ public class EffectCardScreen : IEffectCardScreen
 
     public void OnTurnStart(IPlayerCardCollection currentPlayer, IPlayerCardCollection opponent)
     {
-        if (!(currentPlayer is PlayerCards current) || !(opponent is PlayerCards other)) return;
+        if (TutorialScene.IsActive || !(currentPlayer is PlayerCards current) || !(opponent is PlayerCards other)) return;
 
         foreach (var side in new[] { current, other })
         {
@@ -727,4 +729,14 @@ public class EffectCardScreen : IEffectCardScreen
     }
 
     #endregion
+}
+
+/// <summary>
+/// The tutorial plays a script written against the release 2.1.1 (its own questions, its own cards): the screens of the
+/// card rules of F58 to F64 leave it alone, and so does the Fistiland question before the draw.
+/// shortcut: tests the scene by its name; give the tutorial its own rules if it ever needs them.
+/// </summary>
+public static class TutorialScene
+{
+    public static bool IsActive => UnityEngine.SceneManagement.SceneManager.GetActiveScene().name == "TutoPlayerGame";
 }

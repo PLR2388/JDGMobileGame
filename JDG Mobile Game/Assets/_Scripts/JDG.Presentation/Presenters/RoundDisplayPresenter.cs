@@ -50,6 +50,13 @@ namespace JDG.Presentation.Presenters
         }
 
         /// <summary>
+        /// True: the label names the player whose turn it starts. False: the label of the release 2.1.1, which names
+        /// the other player (the tutorial keeps it: its scripted play-through is written against it).
+        /// shortcut: the tutorial only; drop it when the tutorial labels are corrected.
+        /// </summary>
+        public bool NamesPlayerWhoPlays { get; set; } = true;
+
+        /// <summary>
         /// Initializes the presenter with current game state.
         /// Call this after construction to set initial display.
         /// </summary>
@@ -102,7 +109,8 @@ namespace JDG.Presentation.Presenters
             _currentPlayer = evt.NewPlayer == JDG.Domain.CardOwner.Player1
                 ? PlayerId.Player1
                 : PlayerId.Player2;
-            UpdatePlayerTurnText(_currentPlayer);
+            var other = _currentPlayer == PlayerId.Player1 ? PlayerId.Player2 : PlayerId.Player1;
+            UpdatePlayerTurnText(NamesPlayerWhoPlays ? _currentPlayer : other);
         }
 
         private void UpdateDisplay()

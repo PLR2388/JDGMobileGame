@@ -278,6 +278,8 @@ namespace JDG.DI
                         "Ensure DialogService is properly registered in SharedServicesScope.");
                 }
                 dialogService.SetDialogComponents(messageBox, cardSelector);
+                // The async message boxes (the Fistiland question before the draw) need the canvas: without it they log an error and answer no.
+                dialogService.SetCanvas(canvas.transform);
 #if UNITY_EDITOR
                 Debug.Log("GameSceneScope: Set dialog components on DialogService from parent scope");
 #endif

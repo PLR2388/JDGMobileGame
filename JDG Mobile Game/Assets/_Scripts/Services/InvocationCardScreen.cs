@@ -80,15 +80,16 @@ namespace Services
             _text = localizationService ?? throw new ArgumentNullException(nameof(localizationService));
         }
 
-        public bool Handles(AbilityName name) => Handled.Contains(name);
+        public bool Handles(AbilityName name) => !TutorialScene.IsActive && Handled.Contains(name);
 
         public bool IsScreenCard(IInGameInvocationCard card) =>
-            card is InGameInvocationCard invocation && invocation.AbilityNames.Any(Handled.Contains);
+            !TutorialScene.IsActive && card is InGameInvocationCard invocation && invocation.AbilityNames.Any(Handled.Contains);
 
         #region Put down
 
         public void OnPutDown(IInGameInvocationCard card, IPlayerCardCollection owner, IPlayerCardCollection opponent, object canvas)
         {
+            if (TutorialScene.IsActive) return;
             if (!(card is InGameInvocationCard c) || !(owner is PlayerCards p) || !(opponent is PlayerCards o)) return;
             if (c.CancelEffect) return;
 
@@ -307,11 +308,12 @@ namespace Services
 
         public void OnInvocationAdded(IInGameInvocationCard added, IPlayerCardCollection side)
         {
-            if (side is PlayerCards p) Recompute(p);
+            if (!TutorialScene.IsActive && side is PlayerCards p) Recompute(p);
         }
 
         public void OnInvocationRemoved(IInGameInvocationCard removed, IPlayerCardCollection side)
         {
+            if (TutorialScene.IsActive) return;
             if (removed is InGameInvocationCard card)
             {
                 card.Attack -= card.AuraAttack;
@@ -405,6 +407,7 @@ namespace Services
 
         public IInGameInvocationCard ChooseDefender(IInGameInvocationCard attacker, IInGameInvocationCard target, IPlayerCardCollection defenderSide)
         {
+            if (TutorialScene.IsActive) return target;
             if (!(target is InGameInvocationCard t) || !(defenderSide is PlayerCards side) || t.CancelEffect) return target;
 
             // Patate: the invocation of its side with a greater defense takes the attack (the greatest; the first on a tie)
@@ -431,11 +434,12 @@ namespace Services
         }
 
         public bool CanBeDestroyedBy(IInGameInvocationCard card, IInGameInvocationCard other) =>
-            !(card is InGameInvocationCard c && Has(c, AbilityName.CantBeAttackKill) && !c.CancelEffect);
+            TutorialScene.IsActive || !(card is InGameInvocationCard c && Has(c, AbilityName.CantBeAttackKill) && !c.CancelEffect);
 
         public void AfterAttack(IInGameInvocationCard attacker, IInGameInvocationCard defender,
             IPlayerCardCollection attackerSide, IPlayerCardCollection defenderSide)
         {
+            if (TutorialScene.IsActive) return;
             if (!(attacker is InGameInvocationCard a) || !(defender is InGameInvocationCard d)) return;
             if (!(attackerSide is PlayerCards attackers) || !(defenderSide is PlayerCards defenders)) return;
 
@@ -460,6 +464,7 @@ namespace Services
 
         public void OnSentToYellowBin(IInGameInvocationCard card, IPlayerCardCollection owner, IPlayerCardCollection opponent, object canvas)
         {
+            if (TutorialScene.IsActive) return;
             if (!(card is InGameInvocationCard c) || !(owner is PlayerCards p)) return;
 
             // The stars given are cancelled when the giver is destroyed
@@ -494,6 +499,7 @@ namespace Services
 
         public void OnTurnStart(IPlayerCardCollection currentPlayer, IPlayerCardCollection opponent, object canvas)
         {
+            if (TutorialScene.IsActive) return;
             if (!(currentPlayer is PlayerCards p) || !(opponent is PlayerCards o)) return;
 
             // Papy Grenier stays one turn: as in 2.1.1, where the abilities of both boards ran at each turn start, it
@@ -526,13 +532,15 @@ namespace Services
         #region Action
 
         public bool HasAction(IInGameInvocationCard card) =>
-            card is InGameInvocationCard c
+            !TutorialScene.IsActive
+            && card is InGameInvocationCard c
             && (Has(c, AbilityName.GiveAtkDefToRpgMember)
                 || Has(c, AbilityName.GiveAtkDefToFistilandMember)
                 || Has(c, AbilityName.SacrificeToInvoke));
 
         public bool CanUseAction(IInGameInvocationCard card, IPlayerCardCollection owner, IPlayerCardCollection opponent)
         {
+            if (TutorialScene.IsActive) return false;
             if (!(card is InGameInvocationCard c) || !(owner is PlayerCards p)) return false;
 
             if (Has(c, AbilityName.GiveAtkDefToRpgMember) && CanGiveStars(c, p, CardFamily.Rpg)) return true;
@@ -542,6 +550,7 @@ namespace Services
 
         public void UseAction(IInGameInvocationCard card, IPlayerCardCollection owner, IPlayerCardCollection opponent, object canvas)
         {
+            if (TutorialScene.IsActive) return;
             if (!(card is InGameInvocationCard c) || !(owner is PlayerCards p)) return;
 
             if (Has(c, AbilityName.GiveAtkDefToRpgMember) && CanGiveStars(c, p, CardFamily.Rpg))
