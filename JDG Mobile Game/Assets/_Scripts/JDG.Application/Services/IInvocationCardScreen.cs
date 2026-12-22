@@ -47,6 +47,9 @@ namespace JDG.Application.Services
         /// </summary>
         void OnTurnStart(IPlayerCardCollection currentPlayer, IPlayerCardCollection opponent, object canvas);
 
+        /// <summary>A turn of <paramref name="currentPlayer"/> ends: the invocations of both boards that cannot stay without another card go to the yellow bin.</summary>
+        void OnTurnEnd(IPlayerCardCollection currentPlayer, IPlayerCardCollection opponent, object canvas);
+
         /// <summary>True when the card has an "Action spéciale".</summary>
         bool HasAction(IInGameInvocationCard card);
 

@@ -579,6 +579,49 @@ namespace Services
             }
         }
 
+        /// <summary>
+        /// The cards that cannot "subsister" without another card stay until the turn in progress ends (the makers' video):
+        /// they leave here, whatever made the need go missing. The sweep repeats because one leaving can take away
+        /// what another needs.
+        /// </summary>
+        public void OnTurnEnd(IPlayerCardCollection currentPlayer, IPlayerCardCollection opponent, object canvas)
+        {
+            if (TutorialScene.IsActive) return;
+            if (!(currentPlayer is PlayerCards p) || !(opponent is PlayerCards o)) return;
+
+            while (true)
+            {
+                var leaving = new List<(PlayerCards side, InGameInvocationCard card)>();
+                foreach (var side in new[] { p, o })
+                {
+                    leaving.AddRange(side.InvocationCards.Where(c => CannotStay(side, c)).Select(c => (side, c)));
+                }
+
+                if (leaving.Count == 0) return;
+
+                foreach (var (side, c) in leaving) SendToYellowBin(side, c);
+            }
+        }
+
+        /// <summary>The card needs another card (or yellow bin content) that its side does not have.</summary>
+        private static bool CannotStay(PlayerCards side, InGameInvocationCard c)
+        {
+            if (c.CancelEffect) return false;
+
+            var board = side.InvocationCards;
+            bool NoneTitled(params string[] titles) => !board.Any(s => titles.Contains(s.Title, StringComparer.Ordinal));
+            bool NoOtherInFamily(CardFamily family) => !board.Any(s => s.Title != c.Title && InFamily(s, family));
+
+            return (Has(c, AbilityName.CantLiveWithoutBenzaieOrBenzaieJeune) && NoneTitled(BenzaieJeune, "Benzaie"))
+                || (Has(c, AbilityName.CantLiveWithoutJDG) && NoneTitled(JoueurDuGrenier))
+                || (Has(c, AbilityName.CantLiveWithoutGranolaxOrMechaGranolax) && NoneTitled("Granolax", "Mecha-Granolax"))
+                || (Has(c, AbilityName.CantLiveWithoutComics) && NoOtherInFamily(CardFamily.Comics))
+                || (Has(c, AbilityName.CantLiveWithoutHuman) && NoOtherInFamily(CardFamily.Human))
+                || (Has(c, AbilityName.CantLiveWithoutJapon) && NoOtherInFamily(CardFamily.Japan))
+                || (c.BaseInvocationCard != null && c.BaseInvocationCard.Conditions.Contains(ConditionName.TenDeathYellowTrash)
+                    && side.YellowCards.OfType<InGameInvocationCard>().Count() < 10);
+        }
+
         #endregion
 
         #region Action
