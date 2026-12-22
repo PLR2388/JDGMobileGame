@@ -37,6 +37,7 @@
     "CHOICE_FIELD": "Carte terrain à jouer",
     "CHOICE_INVOCATION_FOR_EQUIPMENT": "Choisis l'invocation auquelle associée l'équipement",
     "CHOICE_INVOKE": "Carte à invoquer",
+    "CHOICE_PROTECTOR": "Choisis l'invocation qui protège {0}",
     "CHOICE_RECEIVER_CARD": "Choix de la carte récepteur",
     "CHOICE_REMOVE_CARDS_FROM_HAND": "Joueur {0} doit enlever {1} cartes de sa main",
     "CHOICE_SACRIFICE": "Carte à sacrifier",
@@ -119,7 +120,7 @@
   },
   "TYPE_CARD": "Carte {0}",
   "WARNING": {
-    "CANNOT_ATTACK_MESSAGE": "Tu ne peux pas attaquer le joueur ni ses invocations !",
+    "CANNOT_ATTACK_MESSAGE": "Cette carte ne peut pas attaquer : aucune invocation de ton adversaire ne peut être attaquée, et ton adversaire ne peut pas être attaqué tant qu'il a une invocation sur le terrain.",
     "LIMIT_COLLECTOR_CARD": "Tu ne peux pas avoir plus de 5 cartes brillantes !",
     "LIMIT_EFFECT_CARDS": "Tu ne peux pas poser plus de 4 cartes effet durant un tour !",
     "LIMIT_NUMBER_CARDS": "Tu ne peux pas avoir plus de 30 cartes !",

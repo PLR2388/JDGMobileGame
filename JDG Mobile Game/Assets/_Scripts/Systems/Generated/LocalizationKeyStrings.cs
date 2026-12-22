@@ -108,5 +108,6 @@ public static class LocalizationKeyStrings
         { LocalizationKeys.WARNING_TITLE, "WARNING.TITLE" },
         { LocalizationKeys.YOUR_ATTACK, "YOUR_ATTACK" },
         { LocalizationKeys.YOUR_DEFENSE, "YOUR_DEFENSE" },
+        { LocalizationKeys.CARDS_SELECTOR_TITLE_CHOICE_PROTECTOR, "CARDS_SELECTOR_TITLE.CHOICE_PROTECTOR" },
     };
 }

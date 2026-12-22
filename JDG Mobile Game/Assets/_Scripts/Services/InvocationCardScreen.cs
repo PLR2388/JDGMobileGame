@@ -345,6 +345,8 @@ namespace Services
                 card.OwnStars = null;
                 if (Has(card, AbilityName.CantBeAttackKill) || Has(card, AbilityName.CantBeAttackIfComics))
                     card.CantBeAttack = false;
+                if (Has(card, AbilityName.CanOnlyAttackItself))
+                    card.Aggro = false;
             }
 
             if (side is PlayerCards p) Recompute(p);
@@ -434,6 +436,9 @@ namespace Services
                 if (Has(c, AbilityName.CantBeAttackKill))
                     c.CantBeAttack = !c.CancelEffect;
 
+                if (Has(c, AbilityName.CanOnlyAttackItself))
+                    c.Aggro = !c.CancelEffect;
+
                 if (Has(c, AbilityName.CantBeAttackIfComics))
                     c.CantBeAttack = !c.CancelEffect && board.Any(s => s.Title != c.Title && InFamily(s, CardFamily.Comics));
             }
@@ -443,32 +448,53 @@ namespace Services
 
         #region Attack
 
-        public IInGameInvocationCard ChooseDefender(IInGameInvocationCard attacker, IInGameInvocationCard target, IPlayerCardCollection defenderSide)
+        public void ChooseDefender(IInGameInvocationCard attacker, IInGameInvocationCard target, IPlayerCardCollection defenderSide,
+            object canvas, System.Action<IInGameInvocationCard> onChosen)
         {
-            if (TutorialScene.IsActive) return target;
-            if (!(target is InGameInvocationCard t) || !(defenderSide is PlayerCards side) || t.CancelEffect) return target;
+            if (TutorialScene.IsActive || !(target is InGameInvocationCard t) || !(defenderSide is PlayerCards side) || t.CancelEffect)
+            {
+                onChosen(target);
+                return;
+            }
 
-            // Patate: the invocation of its side with a greater defense takes the attack (the greatest; the first on a tie)
+            // Patate: an invocation of its side with a greater defense takes the attack; with two or more, its player chooses
             if (Has(t, AbilityName.ProtectBehindGreaterDef))
             {
-                InGameInvocationCard protector = null;
-                foreach (var other in side.InvocationCards)
+                var protectors = side.InvocationCards.Where(other => !ReferenceEquals(other, t) && other.Defense > t.Defense).ToList();
+                if (protectors.Count == 1)
                 {
-                    if (ReferenceEquals(other, t) || other.Defense <= t.Defense) continue;
-                    if (protector == null || other.Defense > protector.Defense) protector = other;
+                    onChosen(protectors[0]);
+                    return;
                 }
 
-                if (protector != null) return protector;
+                if (protectors.Count > 1)
+                {
+                    // Nothing chosen: the greatest defense (the first on a tie)
+                    var greatest = protectors.Aggregate((best, other) => other.Defense > best.Defense ? other : best);
+                    _dialogs.ShowCardSelector(canvas, new CardSelectorOptions
+                    {
+                        Title = string.Format(Text(LocalizationKeys.CARDS_SELECTOR_TITLE_CHOICE_PROTECTOR), t.Title),
+                        Cards = protectors.Cast<object>().ToList(),
+                        ShowOkButton = true,
+                        NumberCardSelection = 1,
+                        OnOkSingle = chosen => onChosen(chosen as IInGameInvocationCard ?? greatest)
+                    });
+                    return;
+                }
             }
 
             // Granolax: Starlight Unicorn takes the attack
             if (Has(t, AbilityName.ProtectedBehindStarlightUnicorn))
             {
                 var unicorn = side.InvocationCards.FirstOrDefault(each => !ReferenceEquals(each, t) && each.Title == StarlightUnicorn);
-                if (unicorn != null) return unicorn;
+                if (unicorn != null)
+                {
+                    onChosen(unicorn);
+                    return;
+                }
             }
 
-            return target;
+            onChosen(target);
         }
 
         public bool CanBeDestroyedBy(IInGameInvocationCard card, IInGameInvocationCard other) =>

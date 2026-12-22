@@ -104,4 +104,5 @@ public enum LocalizationKeys
     WARNING_TITLE,
     YOUR_ATTACK,
     YOUR_DEFENSE,
+    CARDS_SELECTOR_TITLE_CHOICE_PROTECTOR,
 }
