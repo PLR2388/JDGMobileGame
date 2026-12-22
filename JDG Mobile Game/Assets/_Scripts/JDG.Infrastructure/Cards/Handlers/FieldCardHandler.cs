@@ -39,7 +39,9 @@ namespace JDG.Infrastructure.Cards.Handlers
         {
             var playerCard = cardCollectionProvider.GetCurrentPlayerCardCollection();
             menuView.SetPutCardButtonText(localizationService.GetLocalizedValue(LocalizationKeys.BUTTON_PUT_CARD));
-            menuView.SetPutCardButtonInteractable(playerCard.FieldCard == null);
+            // F67: a field card can be laid on either side, as long as one of them is free.
+            var opponentCard = cardCollectionProvider.GetOpponentPlayerCardCollection();
+            menuView.SetPutCardButtonInteractable(playerCard.FieldCard == null || opponentCard.FieldCard == null);
         }
 
         /// <summary>

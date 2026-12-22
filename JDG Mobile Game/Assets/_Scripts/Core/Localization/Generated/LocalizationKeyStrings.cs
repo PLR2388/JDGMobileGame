@@ -120,6 +120,10 @@ namespace JDG.Core
             { LocalizationKeys.YOUR_ATTACK, "YOUR_ATTACK" },
             { LocalizationKeys.YOUR_DEFENSE, "YOUR_DEFENSE" },
             { LocalizationKeys.CARDS_SELECTOR_TITLE_CHOICE_PROTECTOR, "CARDS_SELECTOR_TITLE.CHOICE_PROTECTOR" },
+            { LocalizationKeys.BUTTON_MY_FIELD, "BUTTON.MY_FIELD" },
+            { LocalizationKeys.BUTTON_OPPONENT_FIELD, "BUTTON.OPPONENT_FIELD" },
+            { LocalizationKeys.QUESTION_FIELD_SIDE_MESSAGE, "QUESTION.FIELD_SIDE_MESSAGE" },
+            { LocalizationKeys.QUESTION_FIELD_ON_OPPONENT_SIDE_MESSAGE, "QUESTION.FIELD_ON_OPPONENT_SIDE_MESSAGE" },
         };
     }
 }

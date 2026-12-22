@@ -63,13 +63,22 @@ public class MessageBoxConfig : UIConfig
     /// </summary>
     public UnityAction PositiveAction { get; }
 
+    /// <summary>Text of the positive button; null shows « Oui ».</summary>
+    public string PositiveButtonText { get; }
+
+    /// <summary>Text of the negative button; null shows « Non ».</summary>
+    public string NegativeButtonText { get; }
+
     public MessageBoxConfig(string title, string description = null, bool showOkButton = false, UnityAction okAction = null, bool showPositiveButton = false,
         UnityAction positiveAction = null, bool showNegativeButton = false,
-        UnityAction negativeAction = null) : base(title, showNegativeButton, showPositiveButton, showOkButton, negativeAction)
+        UnityAction negativeAction = null, string positiveButtonText = null, string negativeButtonText = null)
+        : base(title, showNegativeButton, showPositiveButton, showOkButton, negativeAction)
     {
         Description = description;
         OkAction = okAction;
         PositiveAction = positiveAction;
+        PositiveButtonText = positiveButtonText;
+        NegativeButtonText = negativeButtonText;
     }
 }
 

@@ -131,8 +131,10 @@ public class EffectCardScreen : IEffectCardScreen
                 return p.InvocationCards.Count > 0;
             case DomainEffectAbilityName.ManiabilitePourrieSkipAttackForOpponent:
             case DomainEffectAbilityName.LimitHandCardTo5:
-            case DomainEffectAbilityName.CancelFieldCardEffects:
                 return true;
+            case DomainEffectAbilityName.CancelFieldCardEffects:
+                // F67: there must be a field card to cancel
+                return p.FieldCard != null || o.FieldCard != null;
             case DomainEffectAbilityName.DivideDEFOpponentBy2:
                 return o.InvocationCards.Count > 0;
             case DomainEffectAbilityName.ApplyFamilyFieldToInvocations:
@@ -229,11 +231,18 @@ public class EffectCardScreen : IEffectCardScreen
                     chosen =>
                     {
                         if (!(chosen is InGameFieldCard field)) return;
-                        p.Deck.Remove(field);
-                        if (p.FieldCard != null) SendToYellowBin(p, o, p.FieldCard);
-                        // The setter hands the card to the ability executor (bonus given, old one taken back);
-                        // OnTurnStart and draw abilities of the new field card wait for their own trigger.
-                        p.FieldCard = field;
+                        // F67: the player says on which side the card goes; Faux raccord may take a side that holds one.
+                        _dialogs.ShowMessageBox(canvas, new MessageBoxOptions
+                        {
+                            Title = Text(LocalizationKeys.QUESTION_TITLE),
+                            Message = Text(LocalizationKeys.QUESTION_FIELD_SIDE_MESSAGE),
+                            ShowPositiveButton = true,
+                            PositiveButtonText = Text(LocalizationKeys.BUTTON_MY_FIELD),
+                            ShowNegativeButton = true,
+                            NegativeButtonText = Text(LocalizationKeys.BUTTON_OPPONENT_FIELD),
+                            OnPositive = () => ReplaceFieldCard(p, o, field, p),
+                            OnNegative = () => ReplaceFieldCard(p, o, field, o)
+                        });
                     });
                 break;
 
@@ -446,10 +455,29 @@ public class EffectCardScreen : IEffectCardScreen
         if (!p.EffectCards.Remove(card)) return;
         p.YellowCards.Add(card);
 
+        GiveFamiliesBack(p, o);
+    }
+
+    /// <summary>The invocations of a side get their own families back and lose the bonus they no longer qualify for.</summary>
+    private void GiveFamiliesBack(PlayerCards p, PlayerCards o)
+    {
         foreach (var invocation in p.InvocationCards)
             invocation.Families = invocation.BaseInvocationCard.BaseInvocationCardStats.Families;
 
         if (p.FieldCard != null) _abilities?.ExecuteOnFieldCardChanged(p.FieldCard, p.FieldCard, p, o);
+    }
+
+    /// <summary>
+    /// F67: Faux raccord puts the chosen field card from its owner's pile on <paramref name="side"/>.
+    /// The field card already there leaves first, with the invocations it names.
+    /// The setter hands the card to the ability executor (bonus given, old one taken back);
+    /// OnTurnStart and draw abilities of the new field card wait for their own trigger.
+    /// </summary>
+    private void ReplaceFieldCard(PlayerCards p, PlayerCards o, InGameFieldCard field, PlayerCards side)
+    {
+        p.Deck.Remove(field);
+        if (side.FieldCard != null) SendToYellowBin(p, o, side.FieldCard);
+        side.FieldCard = field;
     }
 
     private void DestroyEverything(PlayerCards p, PlayerCards o, InGameEffectCard self, object canvas)
@@ -615,6 +643,7 @@ public class EffectCardScreen : IEffectCardScreen
     /// </summary>
     private void SendToYellowBin(PlayerCards a, PlayerCards b, InGameCard card)
     {
+        PlayerCards effectSide = null, effectOther = null; // F67: the side Convocation au lycée left
         foreach (var side in new[] { a, b })
         {
             var other = ReferenceEquals(side, a) ? b : a;
@@ -628,10 +657,18 @@ public class EffectCardScreen : IEffectCardScreen
                     {
                         RunUndo(effect);
                         side.EffectCards.Remove(effect);
+                        effectSide = side;
+                        effectOther = other;
                     }
                     break;
                 case InGameFieldCard field:
-                    if (ReferenceEquals(side.FieldCard, field)) side.FieldCard = null;
+                    if (ReferenceEquals(side.FieldCard, field))
+                    {
+                        // F67: the invocations of its side that the field names leave with it
+                        var taken = InvocationsNamedBy(field, side);
+                        side.FieldCard = null;
+                        foreach (var leaving in taken) SendToYellowBin(a, b, leaving);
+                    }
                     break;
                 case InGameEquipmentCard equipment:
                     foreach (var holder in side.InvocationCards.Where(each => ReferenceEquals(each.EquipmentCard, equipment)).ToList())
@@ -646,7 +683,28 @@ public class EffectCardScreen : IEffectCardScreen
         var home = card.CardOwner == Who(a) ? a : b;
         if (!home.YellowCards.Contains(card)) home.YellowCards.Add(card);
 
-        if (card is InGameEffectCard gone) BonusBackAfterCancel(gone, a, b);
+        if (card is InGameEffectCard gone)
+        {
+            BonusBackAfterCancel(gone, a, b);
+            // F67: the card says « tant que cette carte y subsiste »; once it is in the bin the families go back
+            if (effectSide != null && Names(gone, DomainEffectAbilityName.ApplyFamilyFieldToInvocations))
+                GiveFamiliesBack(effectSide, effectOther);
+        }
+    }
+
+    /// <summary>
+    /// F67: the invocations of <paramref name="side"/> that its field card takes along when it leaves, in board order.
+    /// A field that names no family (Le grenier: draw bonus only) takes all of them; any other takes those whose
+    /// current families hold its own, the ones Convocation au lycée gave included.
+    /// </summary>
+    private static List<InGameInvocationCard> InvocationsNamedBy(InGameFieldCard field, PlayerCards side)
+    {
+        var abilities = field.ModernFieldAbilities;
+        var namesNoFamily = abilities != null && abilities.Count > 0
+            && abilities.All(each => each is JDG.Application.Abilities.Implementations.DrawBonusFieldAbility);
+        return side.InvocationCards
+            .Where(each => namesNoFamily || (each.Families != null && each.Families.Contains(field.Family)))
+            .ToList();
     }
 
     private static void Discard(PlayerCards side, InGameCard card)

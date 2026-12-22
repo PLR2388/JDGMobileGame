@@ -205,7 +205,13 @@ public class CardPlacementService : ICardPlacementService
     /// </summary>
     /// <param name="card">The field card to place.</param>
     /// <returns>True if placement was successful, false if field card slot is occupied or card is null.</returns>
-    public bool PlaceFieldCard(InGameFieldCard card)
+    public bool PlaceFieldCard(InGameFieldCard card) => PlaceFieldCardOnSide(card, false);
+
+    /// <summary>
+    /// F67: places a field card on the current player's side, or on the opponent's side.
+    /// The card stays owned by the player who lays it, so it reaches that player's yellow bin when it leaves.
+    /// </summary>
+    public bool PlaceFieldCardOnSide(InGameFieldCard card, bool onOpponentSide)
     {
         if (card == null)
             return false;
@@ -230,15 +236,16 @@ public class CardPlacementService : ICardPlacementService
         }
 
         var currentPlayerCard = _cardCollectionService.GetCurrentPlayerCards();
+        var target = onOpponentSide ? _cardCollectionService.GetOpponentPlayerCards() : currentPlayerCard;
 
         // Check if field card slot is empty (only 1 field card allowed)
-        if (currentPlayerCard.FieldCard != null)
+        if (target.FieldCard != null)
             return false;
 
         // Set field card and remove from hand.
         // F59: the setter hands the field card to the ability executor, which gives its bonus to the invocations;
         // the OnTurnStart abilities (Lycée magique) run at the start of the owner's turns only (TurnService).
-        currentPlayerCard.FieldCard = card;
+        target.FieldCard = card;
         currentPlayerCard.HandCards.Remove(card);
 
         // Play family-specific music

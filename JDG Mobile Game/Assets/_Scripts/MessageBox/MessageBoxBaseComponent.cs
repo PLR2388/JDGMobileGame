@@ -57,9 +57,10 @@ public static class MessageBoxBaseComponentExtensions
     public static void SetValueGameObject(this IMessageBoxBaseComponent baseComponent, GameObject newGameObject, UIConfig config)
     {
         SetTitleText(newGameObject, config.Title);
-        ConfigureButton(newGameObject, MessageBoxBaseComponentConstants.PositiveButton, config.ShowPositiveButton, LocalizationKeys.BUTTON_YES);
+        var box = config as MessageBoxConfig;
+        ConfigureButton(newGameObject, MessageBoxBaseComponentConstants.PositiveButton, config.ShowPositiveButton, LocalizationKeys.BUTTON_YES, box?.PositiveButtonText);
         ConfigureButton(newGameObject, MessageBoxBaseComponentConstants.OkButton, config.ShowOkButton, LocalizationKeys.BUTTON_OK);
-        ConfigureButton(newGameObject, MessageBoxBaseComponentConstants.NegativeButton, config.ShowNegativeButton, LocalizationKeys.BUTTON_NO);
+        ConfigureButton(newGameObject, MessageBoxBaseComponentConstants.NegativeButton, config.ShowNegativeButton, LocalizationKeys.BUTTON_NO, box?.NegativeButtonText);
     }
     
     /// <summary>
@@ -82,7 +83,8 @@ public static class MessageBoxBaseComponentExtensions
     /// <param name="buttonName">The name of the button within the game object.</param>
     /// <param name="setActive">Determines whether the button should be visible or not.</param>
     /// <param name="localizationKey">The localization key for the button's text.</param>
-    private static void ConfigureButton(GameObject parent, string buttonName, bool setActive, LocalizationKeys localizationKey)
+    /// <param name="text">F67: text shown instead of the localized one when not null.</param>
+    private static void ConfigureButton(GameObject parent, string buttonName, bool setActive, LocalizationKeys localizationKey, string text = null)
     {
         var buttonTransform = FindChildTransform(parent, buttonName);
         var buttonText = buttonTransform.GetComponentInChildren<TextMeshProUGUI>();
@@ -95,7 +97,7 @@ public static class MessageBoxBaseComponentExtensions
                 "MessageBoxBaseComponentExtensions.LocalizationService is not set. " +
                 "Ensure LegacySystemInitializer.Initialize() is called before using message box components.");
         }
-        buttonText.text = LocalizationService.GetLocalizedValue(localizationKey.ToString());
+        buttonText.text = text ?? LocalizationService.GetLocalizedValue(localizationKey.ToString());
 
         button.SetActive(setActive);
     }

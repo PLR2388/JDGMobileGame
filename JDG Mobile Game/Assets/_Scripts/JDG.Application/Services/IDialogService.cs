@@ -38,6 +38,10 @@ namespace JDG.Application.Services
         public bool ShowOkButton { get; set; }
         public bool ShowPositiveButton { get; set; }
         public bool ShowNegativeButton { get; set; }
+        /// <summary>Text of the positive button; null shows « Oui ».</summary>
+        public string PositiveButtonText { get; set; }
+        /// <summary>Text of the negative button; null shows « Non ».</summary>
+        public string NegativeButtonText { get; set; }
         public Action OnOk { get; set; }
         public Action OnPositive { get; set; }
         public Action OnNegative { get; set; }

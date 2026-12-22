@@ -120,6 +120,16 @@ namespace JDG.PlayMode.Tests
             Assert.IsFalse(result);
         }
 
+        [UnityTest]
+        public IEnumerator PlaceFieldCardOnSide_WithNullCard_ReturnsFalse_OnEitherSide()
+        {
+            yield return null;
+
+            // F67: a missing card is refused on the player's side and on the opponent's side
+            Assert.IsFalse(_cardPlacementService.PlaceFieldCardOnSide(null, false));
+            Assert.IsFalse(_cardPlacementService.PlaceFieldCardOnSide(null, true));
+        }
+
         #endregion
 
         #region GetEquipmentTargets Tests
