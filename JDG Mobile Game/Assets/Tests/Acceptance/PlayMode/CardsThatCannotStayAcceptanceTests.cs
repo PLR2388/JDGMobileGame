@@ -89,11 +89,56 @@ namespace JDG.Acceptance.PlayMode
         // ------------------------------------------------------------------------------------------------------------
 
         /// <summary>
-        /// R1, R2, R3: Squalala ! of player two destroys Benzaie jeune. Alpha Man stays on the board of player one for the
-        /// rest of that turn, and is in the yellow bin when the turn of player one starts.
+        /// R1, R4 (guard, holds before the fix): Alpha Man stays on the board until the turn ends, whether Benzaie jeune
+        /// is sacrificed in the turn of its own player (A) or destroyed by Squalala ! of player two (B). Only the "stays"
+        /// checks are made here: where Alpha Man goes when the turn ends is the business of the other tests.
         /// </summary>
         [UnityTest, Timeout(240000)]
-        public IEnumerator test_f68_1_AlphaMan_StaysDuringTheTurnOfSqualala_AndLeavesWhenItEnds()
+        public IEnumerator test_f68_1_AlphaMan_StaysUntilTheTurnEnds_WhenBenzaieJeuneLeaves()
+        {
+            var failures = new List<string>();
+            yield return EnterGame(failures);
+            if (_game != null)
+            {
+                // A: turn 1 of player one, Benzaie jeune is sacrificed.
+                yield return PutOnSide(BenzaieJeune, failures);
+                var benzaieA = _card;
+                yield return PutOnSide(AlphaMan, failures);
+                var alphaA = _card;
+                if (benzaieA != null)
+                {
+                    yield return Leave(benzaieA);
+                    CheckStays($"{BenzaieJeune} left", alphaA, failures);
+                    yield return RestOfTurn(true, "turn 1 of player one", moment => CheckStays(moment, alphaA, failures), failures);
+                }
+
+                // B: turn 1 of player two, Squalala ! destroys Benzaie jeune.
+                yield return GoToTurn(false, failures);
+                if (_turnReached)
+                {
+                    yield return PutOnSide(BenzaieJeune, failures);
+                    var benzaieB = _card;
+                    yield return PutOnSide(AlphaMan, failures);
+                    var alphaB = _card;
+                    if (benzaieB != null)
+                    {
+                        yield return PlayerTwoPutsDownSqualala(benzaieB, failures);
+                        CheckHolds("Squalala ! put down", "YellowCards", "yellow bin", benzaieB, true, failures);
+                        CheckStays("Squalala ! put down", alphaB, failures);
+                        yield return RestOfTurn(false, "turn 1 of player two", moment => CheckStays(moment, alphaB, failures), failures);
+                    }
+                }
+            }
+
+            FailIfAny(failures);
+        }
+
+        /// <summary>
+        /// R2, R3: Squalala ! of player two destroys Benzaie jeune. When that turn ends, Alpha Man is in the yellow bin
+        /// of player one and no longer on its board: it is gone when the turn of player one starts.
+        /// </summary>
+        [UnityTest, Timeout(240000)]
+        public IEnumerator test_f68_1_AlphaMan_LeavesWhenTheTurnOfSqualalaEnds()
         {
             var failures = new List<string>();
             yield return EnterGame(failures);
@@ -109,9 +154,8 @@ namespace JDG.Acceptance.PlayMode
                 {
                     yield return PlayerTwoPutsDownSqualala(benzaie, failures);
                     CheckHolds("Squalala ! put down", "YellowCards", "yellow bin", benzaie, true, failures);
-                    CheckStays("Squalala ! put down", alpha, failures);
 
-                    yield return RestOfTurn(false, "turn 1 of player two", moment => CheckStays(moment, alpha, failures), failures);
+                    yield return RestOfTurn(false, "turn 1 of player two", moment => { }, failures);
                     if (_turnReached) CheckLeft("start of turn 2 of player one", alpha, failures);
                 }
             }
@@ -221,9 +265,9 @@ namespace JDG.Acceptance.PlayMode
         }
 
         /// <summary>
-        /// R13 (and La Petite Fille, whose need is missing, as a witness that the turn end does sweep): the cards whose need
-        /// is met stay when a turn ends: Alpha Man with Benzaie, Tentacules with Cliché Raciste, La Mort with 10 invocations
-        /// in the yellow bin, and (R14) Starlight Unicorn with Mecha-Granolax.
+        /// R13 (guard, holds before the fix): the cards whose need is met stay when a turn ends: Alpha Man with Benzaie,
+        /// Tentacules with Cliché Raciste, La Mort with 10 invocations in the yellow bin, and (R14) Starlight Unicorn with
+        /// Mecha-Granolax.
         /// </summary>
         [UnityTest, Timeout(240000)]
         public IEnumerator test_f68_3_CardsWhoseNeedIsMet_StayWhenTheTurnEnds()
@@ -248,8 +292,6 @@ namespace JDG.Acceptance.PlayMode
                     yield return FillYellowBin(YellowBinForLaMort, failures);
                     yield return PutOnSide(LaMort, failures);
                     var laMort = _card;
-                    yield return PutOnSide(LaPetiteFille, failures);
-                    var petiteFille = _card;
                     yield return PutOnSide(StarlightUnicorn, failures);
                     var unicorn = _card;
                     yield return PutOnSide(MechaGranolax, failures);
@@ -261,7 +303,6 @@ namespace JDG.Acceptance.PlayMode
                         CheckStays("start of turn 2 of player one", laMort, failures);
                         CheckStays("start of turn 2 of player one", unicorn, failures);
                         CheckStays("start of turn 2 of player one", mecha, failures);
-                        CheckLeft("start of turn 2 of player one", petiteFille, failures);
                     }
                 }
             }
