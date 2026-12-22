@@ -326,7 +326,7 @@ namespace JDG.Acceptance.PlayMode
                     if (convocation != null && !_placed) failures.Add($"{Convocation}: not placed");
                     var moment = $"{Convocation} put down";
                     yield return WaitUntil(() => Mathf.Approximately(StatOf(captain, "GetCurrentAttack"), 4f), SettleSeconds);
-                    CheckFamilies(moment, captain, new[] { "Japan" }, failures);
+                    CheckFamilies(moment, captain, new[] { "Comics", "Japan" }, failures);
                     CheckStat(moment, captain, "attack", 4f, failures);
 
                     // Captain URSSAF attacks for 4: a direct attack on player two takes them from 30 to 26.
@@ -355,7 +355,7 @@ namespace JDG.Acceptance.PlayMode
                         yield return Answer(moment, QuestionText, "PositiveButton", failures);
                         yield return GoToTurn(false, "turn of player two", null, failures);
                         CheckLife(moment, true, 29.5f, failures);
-                        CheckFamilies(moment, captain, new[] { "Japan" }, failures);
+                        CheckFamilies(moment, captain, new[] { "Comics", "Japan" }, failures);
                         CheckStat(moment, captain, "attack", 4f, failures);
 
                         // The end of the turn of the opponent: no question.

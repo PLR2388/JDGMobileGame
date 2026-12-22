@@ -1,0 +1,1937 @@
+{
+ "about": "Cases of the card missions of JDG Mobile Game. p1 and p2: the cards of each player in the order of the deck (the first six are the hand, the rest is drawn in that order; an empty p2 has the cards of the default deck and plays none). case: what is played and the result to check. Stars of an attack are read on the life stars of the player who is hit.",
+ "cards": [
+  {
+   "id": "card_alpha_man_condition",
+   "p1": [
+    "Alpha Man"
+   ],
+   "p2": [],
+   "case": "Alpha Man has a condition of invocation (BenzaieJeuneOrBenzaieOnField): alone in a game that starts, it cannot be put down (Poser la carte is not a button)."
+  },
+  {
+   "id": "card_alpha_v_de_gelganech_condition",
+   "p1": [
+    "Alpha V De Gelganech"
+   ],
+   "p2": [],
+   "case": "Alpha V De Gelganech has a condition of invocation (ArchibalVonGrenierOnField, ZozanKebabOnField): alone in a game that starts, it cannot be put down (Poser la carte is not a button)."
+  },
+  {
+   "id": "card_amiral_omega_3_attack",
+   "p1": [
+    "Amiral Oméga 3"
+   ],
+   "p2": [],
+   "case": "Amiral Oméga 3 (invocation, attack 3, no effect) put down at the first turn attacks player two directly at the second turn: 27 / 30."
+  },
+  {
+   "id": "card_archibald_von_grenier_attack",
+   "p1": [
+    "Archibald Von Grenier"
+   ],
+   "p2": [],
+   "case": "Archibald Von Grenier (invocation, attack 2, no effect) put down at the first turn attacks player two directly at the second turn: 28 / 30."
+  },
+  {
+   "id": "card_barry_redfield_attack",
+   "p1": [
+    "Barry Redfield"
+   ],
+   "p2": [],
+   "case": "Barry Redfield (invocation, attack 2.5, no effect) put down at the first turn attacks player two directly at the second turn: 27.5 / 30."
+  },
+  {
+   "id": "card_benzaie_condition",
+   "p1": [
+    "Benzaie"
+   ],
+   "p2": [],
+   "case": "Benzaie has a condition of invocation (BenzaieJeuneCassetteVhsEquiped): alone in a game that starts, it cannot be put down (Poser la carte is not a button)."
+  },
+  {
+   "id": "card_bon_flic_attack",
+   "p1": [
+    "Bon flic"
+   ],
+   "p2": [],
+   "case": "Bon flic (invocation, attack 2, no effect) put down at the first turn attacks player two directly at the second turn: 28 / 30."
+  },
+  {
+   "id": "card_canardman_condition",
+   "p1": [
+    "Canardman"
+   ],
+   "p2": [],
+   "case": "Canardman has a condition of invocation (JoueurDuGrenierCanarangEquiped): alone in a game that starts, it cannot be put down (Poser la carte is not a button)."
+  },
+  {
+   "id": "card_cap_tain_iglou_attack",
+   "p1": [
+    "Cap'tain Iglou"
+   ],
+   "p2": [],
+   "case": "Cap'tain Iglou (invocation, attack 3, no effect) put down at the first turn attacks player two directly at the second turn: 27 / 30."
+  },
+  {
+   "id": "card_captain_urssaf_attack",
+   "p1": [
+    "Captain URSSAF"
+   ],
+   "p2": [],
+   "case": "Captain URSSAF (invocation, attack 3, no effect) put down at the first turn attacks player two directly at the second turn: 27 / 30."
+  },
+  {
+   "id": "card_david_goodenough_attack",
+   "p1": [
+    "David Goodenough"
+   ],
+   "p2": [],
+   "case": "David Goodenough (invocation, attack 2.5, no effect) put down at the first turn attacks player two directly at the second turn: 27.5 / 30."
+  },
+  {
+   "id": "card_dictateur_sympa_condition",
+   "p1": [
+    "Dictateur Sympa"
+   ],
+   "p2": [],
+   "case": "Dictateur Sympa has a condition of invocation (ThreeAtk3Def): alone in a game that starts, it cannot be put down (Poser la carte is not a button)."
+  },
+  {
+   "id": "card_enfant_de_juron_condition",
+   "p1": [
+    "Enfant De Juron"
+   ],
+   "p2": [],
+   "case": "Enfant De Juron has a condition of invocation (JoueurDuGrenierOnFieldCondition, ForetDesElfesSylvainsOnField): alone in a game that starts, it cannot be put down (Poser la carte is not a button)."
+  },
+  {
+   "id": "card_fantome_de_japonaise_attack",
+   "p1": [
+    "Fantôme De Japonaise"
+   ],
+   "p2": [],
+   "case": "Fantôme De Japonaise (invocation, attack 3, no effect) put down at the first turn attacks player two directly at the second turn: 27 / 30."
+  },
+  {
+   "id": "card_fisti_attack",
+   "p1": [
+    "Fisti"
+   ],
+   "p2": [],
+   "case": "Fisti (invocation, attack 2.5, no effect) put down at the first turn attacks player two directly at the second turn: 27.5 / 30."
+  },
+  {
+   "id": "card_georges_tuseki_condition",
+   "p1": [
+    "Georges Tuséki"
+   ],
+   "p2": [],
+   "case": "Georges Tuséki has a condition of invocation (WizardOnField): alone in a game that starts, it cannot be put down (Poser la carte is not a button)."
+  },
+  {
+   "id": "card_gilles_valentin_attack",
+   "p1": [
+    "Gilles Valentin"
+   ],
+   "p2": [],
+   "case": "Gilles Valentin (invocation, attack 2, no effect) put down at the first turn attacks player two directly at the second turn: 28 / 30."
+  },
+  {
+   "id": "card_henry_potdebeurre_condition",
+   "p1": [
+    "Henry Potdebeurre"
+   ],
+   "p2": [],
+   "case": "Henry Potdebeurre has a condition of invocation (LyceeMagiqueGeorgesPompidouOnField, JoueurDuGrenierOnFieldCondition): alone in a game that starts, it cannot be put down (Poser la carte is not a button)."
+  },
+  {
+   "id": "card_inspecteur_magret_attack",
+   "p1": [
+    "Inspecteur Magret"
+   ],
+   "p2": [],
+   "case": "Inspecteur Magret (invocation, attack 2, no effect) put down at the first turn attacks player two directly at the second turn: 28 / 30."
+  },
+  {
+   "id": "card_jacques_chirac_en_3d_attack",
+   "p1": [
+    "Jacques Chirac en 3D"
+   ],
+   "p2": [],
+   "case": "Jacques Chirac en 3D (invocation, attack 3, no effect) put down at the first turn attacks player two directly at the second turn: 27 / 30."
+  },
+  {
+   "id": "card_jean_claude_condition",
+   "p1": [
+    "Jean-Claude"
+   ],
+   "p2": [],
+   "case": "Jean-Claude has a condition of invocation (Developer3Atk3Def2Cards): alone in a game that starts, it cannot be put down (Poser la carte is not a button)."
+  },
+  {
+   "id": "card_jean_cule_attack",
+   "p1": [
+    "Jean-Cule"
+   ],
+   "p2": [],
+   "case": "Jean-Cule (invocation, attack 2, no effect) put down at the first turn attacks player two directly at the second turn: 28 / 30."
+  },
+  {
+   "id": "card_jean_guy_condition",
+   "p1": [
+    "Jean-Guy"
+   ],
+   "p2": [],
+   "case": "Jean-Guy has a condition of invocation (HardCorner3Atk3Def2Cards): alone in a game that starts, it cannot be put down (Poser la carte is not a button)."
+  },
+  {
+   "id": "card_jean_michel_bruitages_attack",
+   "p1": [
+    "Jean-Michel Bruitages"
+   ],
+   "p2": [],
+   "case": "Jean-Michel Bruitages (invocation, attack 3, no effect) put down at the first turn attacks player two directly at the second turn: 27 / 30."
+  },
+  {
+   "id": "card_jean_philippe_hardfist_attack",
+   "p1": [
+    "Jean-Philippe Hardfist"
+   ],
+   "p2": [],
+   "case": "Jean-Philippe Hardfist (invocation, attack 3, no effect) put down at the first turn attacks player two directly at the second turn: 27 / 30."
+  },
+  {
+   "id": "card_jeu_pourri_attack",
+   "p1": [
+    "Jeu pourri"
+   ],
+   "p2": [],
+   "case": "Jeu pourri (invocation, attack 1.5, no effect) put down at the first turn attacks player two directly at the second turn: 28.5 / 30."
+  },
+  {
+   "id": "card_joueur_du_grenier_attack",
+   "p1": [
+    "Joueur Du Grenier"
+   ],
+   "p2": [],
+   "case": "Joueur Du Grenier (invocation, attack 3, no effect) put down at the first turn attacks player two directly at the second turn: 27 / 30."
+  },
+  {
+   "id": "card_jerome_attack",
+   "p1": [
+    "Jérôme"
+   ],
+   "p2": [],
+   "case": "Jérôme (invocation, attack 2, no effect) put down at the first turn attacks player two directly at the second turn: 28 / 30."
+  },
+  {
+   "id": "card_karim_attack",
+   "p1": [
+    "Karim"
+   ],
+   "p2": [],
+   "case": "Karim (invocation, attack 2.5, no effect) put down at the first turn attacks player two directly at the second turn: 27.5 / 30."
+  },
+  {
+   "id": "card_kechua_attack",
+   "p1": [
+    "Kechua"
+   ],
+   "p2": [],
+   "case": "Kechua (invocation, attack 2, no effect) put down at the first turn attacks player two directly at the second turn: 28 / 30."
+  },
+  {
+   "id": "card_koaloutre_ornithambas_lapinzord_nain_de_californie_condition",
+   "p1": [
+    "Koaloutre-Ornithambas Lapinzord nain de Californie"
+   ],
+   "p2": [],
+   "case": "Koaloutre-Ornithambas Lapinzord nain de Californie has a condition of invocation (Japan2Cards): alone in a game that starts, it cannot be put down (Poser la carte is not a button)."
+  },
+  {
+   "id": "card_l_aigle_de_la_nuit_attack",
+   "p1": [
+    "L'Aigle De La Nuit"
+   ],
+   "p2": [],
+   "case": "L'Aigle De La Nuit (invocation, attack 3, no effect) put down at the first turn attacks player two directly at the second turn: 27 / 30."
+  },
+  {
+   "id": "card_l_homme_banane_condition",
+   "p1": [
+    "L'homme-banane"
+   ],
+   "p2": [],
+   "case": "L'homme-banane has a condition of invocation (ComicsOnField): alone in a game that starts, it cannot be put down (Poser la carte is not a button)."
+  },
+  {
+   "id": "card_la_mort_condition",
+   "p1": [
+    "La Mort"
+   ],
+   "p2": [],
+   "case": "La Mort has a condition of invocation (TenDeathYellowTrash): alone in a game that starts, it cannot be put down (Poser la carte is not a button)."
+  },
+  {
+   "id": "card_la_petite_fille_condition",
+   "p1": [
+    "La Petite Fille"
+   ],
+   "p2": [],
+   "case": "La Petite Fille has a condition of invocation (JoueurDuGrenierOnFieldCondition): alone in a game that starts, it cannot be put down (Poser la carte is not a button)."
+  },
+  {
+   "id": "card_le_pygargue_attack",
+   "p1": [
+    "Le Pygargue"
+   ],
+   "p2": [],
+   "case": "Le Pygargue (invocation, attack 2, no effect) put down at the first turn attacks player two directly at the second turn: 28 / 30."
+  },
+  {
+   "id": "card_le_pyro_barbare_attack",
+   "p1": [
+    "Le Pyro-Barbare"
+   ],
+   "p2": [],
+   "case": "Le Pyro-Barbare (invocation, attack 3, no effect) put down at the first turn attacks player two directly at the second turn: 27 / 30."
+  },
+  {
+   "id": "card_le_chevalier_noir_attack",
+   "p1": [
+    "Le chevalier noir"
+   ],
+   "p2": [],
+   "case": "Le chevalier noir (invocation, attack 2, no effect) put down at the first turn attacks player two directly at the second turn: 28 / 30."
+  },
+  {
+   "id": "card_lolhitler_condition",
+   "p1": [
+    "Lolhitler"
+   ],
+   "p2": [],
+   "case": "Lolhitler has a condition of invocation (Incarnation2Cards): alone in a game that starts, it cannot be put down (Poser la carte is not a button)."
+  },
+  {
+   "id": "card_mauvais_flic_attack",
+   "p1": [
+    "Mauvais flic"
+   ],
+   "p2": [],
+   "case": "Mauvais flic (invocation, attack 3, no effect) put down at the first turn attacks player two directly at the second turn: 27 / 30."
+  },
+  {
+   "id": "card_max_attack",
+   "p1": [
+    "Max"
+   ],
+   "p2": [],
+   "case": "Max (invocation, attack 2.5, no effect) put down at the first turn attacks player two directly at the second turn: 27.5 / 30."
+  },
+  {
+   "id": "card_mecha_granolax_condition",
+   "p1": [
+    "Mecha-Granolax"
+   ],
+   "p2": [],
+   "case": "Mecha-Granolax has a condition of invocation (GranolaxAlreadyDead): alone in a game that starts, it cannot be put down (Poser la carte is not a button)."
+  },
+  {
+   "id": "card_moise_le_plus_grand_de_tous_les_hebreux_condition",
+   "p1": [
+    "Moïse, le plus grand de tous les hébreux"
+   ],
+   "p2": [],
+   "case": "Moïse, le plus grand de tous les hébreux has a condition of invocation (HumanOnField): alone in a game that starts, it cannot be put down (Poser la carte is not a button)."
+  },
+  {
+   "id": "card_patron_d_infogrames_condition",
+   "p1": [
+    "Patron D'Infogrames"
+   ],
+   "p2": [],
+   "case": "Patron D'Infogrames has a condition of invocation (SebDuGrenierMerdePlastiqueBleuEquiped): alone in a game that starts, it cannot be put down (Poser la carte is not a button)."
+  },
+  {
+   "id": "card_petite_caille_attack",
+   "p1": [
+    "Petite caille"
+   ],
+   "p2": [],
+   "case": "Petite caille (invocation, attack 3, no effect) put down at the first turn attacks player two directly at the second turn: 27 / 30."
+  },
+  {
+   "id": "card_prof_de_svt_attack",
+   "p1": [
+    "Prof de SVT"
+   ],
+   "p2": [],
+   "case": "Prof de SVT (invocation, attack 2, no effect) put down at the first turn attacks player two directly at the second turn: 28 / 30."
+  },
+  {
+   "id": "card_professeur_humblebundledore_condition",
+   "p1": [
+    "Professeur Humblebundledore"
+   ],
+   "p2": [],
+   "case": "Professeur Humblebundledore has a condition of invocation (SebDuGrenierOnField, LyceeMagiqueGeorgesPompidouOnField): alone in a game that starts, it cannot be put down (Poser la carte is not a button)."
+  },
+  {
+   "id": "card_professeur_rogue_like_attack",
+   "p1": [
+    "Professeur Rogue-Like"
+   ],
+   "p2": [],
+   "case": "Professeur Rogue-Like (invocation, attack 3, no effect) put down at the first turn attacks player two directly at the second turn: 27 / 30."
+  },
+  {
+   "id": "card_remi_attack",
+   "p1": [
+    "Rémi"
+   ],
+   "p2": [],
+   "case": "Rémi (invocation, attack 3, no effect) put down at the first turn attacks player two directly at the second turn: 27 / 30."
+  },
+  {
+   "id": "card_sailor_justice_condition",
+   "p1": [
+    "Sailor Justice"
+   ],
+   "p2": [],
+   "case": "Sailor Justice has a condition of invocation (ClicheRacisteMerdeRoseEquiped): alone in a game that starts, it cannot be put down (Poser la carte is not a button)."
+  },
+  {
+   "id": "card_seb_du_grenier_attack",
+   "p1": [
+    "Seb Du Grenier"
+   ],
+   "p2": [],
+   "case": "Seb Du Grenier (invocation, attack 3, no effect) put down at the first turn attacks player two directly at the second turn: 27 / 30."
+  },
+  {
+   "id": "card_starlight_unicorn_condition",
+   "p1": [
+    "Starlight Unicorn"
+   ],
+   "p2": [],
+   "case": "Starlight Unicorn has a condition of invocation (MechaGronolaxOrGranolaxOnField): alone in a game that starts, it cannot be put down (Poser la carte is not a button)."
+  },
+  {
+   "id": "card_sylvain_fils_de_sylvain_roi_des_elfes_attack",
+   "p1": [
+    "Sylvain, Fils de Sylvain, Roi des Elfes"
+   ],
+   "p2": [],
+   "case": "Sylvain, Fils de Sylvain, Roi des Elfes (invocation, attack 2, no effect) put down at the first turn attacks player two directly at the second turn: 28 / 30."
+  },
+  {
+   "id": "card_tentacules_condition",
+   "p1": [
+    "Tentacules"
+   ],
+   "p2": [],
+   "case": "Tentacules has a condition of invocation (JapanOnField): alone in a game that starts, it cannot be put down (Poser la carte is not a button)."
+  },
+  {
+   "id": "card_texas_granger_attack",
+   "p1": [
+    "Texas Granger"
+   ],
+   "p2": [],
+   "case": "Texas Granger (invocation, attack 2.5, no effect) put down at the first turn attacks player two directly at the second turn: 27.5 / 30."
+  },
+  {
+   "id": "card_vieux_sage_condition",
+   "p1": [
+    "Vieux Sage"
+   ],
+   "p2": [],
+   "case": "Vieux Sage has a condition of invocation (SebDuGrenierOnField, ForetDesElfesSylvainsOnField): alone in a game that starts, it cannot be put down (Poser la carte is not a button)."
+  },
+  {
+   "id": "card_armure_trop_lourde_equipment",
+   "p1": [
+    "Fantôme De Japonaise",
+    "Armure trop lourde"
+   ],
+   "p2": [],
+   "case": "Armure trop lourde (equipment: its defense is doubled but it can no longer attack) on Fantôme De Japonaise: in the attack phase the equipped invocation offers no Attaquer."
+  },
+  {
+   "id": "card_canarang_equipment",
+   "p1": [
+    "Fantôme De Japonaise",
+    "Canarang"
+   ],
+   "p2": [],
+   "case": "Canarang (equipment: 1 more attack star) on Fantôme De Japonaise (attack 3): the direct attack takes 4, player two is at 26 / 30."
+  },
+  {
+   "id": "card_cassette_vhs_equipment",
+   "p1": [
+    "Fantôme De Japonaise",
+    "Cassette VHS"
+   ],
+   "p2": [],
+   "case": "Cassette VHS (equipment: 0.25 attack star for each card in its owner's hand (5 at the second turn)) on Fantôme De Japonaise (attack 3): the direct attack takes 4.25, player two is at 25.75 / 30."
+  },
+  {
+   "id": "card_cosplay_pourri_equipment",
+   "p1": [
+    "Fantôme De Japonaise",
+    "Cosplay pourri"
+   ],
+   "p2": [],
+   "case": "Cosplay pourri (equipment: 1 attack star less) on Fantôme De Japonaise (attack 3): the direct attack takes 2, player two is at 28 / 30."
+  },
+  {
+   "id": "card_deltaplane_equipment",
+   "p1": [
+    "Fantôme De Japonaise",
+    "Deltaplane"
+   ],
+   "p2": [],
+   "case": "Deltaplane (equipment: its attack becomes 1 star) on Fantôme De Japonaise (attack 3): the direct attack takes 1, player two is at 29 / 30."
+  },
+  {
+   "id": "card_la_drooogue_equipment",
+   "p1": [
+    "Fantôme De Japonaise",
+    "La drooogue !"
+   ],
+   "p2": [],
+   "case": "La drooogue ! (equipment: its attack is multiplied by 3) on Fantôme De Japonaise (attack 3): the direct attack takes 9, player two is at 21 / 30."
+  },
+  {
+   "id": "card_le_salami_equipment",
+   "p1": [
+    "Fantôme De Japonaise",
+    "Le salami"
+   ],
+   "p2": [],
+   "case": "Le salami (equipment: 2 more attack stars) on Fantôme De Japonaise (attack 3): the direct attack takes 5, player two is at 25 / 30."
+  },
+  {
+   "id": "card_main_bionique_equipment",
+   "p1": [
+    "Fantôme De Japonaise",
+    "Main bionique"
+   ],
+   "p2": [],
+   "case": "Main bionique (equipment: 3 more attack stars) on Fantôme De Japonaise (attack 3): the direct attack takes 6, player two is at 24 / 30."
+  },
+  {
+   "id": "card_merde_magique_en_plastique_rose_equipment",
+   "p1": [
+    "Fantôme De Japonaise",
+    "Merde magique en plastique rose"
+   ],
+   "p2": [],
+   "case": "Merde magique en plastique rose (equipment: 1 more attack star) on Fantôme De Japonaise (attack 3): the direct attack takes 4, player two is at 26 / 30."
+  },
+  {
+   "id": "card_merde_tournoyante_en_plastique_bleu_equipment",
+   "p1": [
+    "Fantôme De Japonaise",
+    "Merde tournoyante en plastique bleu"
+   ],
+   "p2": [],
+   "case": "Merde tournoyante en plastique bleu (equipment: its attack is multiplied by 2) on Fantôme De Japonaise (attack 3): the direct attack takes 6, player two is at 24 / 30."
+  },
+  {
+   "id": "card_tatouage_golde_equipment",
+   "p1": [
+    "Fantôme De Japonaise",
+    "Tatouage goldé"
+   ],
+   "p2": [],
+   "case": "Tatouage goldé (equipment: 2 attack stars less) on Fantôme De Japonaise (attack 3): the direct attack takes 1, player two is at 29 / 30."
+  },
+  {
+   "id": "card_canardcity_field",
+   "p1": [
+    "Captain URSSAF",
+    "Canardcity"
+   ],
+   "p2": [],
+   "case": "Canardcity (field: the family Comics gets 2 more attack stars) with Captain URSSAF (attack 3): the direct attack takes 5, player two is at 25 / 30."
+  },
+  {
+   "id": "card_foret_des_elfes_sylvains_field",
+   "p1": [
+    "Le Pyro-Barbare",
+    "Forêt des elfes sylvains"
+   ],
+   "p2": [],
+   "case": "Forêt des elfes sylvains (field: the family RPG gets 0.5 more attack star) with Le Pyro-Barbare (attack 3): the direct attack takes 3.5, player two is at 26.5 / 30."
+  },
+  {
+   "id": "card_le_hard_corner_field",
+   "p1": [
+    "Petite caille",
+    "Le Hard Corner"
+   ],
+   "p2": [],
+   "case": "Le Hard Corner (field: the family Hard Corner gets 1.5 more attack stars) with Petite caille (attack 3): the direct attack takes 4.5, player two is at 25.5 / 30."
+  },
+  {
+   "id": "card_le_japon_field",
+   "p1": [
+    "Fantôme De Japonaise",
+    "Le Japon"
+   ],
+   "p2": [],
+   "case": "Le Japon (field: the family Japon gets 1 more attack star) with Fantôme De Japonaise (attack 3): the direct attack takes 4, player two is at 26 / 30."
+  },
+  {
+   "id": "card_magasin_de_jeux_video_du_coin_field",
+   "p1": [
+    "Jacques Chirac en 3D",
+    "Magasin de jeux vidéo du coin"
+   ],
+   "p2": [],
+   "case": "Magasin de jeux vidéo du coin (field: the family Incarnation loses 1 attack star) with Jacques Chirac en 3D (attack 3): the direct attack takes 2, player two is at 28 / 30."
+  },
+  {
+   "id": "card_studio_de_developpement_field",
+   "p1": [
+    "Rémi",
+    "Studio de développement"
+   ],
+   "p2": [],
+   "case": "Studio de développement (field: the family Développeur loses 0.5 attack star) with Rémi (attack 3): the direct attack takes 2.5, player two is at 27.5 / 30."
+  },
+  {
+   "id": "card_benzaie_jeune_fetch",
+   "p1": [
+    "Benzaie jeune",
+    "Jeu pourri",
+    "Bon flic",
+    "Gilles Valentin",
+    "Inspecteur Magret",
+    "Karim",
+    "Nounours"
+   ],
+   "p2": [],
+   "case": "Benzaie jeune put down brings Nounours from the pile to the hand of its owner."
+  },
+  {
+   "id": "card_carole_du_service_marketing_fetch",
+   "p1": [
+    "Carole du service marketing",
+    "Jeu pourri",
+    "Bon flic",
+    "Gilles Valentin",
+    "Inspecteur Magret",
+    "Karim",
+    "Petite portions de « riz »"
+   ],
+   "p2": [],
+   "case": "Carole du service marketing put down brings Petite portions de « riz » from the pile to the hand of its owner."
+  },
+  {
+   "id": "card_clodo_du_coin_fetch",
+   "p1": [
+    "Clodo du coin",
+    "Jeu pourri",
+    "Bon flic",
+    "Gilles Valentin",
+    "Inspecteur Magret",
+    "Karim",
+    "Lycée magique Georges Pompidou"
+   ],
+   "p2": [],
+   "case": "Clodo du coin put down brings Lycée magique Georges Pompidou from the pile to the hand of its owner."
+  },
+  {
+   "id": "card_frangipanus_fetch",
+   "p1": [
+    "Frangipanus",
+    "Jeu pourri",
+    "Bon flic",
+    "Gilles Valentin",
+    "Inspecteur Magret",
+    "Karim",
+    "Zozan Kebab"
+   ],
+   "p2": [],
+   "case": "Frangipanus put down brings Zozan Kebab from the pile to the hand of its owner."
+  },
+  {
+   "id": "card_gerard_choixpeau_fetch",
+   "p1": [
+    "Gérard Choixpeau",
+    "Jeu pourri",
+    "Bon flic",
+    "Gilles Valentin",
+    "Inspecteur Magret",
+    "Karim",
+    "Convocation au lycée"
+   ],
+   "p2": [],
+   "case": "Gérard Choixpeau put down brings Convocation au lycée from the pile to the hand of its owner."
+  },
+  {
+   "id": "card_le_hobbit_fetch",
+   "p1": [
+    "Le Hobbit",
+    "Jeu pourri",
+    "Bon flic",
+    "Gilles Valentin",
+    "Inspecteur Magret",
+    "Karim",
+    "Forêt des elfes sylvains"
+   ],
+   "p2": [],
+   "case": "Le Hobbit put down brings Forêt des elfes sylvains from the pile to the hand of its owner."
+  },
+  {
+   "id": "card_maman_fetch",
+   "p1": [
+    "Maman",
+    "Jeu pourri",
+    "Bon flic",
+    "Gilles Valentin",
+    "Inspecteur Magret",
+    "Karim",
+    "Benzaie jeune"
+   ],
+   "p2": [],
+   "case": "Maman put down brings Benzaie jeune from the pile to the hand of its owner."
+  },
+  {
+   "id": "card_spaghetti_fetch",
+   "p1": [
+    "Spaghetti",
+    "Jeu pourri",
+    "Bon flic",
+    "Gilles Valentin",
+    "Inspecteur Magret",
+    "Karim",
+    "Patron D'Infogrames"
+   ],
+   "p2": [],
+   "case": "Spaghetti put down brings Patron D'Infogrames from the pile to the hand of its owner."
+  },
+  {
+   "id": "card_cliche_raciste_invoke",
+   "p1": [
+    "Cliché Raciste",
+    "Jeu pourri",
+    "Bon flic",
+    "Gilles Valentin",
+    "Inspecteur Magret",
+    "Karim",
+    "Tentacules"
+   ],
+   "p2": [],
+   "case": "Cliché Raciste put down also puts Tentacules on the board, from the pile."
+  },
+  {
+   "id": "card_fourchette_invoke",
+   "p1": [
+    "Fourchette",
+    "Jeu pourri",
+    "Bon flic",
+    "Gilles Valentin",
+    "Inspecteur Magret",
+    "Karim",
+    "Dresseur de Bidulmon"
+   ],
+   "p2": [],
+   "case": "Fourchette put down also puts Dresseur de Bidulmon on the board, from the pile."
+  },
+  {
+   "id": "card_poignee_de_porte_invoke",
+   "p1": [
+    "Poignée de porte",
+    "Jeu pourri",
+    "Bon flic",
+    "Gilles Valentin",
+    "Inspecteur Magret",
+    "Karim",
+    "Dresseur de Bidulmon"
+   ],
+   "p2": [],
+   "case": "Poignée de porte put down also puts Dresseur de Bidulmon on the board, from the pile."
+  },
+  {
+   "id": "card_theodule_draw",
+   "p1": [
+    "Théodule"
+   ],
+   "p2": [],
+   "case": "Théodule put down lets its owner draw two cards: 6 cards, 5 once it is down, then 7."
+  },
+  {
+   "id": "card_papy_grenier_one_turn",
+   "p1": [
+    "Papy Grenier",
+    "Jeu pourri",
+    "Bon flic",
+    "Gilles Valentin",
+    "Inspecteur Magret",
+    "Karim",
+    "Barry Redfield",
+    "La Mort"
+   ],
+   "p2": [],
+   "case": "Papy Grenier stays one turn: at the second turn of its owner it has left the board, and La Mort has come from the pile to the hand."
+  },
+  {
+   "id": "card_bebe_terreur_nocturne_return",
+   "p1": [
+    "Jeu pourri",
+    "Bébé Terreur-Nocturne"
+   ],
+   "p2": [],
+   "case": "Bébé Terreur-Nocturne put down sends the other invocations back to the hand of their owner: Jeu pourri leaves the board and is in the hand again."
+  },
+  {
+   "id": "card_david_gnouf_bonus",
+   "p1": [
+    "David Gnouf",
+    "Rémi"
+   ],
+   "p2": [],
+   "case": "David Gnouf (1 more attack star for each other invocation of the family Développeur (Rémi)): David Gnouf attacks player two directly for 3, 27 / 30."
+  },
+  {
+   "id": "card_dresseur_de_bidulmon_bonus",
+   "p1": [
+    "Dresseur de Bidulmon",
+    "Patate"
+   ],
+   "p2": [],
+   "case": "Dresseur de Bidulmon (1 more attack star for each other card Japon of 2 / 2 (Patate)): Dresseur de Bidulmon attacks player two directly for 3, 27 / 30."
+  },
+  {
+   "id": "card_proprietaire_de_fistiland_bonus",
+   "p1": [
+    "Propriétaire De Fistiland",
+    "Fisti"
+   ],
+   "p2": [],
+   "case": "Propriétaire De Fistiland (1 more attack star for each other invocation Fistiland on its owner's board (Fisti); it does not count itself, the owner's word of 2026-12-18): Propriétaire De Fistiland attacks player two directly for 3, 27 / 30."
+  },
+  {
+   "id": "card_nounours_bonus",
+   "p1": [
+    "Nounours",
+    "Benzaie jeune"
+   ],
+   "p2": [],
+   "case": "Nounours (the attack of Benzaie jeune (2.5) when that card is on the board): Nounours attacks player two directly for 2.5, 27.5 / 30."
+  },
+  {
+   "id": "card_babs_bonus",
+   "p1": [
+    "Captain URSSAF",
+    "Babs"
+   ],
+   "p2": [],
+   "case": "Babs (0.5 more attack star for each other invocation Comics of its owner (Captain URSSAF, 3)): Captain URSSAF attacks player two directly for 3.5, 26.5 / 30."
+  },
+  {
+   "id": "card_bolossage_gratuit_effect",
+   "p1": [
+    "Jeu pourri",
+    "Bon flic",
+    "Bolossage gratuit"
+   ],
+   "p2": [],
+   "case": "Bolossage gratuit (effect: the opponent loses 2.5 life stars for each invocation of its owner): with two invocations, player two is at 25 / 30."
+  },
+  {
+   "id": "card_bloue_touche_effect",
+   "p1": [
+    "Jeu pourri",
+    "Bon flic",
+    "Bloue touche"
+   ],
+   "p2": [],
+   "case": "Bloue touche (effect: each player draws or discards to hold five cards): with 3 cards left once it is played, its owner holds 5."
+  },
+  {
+   "id": "card_incendie_effect",
+   "p1": [
+    "Le grenier",
+    "Incendie"
+   ],
+   "p2": [],
+   "case": "Incendie (effect: give up 7.5 life stars to destroy a field card): Le grenier leaves the board and its owner is at 22.5 / 30."
+  },
+  {
+   "id": "card_mauvais_doublage_effect",
+   "p1": [
+    "Jeu pourri",
+    "Mauvais doublage"
+   ],
+   "p2": [],
+   "case": "Mauvais doublage (effect: attack and defense of every invocation are swapped for the turn): Jeu pourri (1.5 / 3.5) attacks directly for 3.5, player two is at 26.5 / 30."
+  },
+  {
+   "id": "card_petite_portions_de_riz_effect",
+   "p1": [
+    "Fantôme De Japonaise",
+    "Petite portions de « riz »"
+   ],
+   "p2": [],
+   "case": "Petite portions de « riz » (effect: the invocations of its owner attack twice this turn): Fantôme De Japonaise (3) attacks directly twice, player two is at 24 / 30."
+  },
+  {
+   "id": "card_pains_aux_raisins_a_la_place_des_mains_effect",
+   "p1": [
+    "Jeu pourri",
+    "Le salami",
+    "Pains aux raisins à la place des mains"
+   ],
+   "p2": [],
+   "case": "Pains aux raisins à la place des mains (effect: destroys an equipment card on the board): Le salami leaves Jeu pourri."
+  },
+  {
+   "id": "card_jean_louis_la_chaussette_attacked",
+   "p1": [
+    "Jean-Louis La Chaussette"
+   ],
+   "p2": [
+    "Captain URSSAF"
+   ],
+   "case": "Jean-Louis La Chaussette cannot be attacked nor destroyed by another invocation: after the attack of Captain URSSAF (3) it is still on the board."
+  },
+  {
+   "id": "card_patate_attacked",
+   "p1": [
+    "Patate",
+    "Jeu pourri"
+   ],
+   "p2": [
+    "Captain URSSAF"
+   ],
+   "case": "Patate (2 / 2) attacked by Captain URSSAF (3) hides behind Jeu pourri, whose defense is greater (3.5): Patate is still on the board."
+  },
+  {
+   "id": "card_sandrine_le_porte_manteau_extraterrestre_attacked",
+   "p1": [
+    "Sandrine le porte-manteau extraterrestre"
+   ],
+   "p2": [
+    "Captain URSSAF"
+   ],
+   "case": "Sandrine le porte-manteau extraterrestre destroyed in an attack takes the attacker with it: Captain URSSAF has left the board of player two."
+  },
+  {
+   "id": "card_jean_marc_soul_attacked",
+   "p1": [
+    "Jean-Marc Soul"
+   ],
+   "p2": [
+    "Captain URSSAF"
+   ],
+   "case": "Jean-Marc Soul sent to the yellow bin comes back to the hand of its owner: destroyed by Captain URSSAF, it is in the hand at the next turn."
+  },
+  {
+   "id": "card_studio_de_scenaristes_canadien_attacked",
+   "p1": [
+    "Studio de scénaristes Canadien"
+   ],
+   "p2": [
+    "Captain URSSAF"
+   ],
+   "case": "Studio de scénaristes Canadien must be destroyed five times to go to the yellow bin: destroyed once by Captain URSSAF (3 against 1), it is back in the hand of its owner at the next turn."
+  },
+  {
+   "id": "card_hypno_boobs_equipment",
+   "p1": [
+    "Fantôme De Japonaise",
+    "Hypno-boobs"
+   ],
+   "p2": [
+    "Captain URSSAF"
+   ],
+   "case": "Hypno-boobs (equipment: the equipped invocation cannot be attacked nor destroyed by another invocation): after the attack of Captain URSSAF, Fantôme De Japonaise is still on the board."
+  },
+  {
+   "id": "card_parachute_dore_equipment",
+   "p1": [
+    "Fantôme De Japonaise",
+    "Parachute doré"
+   ],
+   "p2": [
+    "Captain URSSAF"
+   ],
+   "case": "Parachute doré (equipment: 0.25 defense star for each card in the hand of its owner, 4 cards): Fantôme De Japonaise has a defense of 3, so the attack of Captain URSSAF (3) destroys both cards and takes no life."
+  },
+  {
+   "id": "card_cicatrice_maudite_equipment",
+   "p1": [
+    "Fantôme De Japonaise",
+    "Cicatrice maudite"
+   ],
+   "p2": [
+    "Captain URSSAF"
+   ],
+   "case": "Cicatrice maudite (equipment: the invocations of the opponent cannot attack in the turn they are invoked): Captain URSSAF, just put down, offers no Attaquer."
+  },
+  {
+   "id": "card_petite_culotte_equipment",
+   "p1": [
+    "Jeu pourri",
+    "Le salami",
+    "Petite culotte"
+   ],
+   "p2": [],
+   "case": "Petite culotte (equipment: equipping it sends the equipment card already there to the yellow bin): Le salami leaves Jeu pourri, Petite culotte takes its place."
+  },
+  {
+   "id": "card_le_voisin_invoke",
+   "p1": [
+    "Le voisin",
+    "Jeu pourri",
+    "Bon flic",
+    "Gilles Valentin",
+    "Inspecteur Magret",
+    "Karim",
+    "Joueur Du Grenier"
+   ],
+   "p2": [],
+   "case": "Le voisin put down also puts Joueur Du Grenier (or Seb Du Grenier) on the board, from the pile."
+  },
+  {
+   "id": "card_manuel_ferrara_fetch",
+   "p1": [
+    "Manuel Ferrara",
+    "Jeu pourri",
+    "Bon flic",
+    "Gilles Valentin",
+    "Inspecteur Magret",
+    "Karim",
+    "Le salami"
+   ],
+   "p2": [],
+   "case": "Manuel Ferrara put down may give up its attack to bring an equipment card (Canarang) from the pile to the hand."
+  },
+  {
+   "id": "card_musique_de_mega_drive_effect",
+   "p1": [
+    "Musique de Mega Drive"
+   ],
+   "p2": [
+    "Jeu pourri",
+    "Bon flic"
+   ],
+   "case": "Musique de Mega Drive (effect: the opponent loses 2.5 life stars for each invocation on their board): against two invocations, player two is at 25 / 30."
+  },
+  {
+   "id": "card_squalala_effect",
+   "p1": [
+    "Squalala !"
+   ],
+   "p2": [
+    "Jeu pourri"
+   ],
+   "case": "Squalala ! (effect: sends an invocation of the opponent to the yellow bin): Jeu pourri leaves the board of player two."
+  },
+  {
+   "id": "card_sceaux_magiques_effect",
+   "p1": [
+    "Sceaux magiques"
+   ],
+   "p2": [
+    "Captain URSSAF"
+   ],
+   "case": "Sceaux magiques (effect: a shield that cancels 3 attacks of the opponent's invocations): the direct attack of Captain URSSAF takes nothing, player one stays at 30 / 30."
+  },
+  {
+   "id": "card_maniabilite_pourrie_effect",
+   "p1": [
+    "Maniabilité pourrie"
+   ],
+   "p2": [
+    "Captain URSSAF"
+   ],
+   "case": "Maniabilité pourrie (effect: the opponent's invocations skip their attack phase at the opponent's next turn): after the laying phase of player two the turn comes back to player one."
+  },
+  {
+   "id": "card_quart_de_smiley_sur_la_main_effect",
+   "p1": [
+    "Fantôme De Japonaise",
+    "Quart de smiley sur la main"
+   ],
+   "p2": [
+    "Jeu pourri"
+   ],
+   "case": "Quart de smiley sur la main (effect: the defense of the opponent's invocations is halved for the turn): Fantôme De Japonaise (3) attacks Jeu pourri (defense 3.5, then 1.75), destroys it and takes 1.25: player two is at 28.75 / 30."
+  },
+  {
+   "id": "card_kebab_magique_effect",
+   "p1": [
+    "Jeu pourri",
+    "Kebab magique"
+   ],
+   "p2": [
+    "Captain URSSAF"
+   ],
+   "case": "Kebab magique (effect: sacrifice an invocation to get 7.5 life stars back): hit for 3 by Captain URSSAF, player one sacrifices Jeu pourri and is back at 30 / 30."
+  },
+  {
+   "id": "card_demi_pizza_effect",
+   "p1": [
+    "Jeu pourri",
+    "Demi-pizza"
+   ],
+   "p2": [
+    "Captain URSSAF"
+   ],
+   "case": "Demi-pizza (effect: sacrifice an invocation of 3 attack or defense stars or more to get 15 life stars back): hit for 3 by Captain URSSAF, player one sacrifices Jeu pourri and is back at 30 / 30."
+  },
+  {
+   "id": "card_daffy_sacrifice",
+   "p1": [
+    "Le Hard Corner",
+    "Seb Du Grenier",
+    "Daffy"
+   ],
+   "p2": [],
+   "case": "Daffy put down on Le Hard Corner with Seb Du Grenier sacrificed (its attack and defense become 4.5): Seb Du Grenier leaves the board."
+  },
+  {
+   "id": "card_mohammad_sacrifice",
+   "p1": [
+    "Studio de développement",
+    "Joueur Du Grenier",
+    "Mohammad"
+   ],
+   "p2": [],
+   "case": "Mohammad put down on Studio de développement with Joueur Du Grenier sacrificed (its attack and defense become 4.5): Joueur Du Grenier leaves the board."
+  },
+  {
+   "id": "card_faux_raccord_effect",
+   "p1": [
+    "Faux raccord",
+    "Jeu pourri",
+    "Bon flic",
+    "Gilles Valentin",
+    "Inspecteur Magret",
+    "Karim",
+    "Le Japon"
+   ],
+   "p2": [],
+   "case": "Faux raccord (effect: brings a field card from the pile and plays it at once): Le Japon is on the board."
+  },
+  {
+   "id": "card_le_mot_de_passe_effect",
+   "p1": [
+    "Le mot de passe"
+   ],
+   "p2": [],
+   "case": "Le mot de passe (effect: brings any card of the pile or of the yellow bin to the hand): 5 cards once it is played, 6 once a card of the pile is chosen."
+  },
+  {
+   "id": "card_feuille_effect",
+   "p1": [
+    "Le grenier",
+    "Feuille"
+   ],
+   "p2": [],
+   "case": "Feuille (effect: discard a card of the hand to destroy any card of a board): Le grenier leaves the board."
+  },
+  {
+   "id": "card_croisement_des_effluves_effect",
+   "p1": [
+    "Jeu pourri",
+    "Le grenier",
+    "Croisement des effluves"
+   ],
+   "p2": [],
+   "case": "Croisement des effluves (effect: sacrifice an invocation, discard the first card of the pile and a card of the hand to destroy every card of the board): Jeu pourri and Le grenier leave the board."
+  },
+  {
+   "id": "card_plume_de_phenix_effect",
+   "p1": [
+    "Fantôme De Japonaise",
+    "Plume de phénix"
+   ],
+   "p2": [
+    "Captain URSSAF"
+   ],
+   "case": "Plume de phénix (effect: brings an invocation back from the yellow bin to the board): Fantôme De Japonaise, destroyed by Captain URSSAF, is on the board again."
+  },
+  {
+   "id": "card_un_delicieux_risotto_effect",
+   "p1": [
+    "Fantôme De Japonaise",
+    "Main bionique",
+    "Un délicieux risotto"
+   ],
+   "p2": [
+    "Captain URSSAF"
+   ],
+   "case": "Un délicieux risotto (effect: sacrifice an invocation of 5 attack or defense stars or more to get every life star back): hit for 3 by Captain URSSAF, player one sacrifices Fantôme De Japonaise with Main bionique (attack 6) and is back at 30 / 30."
+  },
+  {
+   "id": "card_youtube_money_effect",
+   "p1": [
+    "Youtube Money"
+   ],
+   "p2": [
+    "Jeu pourri"
+   ],
+   "case": "Youtube Money (effect: an invocation of the opponent comes to the board of the player for the turn): Jeu pourri of player two is in the row of player one."
+  },
+  {
+   "id": "card_turbo_cradozaure_equipment",
+   "p1": [
+    "Fantôme De Japonaise",
+    "Turbo Cradozaure"
+   ],
+   "p2": [
+    "Jeu pourri"
+   ],
+   "case": "Turbo Cradozaure (equipment: the equipped invocation may attack the life stars directly even when the opponent has invocations): against Jeu pourri, the attack of Fantôme De Japonaise offers Player."
+  },
+  {
+   "id": "card_zozan_kebab_field",
+   "p1": [
+    "Amiral Oméga 3",
+    "Zozan Kebab"
+   ],
+   "p2": [
+    "Captain URSSAF"
+   ],
+   "case": "Zozan Kebab (field: the family Spatial gets 1 more defense star): Amiral Oméga 3 has a defense of 3, so the attack of Captain URSSAF (3) destroys both cards and takes no life."
+  },
+  {
+   "id": "card_lycee_magique_georges_pompidou_field",
+   "p1": [
+    "Prof de SVT",
+    "Professeur Rogue-Like",
+    "Lycée magique Georges Pompidou"
+   ],
+   "p2": [
+    "Captain URSSAF"
+   ],
+   "case": "Lycée magique Georges Pompidou (field: each invocation Sorcier gives its owner 0.5 life star at each turn): Captain URSSAF destroys Professeur Rogue-Like (1 life star lost), then Prof de SVT gives 0.5 back: 29.5 / 30."
+  },
+  {
+   "id": "card_fistiland_field",
+   "p1": [
+    "Fistiland",
+    "Jeu pourri",
+    "Bon flic",
+    "Gilles Valentin",
+    "Inspecteur Magret",
+    "Karim",
+    "Barry Redfield",
+    "Fisti"
+   ],
+   "p2": [],
+   "case": "Fistiland (field: its owner may give up the draw to bring an invocation Fistiland from the pile): at the second turn Fisti is in the hand."
+  },
+  {
+   "id": "card_sangoku_special",
+   "p1": [
+    "Fisti",
+    "Sangoku"
+   ],
+   "p2": [],
+   "case": "Sangoku gives its attack and defense stars (2) to another invocation of its family: Fisti then attacks player two directly for 4.5, 25.5 / 30."
+  },
+  {
+   "id": "card_l_elfette_special",
+   "p1": [
+    "Le Pyro-Barbare",
+    "L'Elfette"
+   ],
+   "p2": [],
+   "case": "L'Elfette gives its attack and defense stars (2) to another invocation of its family: Le Pyro-Barbare then attacks player two directly for 5, 25 / 30."
+  },
+  {
+   "id": "card_sheik_point_special",
+   "p1": [
+    "Fantôme De Japonaise",
+    "Sheik Point"
+   ],
+   "p2": [
+    "Captain URSSAF"
+   ],
+   "case": "Sheik Point put down may be sacrificed to bring an invocation back from the yellow bin: Fantôme De Japonaise, destroyed by Captain URSSAF, is on the board again and Sheik Point has left it."
+  },
+  {
+   "id": "card_passage_secret_dans_le_mur_du_voisin_effect",
+   "p1": [
+    "Passage secret dans le mur du voisin"
+   ],
+   "p2": [],
+   "case": "Passage secret dans le mur du voisin (effect: look at the opponent's hand, then make them discard a card by discarding one): Amiral Oméga 3 of each player goes to its yellow bin, 4 cards are left in the hand."
+  },
+  {
+   "id": "card_granolax_attacked",
+   "p1": [
+    "Granolax",
+    "Starlight Unicorn"
+   ],
+   "p2": [
+    "Captain URSSAF"
+   ],
+   "case": "Granolax targeted by an attack hides behind Starlight Unicorn (defense 4): Captain URSSAF (3) is destroyed, its owner loses 1 life star, and Granolax is still on the board."
+  },
+  {
+   "id": "card_filtre_degueulasse_fmv_effect",
+   "p1": [
+    "Fantôme De Japonaise",
+    "Le Japon",
+    "Filtre dégueulasse FMV"
+   ],
+   "p2": [],
+   "case": "Filtre dégueulasse FMV (effect: the effects of the field cards are cancelled for this turn and the next): on Le Japon, Fantôme De Japonaise attacks without the star of the field, 27 / 30."
+  },
+  {
+   "id": "card_convocation_au_lycee_effect",
+   "p1": [
+    "Captain URSSAF",
+    "Le Japon",
+    "Convocation au lycée"
+   ],
+   "p2": [],
+   "case": "Convocation au lycée (effect: every invocation of its owner takes the family of their field card, kept from turn to turn for 0.5 life star): on Le Japon, Captain URSSAF (Comics, 3) attacks with the star of the family Japon, 26 / 30."
+  },
+  {
+   "id": "card_mj_corrompu_effect",
+   "p1": [
+    "MJ corrompu"
+   ],
+   "p2": [],
+   "case": "MJ corrompu (effect: look at the first five cards of a pile and put them back in any order): the five next cards of the player's pile are shown to be ordered. Only the look is checked: the list is wider than its window, and the new order is not played."
+  },
+  {
+   "id": "card_fatalite_effect",
+   "p1": [
+    "Fantôme De Japonaise",
+    "Captain URSSAF",
+    "Rémi",
+    "Fatalité"
+   ],
+   "p2": [
+    "Jeu pourri"
+   ],
+   "case": "Fatalité (effect: with an opponent under 5 life stars, an invocation may attack them directly this turn): after three turns of three attacks of 3, player two (3 / 30) puts Jeu pourri down, and the attack of player one still offers Player."
+  },
+  {
+   "id": "card_le_grenier",
+   "p1": [
+    "Le grenier"
+   ],
+   "p2": [],
+   "case": "Le grenier (field: its owner draws 2 cards a turn): with it on the board player one holds 7 cards at the second turn (5 + 2), not 6."
+  },
+  {
+   "id": "card_torture_ninja",
+   "p1": [
+    "Torture Ninja"
+   ],
+   "p2": [],
+   "case": "Torture Ninja (effect: the opponent loses 1 life star for each card of their hand): played at the first turn against a hand of 5, player two is at 25 / 30."
+  },
+  {
+   "id": "turn_label",
+   "p1": [
+    "Le grenier"
+   ],
+   "p2": [],
+   "case": "The label at the top of the board names the player whose turn it is: Joueur 1 when the game starts, Joueur 2 once player one has ended the first turn."
+  }
+ ],
+ "pairs": [
+  {
+   "id": "combo_equipment_and_field",
+   "p1": [
+    "Fantôme De Japonaise",
+    "Le salami",
+    "Le Japon"
+   ],
+   "p2": [],
+   "case": "An equipment and a field add up: Fantôme De Japonaise (3) with Le salami (2 more attack stars) on Le Japon (1 more for the family Japon) attacks for 6, 24 / 30."
+  },
+  {
+   "id": "combo_aura_and_equipment",
+   "p1": [
+    "Captain URSSAF",
+    "Babs",
+    "Le salami"
+   ],
+   "p2": [],
+   "case": "The bonus of another invocation and an equipment add up: Captain URSSAF (3) with Babs on the board (0.5 more) and Le salami (2 more) attacks for 5.5, 24.5 / 30."
+  },
+  {
+   "id": "combo_multiplier_and_field",
+   "p1": [
+    "Fantôme De Japonaise",
+    "La drooogue !",
+    "Le Japon"
+   ],
+   "p2": [],
+   "case": "An equipment that multiplies, put on before a field that adds: Fantôme De Japonaise (3) with La drooogue ! (attack three times), then Le Japon (1 more), attacks for 12, 18 / 30, as when the field comes first. Players' rule answers of 2017: the count goes base, field, other invocations, equipment, effect, counter, whatever the order of play (reference/regles-sources.md). 2.1.1 gave 10."
+  },
+  {
+   "id": "combo_swap_and_equipment",
+   "p1": [
+    "Fantôme De Japonaise",
+    "Le salami",
+    "Mauvais doublage"
+   ],
+   "p2": [],
+   "case": "Mauvais doublage swaps what the equipment gave: Fantôme De Japonaise (3 / 2) with Le salami is 5 / 2, then 2 / 5: it attacks for 2, 28 / 30."
+  },
+  {
+   "id": "combo_field_destroyed",
+   "p1": [
+    "Fantôme De Japonaise",
+    "Le Japon",
+    "Incendie"
+   ],
+   "p2": [],
+   "case": "A destroyed field takes the invocations of its family with it: Fantôme De Japonaise (Japon) on Le Japon, then Incendie destroys Le Japon (7.5 life stars): Fantôme De Japonaise leaves the board too. The owner's answer of 2026-12-20, from the makers' video (reference/regles-sources.md); 2.1.1 kept it."
+  },
+  {
+   "id": "combo_field_destroyed_other_family",
+   "p1": [
+    "Captain URSSAF",
+    "Le Japon",
+    "Incendie"
+   ],
+   "p2": [],
+   "case": "A destroyed field leaves the invocations of another family: Captain URSSAF (Comics) on Le Japon, then Incendie destroys Le Japon: Captain URSSAF is still on the board."
+  },
+  {
+   "id": "combo_field_without_family_destroyed",
+   "p1": [
+    "Captain URSSAF",
+    "Le grenier",
+    "Incendie"
+   ],
+   "p2": [],
+   "case": "A destroyed field with no family on its card takes every invocation of its side: Captain URSSAF on Le grenier, then Incendie destroys Le grenier: Captain URSSAF leaves the board too. The owner's answer of 2026-12-20, from the makers' video; the data of the game gives Le grenier the family Human."
+  },
+  {
+   "id": "combo_equipment_destroyed",
+   "p1": [
+    "Fantôme De Japonaise",
+    "Le salami",
+    "Pains aux raisins à la place des mains"
+   ],
+   "p2": [],
+   "case": "An equipment that is destroyed takes its bonus back: Fantôme De Japonaise with Le salami, then Pains aux raisins à la place des mains: Fantôme De Japonaise attacks for 3, 27 / 30."
+  },
+  {
+   "id": "combo_equipment_switched",
+   "p1": [
+    "Fantôme De Japonaise",
+    "Le salami",
+    "Petite culotte"
+   ],
+   "p2": [],
+   "case": "An equipment replaced by another takes its bonus back: Fantôme De Japonaise with Le salami, then Petite culotte in its place: Fantôme De Japonaise attacks for 3, 27 / 30."
+  },
+  {
+   "id": "combo_protected_only_invocation",
+   "p1": [
+    "Fantôme De Japonaise",
+    "Hypno-boobs"
+   ],
+   "p2": [
+    "Captain URSSAF"
+   ],
+   "case": "The only invocation of a player cannot be attacked (Hypno-boobs): Captain URSSAF then has nothing to attack, and player one stays at 30 / 30 with Fantôme De Japonaise on the board."
+  },
+  {
+   "id": "combo_protected_attacker_loses",
+   "p1": [
+    "Fantôme De Japonaise",
+    "Hypno-boobs"
+   ],
+   "p2": [
+    "Jeu pourri"
+   ],
+   "case": "An invocation that cannot be destroyed by an invocation (Hypno-boobs) attacks and loses: Fantôme De Japonaise (3) attacks Jeu pourri (defense 3.5) at the second turn, stays on the board, and its player takes the difference, 29.5 / 30. The owner's answer of 2026-12-20, from the makers' video (reference/regles-sources.md)."
+  },
+  {
+   "id": "combo_double_attack_after_kill",
+   "p1": [
+    "Fantôme De Japonaise",
+    "Petite portions de « riz »"
+   ],
+   "p2": [
+    "Archibald Von Grenier"
+   ],
+   "case": "Two attacks in a turn (Petite portions de « riz »), the first one destroys the only invocation of the opponent, the second one is direct: Fantôme De Japonaise (3) destroys Archibald Von Grenier (defense 2) then hits player two, 26 / 30."
+  },
+  {
+   "id": "combo_control_and_attack",
+   "p1": [
+    "Youtube Money"
+   ],
+   "p2": [
+    "Captain URSSAF"
+   ],
+   "case": "An invocation taken for the turn (Youtube Money) attacks its own owner: Captain URSSAF (3) of player two, alone on its board, comes over and hits player two directly, 27 / 30."
+  },
+  {
+   "id": "combo_destroyed_by_effect_comes_back",
+   "p1": [
+    "Squalala !"
+   ],
+   "p2": [
+    "Jean-Marc Soul"
+   ],
+   "case": "A card that comes back from the yellow bin does it whatever sent it there: Jean-Marc Soul of player two, sent away by Squalala !, is in the hand of player two at their next turn."
+  },
+  {
+   "id": "combo_destroyed_by_effect_no_revenge",
+   "p1": [
+    "Fantôme De Japonaise",
+    "Squalala !"
+   ],
+   "p2": [
+    "Sandrine le porte-manteau extraterrestre"
+   ],
+   "case": "A card that takes its attacker with it takes nothing when an effect destroys it: Sandrine le porte-manteau extraterrestre sent away by Squalala !, Fantôme De Japonaise of player one stays on the board."
+  },
+  {
+   "id": "combo_protected_from_effect",
+   "p1": [
+    "Squalala !"
+   ],
+   "p2": [
+    "Jeu pourri",
+    "Turbo Cradozaure"
+   ],
+   "case": "An equipment that protects once from destruction (Turbo Cradozaure) protects from an effect too, as 2.1.1: Jeu pourri of player two with it, aimed at by Squalala !."
+  },
+  {
+   "id": "combo_support_stays_for_the_turn",
+   "p1": [
+    "Benzaie jeune",
+    "Alpha Man",
+    "Jeu pourri",
+    "Bon flic",
+    "Gilles Valentin",
+    "Inspecteur Magret",
+    "Nounours"
+   ],
+   "p2": [
+    "Squalala !"
+   ],
+   "case": "A card that cannot stay without another stays until the end of the turn: Alpha Man needs Benzaie jeune; Squalala ! of player two sends Benzaie jeune away, and Alpha Man is still on the board in the attack phase of player two. The owner's answer of 2026-12-20, from the makers' video (reference/regles-sources.md); 2.1.1 took it off at once."
+  },
+  {
+   "id": "combo_support_destroyed",
+   "p1": [
+    "Benzaie jeune",
+    "Alpha Man",
+    "Jeu pourri",
+    "Bon flic",
+    "Gilles Valentin",
+    "Inspecteur Magret",
+    "Nounours"
+   ],
+   "p2": [
+    "Squalala !"
+   ],
+   "case": "A card that cannot stay without another leaves when the turn passes to the other player: Alpha Man needs Benzaie jeune; Squalala ! of player two sends Benzaie jeune away, and Alpha Man has left the board when the turn of player one starts."
+  },
+  {
+   "id": "combo_sent_back_with_equipment",
+   "p1": [
+    "Fantôme De Japonaise",
+    "Le salami",
+    "Bébé Terreur-Nocturne"
+   ],
+   "p2": [],
+   "case": "An invocation sent back to the hand leaves its equipment: Fantôme De Japonaise with Le salami, then Bébé Terreur-Nocturne is put down: Fantôme De Japonaise is in the hand and Le salami is no longer on the board."
+  },
+  {
+   "id": "combo_count_at_play_time",
+   "p1": [
+    "Torture Ninja"
+   ],
+   "p2": [],
+   "case": "An effect that counts cards counts them when it is played: Torture Ninja at the second turn of its owner, against a hand of 6 (five cards and one draw), takes 6: 24 / 30."
+  },
+  {
+   "id": "combo_swap_ends_with_the_turn",
+   "p1": [
+    "Jeu pourri",
+    "Mauvais doublage"
+   ],
+   "p2": [],
+   "case": "Mauvais doublage lasts one turn: played at the second turn with no attack, Jeu pourri (1.5 / 3.5) attacks at the third turn for 1.5, 28.5 / 30."
+  },
+  {
+   "id": "combo_double_attack_ends_with_the_turn",
+   "p1": [
+    "Fantôme De Japonaise",
+    "Petite portions de « riz »"
+   ],
+   "p2": [],
+   "case": "Petite portions de « riz » lasts one turn: played at the second turn with no attack, Fantôme De Japonaise (3) attacks once at the third turn, 27 / 30."
+  },
+  {
+   "id": "combo_control_ends_with_the_turn",
+   "p1": [
+    "Youtube Money"
+   ],
+   "p2": [
+    "Captain URSSAF"
+   ],
+   "case": "Youtube Money lasts one turn: Captain URSSAF of player two, taken at the second turn, is back in the row of player two when their turn starts."
+  },
+  {
+   "id": "combo_aura_source_destroyed",
+   "p1": [
+    "Captain URSSAF",
+    "Babs"
+   ],
+   "p2": [
+    "Squalala !"
+   ],
+   "case": "A bonus given by another invocation leaves with it: Captain URSSAF (3) with Babs (0.5 more); Squalala ! of player two sends Babs away, and Captain URSSAF attacks for 3, 27 / 30."
+  },
+  {
+   "id": "combo_equipment_then_aura",
+   "p1": [
+    "Captain URSSAF",
+    "Le salami",
+    "Babs"
+   ],
+   "p2": [],
+   "case": "The order does not count: Captain URSSAF (3) gets Le salami first (2 more), then Babs comes (0.5 more): it attacks for 5.5, 24.5 / 30."
+  },
+  {
+   "id": "combo_field_then_invocation",
+   "p1": [
+    "Le Japon",
+    "Fantôme De Japonaise"
+   ],
+   "p2": [],
+   "case": "The order does not count: Le Japon is put down first, then Fantôme De Japonaise (3): it attacks for 4, 26 / 30."
+  },
+  {
+   "id": "combo_field_replaced",
+   "p1": [
+    "Fantôme De Japonaise",
+    "Le Japon",
+    "Faux raccord",
+    "Jeu pourri",
+    "Bon flic",
+    "Gilles Valentin",
+    "Zozan Kebab"
+   ],
+   "p2": [],
+   "case": "A field replaced by another takes the invocations of its family with it, as when it is destroyed: Fantôme De Japonaise (Japon) on Le Japon, then Faux raccord brings Zozan Kebab from the pile in its place: Fantôme De Japonaise leaves the board. The makers' video says it of Faux raccord itself (reference/regles-sources.md); 2.1.1 kept it."
+  },
+  {
+   "id": "combo_orphan_equipment_gives_nothing",
+   "p1": [
+    "Fantôme De Japonaise",
+    "Le salami",
+    "Bébé Terreur-Nocturne"
+   ],
+   "p2": [],
+   "case": "An equipment left by an invocation sent back to the hand gives nothing to the card that takes its place: after Bébé Terreur-Nocturne (1) has sent Fantôme De Japonaise and its Le salami away, it attacks for 1, 29 / 30."
+  },
+  {
+   "id": "combo_host_destroyed_with_equipment",
+   "p1": [
+    "Fantôme De Japonaise",
+    "Le salami"
+   ],
+   "p2": [
+    "Captain URSSAF"
+   ],
+   "case": "An equipment goes with its invocation: Fantôme De Japonaise (defense 2) with Le salami, destroyed by Captain URSSAF (3), leaves the board and Le salami with it."
+  },
+  {
+   "id": "combo_hand_bonus_follows_the_hand",
+   "p1": [
+    "Fantôme De Japonaise",
+    "Cassette VHS",
+    "Jeu pourri"
+   ],
+   "p2": [],
+   "case": "A bonus counted on the hand follows the hand: Cassette VHS (0.25 attack star for each card in the hand) on Fantôme De Japonaise (3), with a hand of 4 cards when it attacks (6 at the start, three put down, one drawn): 4, 26 / 30. With a hand of 5 it is 4.25 (card_cassette_vhs_equipment)."
+  },
+  {
+   "id": "combo_effect_against_unattackable",
+   "p1": [
+    "Squalala !"
+   ],
+   "p2": [
+    "Jeu pourri",
+    "Hypno-boobs"
+   ],
+   "case": "An equipment that protects from invocations does not protect from an effect: Jeu pourri of player two with Hypno-boobs, aimed at by Squalala !, leaves the board."
+  },
+  {
+   "id": "combo_effect_against_undestroyable",
+   "p1": [
+    "Squalala !"
+   ],
+   "p2": [
+    "Jean-Louis La Chaussette"
+   ],
+   "case": "An invocation that other invocations cannot destroy can be destroyed by an effect: Jean-Louis La Chaussette of player two, aimed at by Squalala !, leaves the board."
+  },
+  {
+   "id": "combo_sacrifice_comes_back",
+   "p1": [
+    "Jean-Marc Soul",
+    "Kebab magique"
+   ],
+   "p2": [
+    "Captain URSSAF"
+   ],
+   "case": "A card that comes back from the yellow bin does it when it is sacrificed: Jean-Marc Soul sacrificed to Kebab magique is in the hand of its owner again."
+  },
+  {
+   "id": "combo_shield_against_direct_equipment",
+   "p1": [
+    "Fantôme De Japonaise",
+    "Turbo Cradozaure"
+   ],
+   "p2": [
+    "Sceaux magiques",
+    "Jeu pourri"
+   ],
+   "case": "A shield cancels a direct attack given by an equipment: Fantôme De Japonaise with Turbo Cradozaure attacks player two directly past Jeu pourri, Sceaux magiques cancels it: 30 / 30."
+  },
+  {
+   "id": "combo_taunt_narrows_targets",
+   "p1": [
+    "Cliché Raciste",
+    "Jeu pourri",
+    "Bon flic",
+    "Gilles Valentin",
+    "Inspecteur Magret",
+    "Karim",
+    "Tentacules"
+   ],
+   "p2": [
+    "Captain URSSAF"
+   ],
+   "case": "A card that must be attacked first is the only target: with Cliché Raciste and Tentacules on the board of player one, Captain URSSAF may attack Tentacules only."
+  },
+  {
+   "id": "combo_taunt_and_direct_equipment",
+   "p1": [
+    "Cliché Raciste",
+    "Jeu pourri",
+    "Bon flic",
+    "Gilles Valentin",
+    "Inspecteur Magret",
+    "Karim",
+    "Tentacules"
+   ],
+   "p2": [
+    "Jeu pourri",
+    "Turbo Cradozaure"
+   ],
+   "case": "A card that must be attacked first against an equipment that allows a direct attack: Jeu pourri of player two with Turbo Cradozaure may attack Tentacules or the player, not Cliché Raciste."
+  },
+  {
+   "id": "combo_shield_counts_three",
+   "p1": [
+    "Sceaux magiques"
+   ],
+   "p2": [
+    "Captain URSSAF",
+    "Rémi",
+    "Fantôme De Japonaise"
+   ],
+   "case": "Sceaux magiques cancels three attacks and no more: three invocations of player two attack in one turn and take nothing, the fourth attack, at the next turn, takes 3: 27 / 30."
+  },
+  {
+   "id": "combo_count_after_discard",
+   "p1": [
+    "Passage secret dans le mur du voisin",
+    "Torture Ninja"
+   ],
+   "p2": [],
+   "case": "An effect that counts a hand counts what is left of it: Passage secret dans le mur du voisin makes player two discard a card, then Torture Ninja takes 4 life stars for the 4 cards left: 26 / 30."
+  },
+  {
+   "id": "combo_gift_and_equipment",
+   "p1": [
+    "Fisti",
+    "Sangoku",
+    "Le salami"
+   ],
+   "p2": [],
+   "case": "Stars given by another invocation and an equipment add up: Fisti (2.5) gets the 2 stars of Sangoku and Le salami (2 more): it attacks for 6.5, 23.5 / 30."
+  },
+  {
+   "id": "combo_mass_destruction_and_comes_back",
+   "p1": [
+    "Jean-Marc Soul",
+    "Le grenier",
+    "Croisement des effluves"
+   ],
+   "p2": [],
+   "case": "A card that comes back from the yellow bin does it after a destruction of the whole board: Jean-Marc Soul, sacrificed to Croisement des effluves, is in the hand of its owner again."
+  },
+  {
+   "id": "combo_controlled_card_counts",
+   "p1": [
+    "Jeu pourri",
+    "Youtube Money",
+    "Bolossage gratuit"
+   ],
+   "p2": [
+    "Captain URSSAF"
+   ],
+   "case": "An invocation taken for the turn counts as one of the board it came to: with Jeu pourri and Captain URSSAF taken by Youtube Money, Bolossage gratuit takes 2.5 for each of the two: 25 / 30."
+  },
+  {
+   "id": "combo_life_stays_at_thirty",
+   "p1": [
+    "Prof de SVT",
+    "Lycée magique Georges Pompidou"
+   ],
+   "p2": [],
+   "case": "Life stars given to a player who has them all change nothing: with Prof de SVT on Lycée magique Georges Pompidou, player one is still at 30 / 30 at the second turn."
+  },
+  {
+   "id": "combo_hand_bonus_and_extra_draw",
+   "p1": [
+    "Fantôme De Japonaise",
+    "Cassette VHS",
+    "Le grenier"
+   ],
+   "p2": [],
+   "case": "A bonus counted on the hand counts the cards a field makes its owner draw: Cassette VHS on Fantôme De Japonaise (3) with Le grenier (2 cards a turn): a hand of 5 when it attacks, 4.25, 25.75 / 30."
+  },
+  {
+   "id": "combo_multiplier_after_field",
+   "p1": [
+    "Fantôme De Japonaise",
+    "Le Japon",
+    "La drooogue !"
+   ],
+   "p2": [],
+   "case": "An equipment that multiplies, put on after the field: Fantôme De Japonaise (3) on Le Japon (1 more), then La drooogue ! (attack three times) attacks for 12, 18 / 30: the field counts before the equipment (reference/regles-sources.md)."
+  },
+  {
+   "id": "combo_protected_with_another_invocation",
+   "p1": [
+    "Fantôme De Japonaise",
+    "Hypno-boobs",
+    "Jeu pourri"
+   ],
+   "p2": [
+    "Captain URSSAF"
+   ],
+   "case": "An invocation that cannot be attacked (Hypno-boobs) next to another one: Captain URSSAF may attack the other one, Jeu pourri, and nothing else."
+  },
+  {
+   "id": "combo_multiplier_equipment_first_field_cancelled",
+   "p1": [
+    "Fantôme De Japonaise",
+    "La drooogue !",
+    "Le Japon",
+    "Filtre dégueulasse FMV"
+   ],
+   "p2": [],
+   "case": "A field whose effect is cancelled takes its star back from a multiplied attack (the equipment was put down first): Fantôme De Japonaise (3) with La drooogue ! and Le Japon, then Filtre dégueulasse FMV: 3 x 3 = 9, 21 / 30."
+  },
+  {
+   "id": "combo_multiplier_equipment_first_equipment_leaves",
+   "p1": [
+    "Fantôme De Japonaise",
+    "La drooogue !",
+    "Le Japon",
+    "Petite culotte"
+   ],
+   "p2": [],
+   "case": "A multiplier that leaves takes back all it gave (the equipment was put down first): Fantôme De Japonaise (3) with La drooogue ! and Le Japon, then Petite culotte in the place of La drooogue !: 3 + 1 = 4, 26 / 30."
+  },
+  {
+   "id": "combo_multiplier_field_first_field_cancelled",
+   "p1": [
+    "Fantôme De Japonaise",
+    "Le Japon",
+    "La drooogue !",
+    "Filtre dégueulasse FMV"
+   ],
+   "p2": [],
+   "case": "A field whose effect is cancelled takes its star back from a multiplied attack (the field was put down first): Fantôme De Japonaise (3) with La drooogue ! and Le Japon, then Filtre dégueulasse FMV: 3 x 3 = 9, 21 / 30."
+  },
+  {
+   "id": "combo_multiplier_field_first_equipment_leaves",
+   "p1": [
+    "Fantôme De Japonaise",
+    "Le Japon",
+    "La drooogue !",
+    "Petite culotte"
+   ],
+   "p2": [],
+   "case": "A multiplier that leaves takes back all it gave (the field was put down first): Fantôme De Japonaise (3) with La drooogue ! and Le Japon, then Petite culotte in the place of La drooogue !: 3 + 1 = 4, 26 / 30."
+  },
+  {
+   "id": "combo_other_multiplier_and_field",
+   "p1": [
+    "Fantôme De Japonaise",
+    "Merde tournoyante en plastique bleu",
+    "Le Japon"
+   ],
+   "p2": [],
+   "case": "Merde tournoyante en plastique bleu (attack twice) follows the rule of La drooogue !: put on Fantôme De Japonaise (3) before Le Japon, (3 + 1) x 2 = 8, 22 / 30, as when the field comes first. 2.1.1 gave 7."
+  },
+  {
+   "id": "combo_other_multiplier_after_field",
+   "p1": [
+    "Fantôme De Japonaise",
+    "Le Japon",
+    "Merde tournoyante en plastique bleu"
+   ],
+   "p2": [],
+   "case": "Merde tournoyante en plastique bleu (attack twice) follows the rule of La drooogue !: put on Fantôme De Japonaise (3) after Le Japon, (3 + 1) x 2 = 8, 22 / 30."
+  },
+  {
+   "id": "combo_unattackable_only_invocation",
+   "p1": [
+    "Jean-Louis La Chaussette"
+   ],
+   "p2": [
+    "Captain URSSAF"
+   ],
+   "case": "The only invocation of a player cannot be attacked (Jean-Louis La Chaussette, the sentence of Hypno-boobs on the card itself): Captain URSSAF has nothing to attack, and player one stays at 30 / 30. The rule sheet and the makers' answers say so (reference/regles-sources.md)."
+  },
+  {
+   "id": "combo_convocation_adds_a_family",
+   "p1": [
+    "Cliché Raciste",
+    "Canardcity",
+    "Convocation au lycée",
+    "Jeu pourri",
+    "Bon flic",
+    "Gilles Valentin",
+    "Tentacules"
+   ],
+   "p2": [],
+   "case": "Convocation au lycée adds the family of the field and takes none away: on Canardcity (Comics), Cliché Raciste (Japon, 1) attacks with the 2 stars of the family Comics, and Tentacules, which needs another Japon card, is still on the board at the second turn. Answer on the game's Discord, 2026-12-21: Japon and Sorcier, not Sorcier alone."
+  },
+  {
+   "id": "combo_patate_player_picks_protector",
+   "p1": [
+    "Patate",
+    "Jeu pourri",
+    "Bon flic"
+   ],
+   "p2": [
+    "Captain URSSAF"
+   ],
+   "case": "Patate with two invocations of a greater defense: its player picks the one it hides behind. Captain URSSAF attacks Patate (2 / 2) next to Jeu pourri (defense 3.5) and Bon flic (defense 3): the game offers the two of them. Answer on the game's Discord, 2026-12-21: the player of Patate chooses."
+  }
+ ]
+}
