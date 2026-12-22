@@ -318,7 +318,7 @@ namespace Services
                 // event and CardPlacementService): FieldBonusFrom makes the second call harmless.
                 // F64: Convocation au lycée gives the field family first; Filtre dégueulasse FMV gives no bonus at all.
                 if (EffectCardRules.GivesFieldFamily(concreteOwner))
-                    concreteAdded.Families = new[] { concreteOwner.FieldCard.Family };
+                    concreteAdded.Families = EffectCardRules.WithFieldFamily(concreteAdded, concreteOwner.FieldCard.Family);
                 if (!EffectCardRules.FieldEffectsCancelled(concreteOwner, concreteOpponent))
                     GiveFieldBonus(concreteOwner.FieldCard, concreteAdded,
                         concreteOwner.IsPlayerOne ? CardOwner.Player1 : CardOwner.Player2);
@@ -391,7 +391,7 @@ namespace Services
                 foreach (var invocation in board)
                 {
                     invocation.Families = newFieldCard is InGameFieldCard family
-                        ? new[] { family.Family }
+                        ? EffectCardRules.WithFieldFamily(invocation, family.Family)
                         : invocation.BaseInvocationCard.BaseInvocationCardStats.Families;
                 }
             }

@@ -181,7 +181,7 @@ public class EffectCardScreen : IEffectCardScreen
             case DomainEffectAbilityName.DestroyOpponentInvocationCard:
                 if (o.InvocationCards.Count == 0) break;
                 Choose(canvas, LocalizationKeys.CARDS_SELECTOR_TITLE_CHOICE_DESTROY_CARD, o.InvocationCards,
-                    chosen => SendToYellowBin(p, o, chosen));
+                    chosen => DestroyByEffect(p, o, chosen));
                 break;
 
             case DomainEffectAbilityName.DestroyFieldFor7HalfCost:
@@ -201,7 +201,7 @@ public class EffectCardScreen : IEffectCardScreen
                         Discard(p, discarded);
                         var board = BoardCards(p, o).Where(each => !ReferenceEquals(each, self)).ToList();
                         Choose(canvas, LocalizationKeys.CARDS_SELECTOR_TITLE_CHOICE_DESTROY_CARD, board,
-                            chosen => SendToYellowBin(p, o, chosen));
+                            chosen => DestroyByEffect(p, o, chosen));
                     });
                 break;
 
@@ -363,7 +363,7 @@ public class EffectCardScreen : IEffectCardScreen
             case DomainEffectAbilityName.ApplyFamilyFieldToInvocations:
                 if (p.FieldCard == null) break;
                 foreach (var invocation in p.InvocationCards)
-                    invocation.Families = new[] { p.FieldCard.Family };
+                    invocation.Families = EffectCardRules.WithFieldFamily(invocation, p.FieldCard.Family);
                 _abilities?.ExecuteOnFieldCardChanged(p.FieldCard, p.FieldCard, p, o);
                 break;
         }
@@ -498,7 +498,7 @@ public class EffectCardScreen : IEffectCardScreen
                 everything.AddRange(new InGameCard[] { p.FieldCard, o.FieldCard }.Where(each => each != null));
                 everything.AddRange(p.EffectCards.Where(each => !ReferenceEquals(each, self)));
                 everything.AddRange(o.EffectCards.Where(each => !ReferenceEquals(each, self)));
-                foreach (var card in everything) SendToYellowBin(p, o, card);
+                foreach (var card in everything) DestroyByEffect(p, o, card);
             });
         });
     }
@@ -637,6 +637,29 @@ public class EffectCardScreen : IEffectCardScreen
     #region Moving cards
 
     /// <summary>
+    /// F69: an effect destroys a card. An invocation that holds Turbo Cradozaure (ProtectFromDestructionEquipmentAbility)
+    /// stays where it is: the equipment is detached and goes to the yellow bin of its owner, as in combat (CombatService.Spare).
+    /// Every other card goes through <see cref="SendToYellowBin"/>. Sacrifices, discards and the turn-end sweep do not use it.
+    /// </summary>
+    private void DestroyByEffect(PlayerCards a, PlayerCards b, InGameCard card)
+    {
+        if (card is InGameInvocationCard invocation && invocation.EquipmentCard is { } equipment
+            && equipment.ModernEquipmentAbilities != null
+            && equipment.ModernEquipmentAbilities.OfType<JDG.Application.Abilities.Implementations.ProtectFromDestructionEquipmentAbility>().Any())
+        {
+            var holder = a.InvocationCards.Contains(invocation) ? a : b;
+            var other = ReferenceEquals(holder, a) ? b : a;
+            _abilities?.ExecuteOnEquipmentDetached(equipment, invocation, holder, other);
+            invocation.SetEquipmentCard(null);
+            var home = equipment.CardOwner == Who(a) ? a : b;
+            if (!home.YellowCards.Contains(equipment)) home.YellowCards.Add(equipment);
+            return;
+        }
+
+        SendToYellowBin(a, b, card);
+    }
+
+    /// <summary>
     /// A card leaves the board it is on for the yellow bin of its owner.
     /// An invocation: out of InvocationCards. A field card: FieldCard set to null. An effect card: its undo runs first.
     /// An equipment card: its OnUnequip abilities run, then the invocation lets go of it.
@@ -667,7 +690,7 @@ public class EffectCardScreen : IEffectCardScreen
                         // F67: the invocations of its side that the field names leave with it
                         var taken = InvocationsNamedBy(field, side);
                         side.FieldCard = null;
-                        foreach (var leaving in taken) SendToYellowBin(a, b, leaving);
+                        foreach (var leaving in taken) DestroyByEffect(a, b, leaving);
                     }
                     break;
                 case InGameEquipmentCard equipment:

@@ -1,0 +1,30 @@
+{
+    "name": "JDG.CardRules",
+    "rootNamespace": "JDG.CardRules",
+    "references": [
+        "JDG.Domain",
+        "JDG.Application",
+        "JDG.Infrastructure",
+        "JDG.Presentation",
+        "JDG.UI",
+        "JDG.Cards",
+        "JDG.Core",
+        "JDG.Legacy",
+        "VContainer",
+        "Unity.TextMeshPro",
+        "Newtonsoft.Json"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": false,
+    "defineConstraints": [
+        "UNITY_INCLUDE_TESTS"
+    ],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

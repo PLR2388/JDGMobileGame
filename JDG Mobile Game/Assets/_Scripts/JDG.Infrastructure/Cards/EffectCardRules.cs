@@ -24,6 +24,16 @@ namespace JDG.Infrastructure.Cards
         public static bool GivesFieldFamily(IPlayerCardCollection owner) =>
             owner?.FieldCard != null && Holds(owner, EffectAbilityName.ApplyFamilyFieldToInvocations);
 
+        /// <summary>
+        /// F69: Convocation au lycée adds the family of the field card to the families the invocation has by itself
+        /// and takes none away (a family it already has is not added twice).
+        /// </summary>
+        public static CardFamily[] WithFieldFamily(InGameInvocationCard card, CardFamily family)
+        {
+            var own = card.BaseInvocationCard.BaseInvocationCardStats.Families ?? new CardFamily[0];
+            return own.Contains(family) ? own.ToArray() : own.Concat(new[] { family }).ToArray();
+        }
+
         private static bool Holds(IPlayerCardCollection side, EffectAbilityName name) =>
             side?.EffectCards != null &&
             side.EffectCards.OfType<InGameEffectCard>().Any(card => card.EffectAbilityNames.Contains(name));

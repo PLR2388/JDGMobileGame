@@ -86,8 +86,10 @@ namespace Services
 
             // step 6, the CONTRE cards: none of them changes stars
 
-            card.Attack = a;
-            card.Defense = d;
+            // F69: a card that takes more stars than an invocation has leaves it at 0, never below
+            // (GivenAttack and GivenDefense above are worked out before this clamp)
+            card.Attack = Math.Max(0f, a);
+            card.Defense = Math.Max(0f, d);
         }
 
         /// <summary>The context the adapter builds for the abilities of an equipment card.</summary>
