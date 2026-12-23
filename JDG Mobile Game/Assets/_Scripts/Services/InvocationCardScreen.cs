@@ -530,6 +530,7 @@ namespace Services
                 card.AttackDivisor = 1f;
                 card.DefenseDivisor = 1f;
                 card.UnblockAttack();
+                card.ResetNewTurn(); // back in the hand, it can attack when it is put down again
                 if (Has(card, AbilityName.CantBeAttackKill) || Has(card, AbilityName.CantBeAttackIfComics))
                     card.CantBeAttack = false;
                 if (Has(card, AbilityName.CanOnlyAttackItself))
