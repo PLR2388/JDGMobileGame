@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Cards;
+using JDG.Application.Abilities.Implementations;
 using JDG.Application.Cards;
 using JDG.Application.Services;
 using JDG.Domain;
@@ -135,16 +136,16 @@ namespace Services
                         SendAllToHands(p, o, c);
                         break;
                     case AbilityName.SacrificeSebDuGrenierOnHardCornerForAtkDef:
-                        OptionalSacrifice(p, c, "Le Hard Corner", SebDuGrenier, canvas);
+                        OptionalSacrifice(p, o, c, "Le Hard Corner", SebDuGrenier, canvas);
                         break;
                     case AbilityName.SacrificeJDGOnStudioDevForAtkDef:
-                        OptionalSacrifice(p, c, "Studio de développement", JoueurDuGrenier, canvas);
+                        OptionalSacrifice(p, o, c, "Studio de développement", JoueurDuGrenier, canvas);
                         break;
                     case AbilityName.GetEquipmentCardWithoutAttack:
                         GetEquipmentFromPile(p, c, canvas);
                         break;
                     case AbilityName.SacrificeToInvoke:
-                        if (CanSwapForYellowBinCard(c, p)) SwapForYellowBinCard(c, p, canvas);
+                        if (CanSwapForYellowBinCard(c, p)) SwapForYellowBinCard(c, p, o, canvas);
                         break;
                     case AbilityName.GetForetElfesSylvains:
                         GetFromPile(p, "Forêt des elfes sylvains", canvas);
@@ -268,20 +269,7 @@ namespace Services
             {
                 foreach (var invocation in side.InvocationCards.Where(each => each.Title != source.Title).ToList())
                 {
-                    var equipment = invocation.EquipmentCard;
-                    if (equipment != null)
-                    {
-                        invocation.CanDirectAttack = equipment.CanDirectAttackBefore;
-                        invocation.CantBeAttack = equipment.CantBeAttackBefore;
-                        if (invocation.CancelEffect != equipment.CancelEffectBefore)
-                            invocation.CancelEffect = equipment.CancelEffectBefore;
-                        equipment.GivenAttack = 0f;
-                        equipment.GivenDefense = 0f;
-
-                        invocation.SetEquipmentCard(null);
-                        var equipmentHome = equipment.CardOwner == ((IPlayerCardCollection)p).Owner ? p : o;
-                        equipmentHome.YellowCards.Add(equipment);
-                    }
+                    TakeEquipmentOff(invocation, p, o);
 
                     var home = invocation.CardOwner == ((IPlayerCardCollection)p).Owner ? p : o;
                     side.InvocationCards.Remove(invocation);
@@ -291,7 +279,7 @@ namespace Services
         }
 
         /// <summary>Daffy and Mohammad: with the right field card, an invocation can be sacrificed for 4.5 / 4.5.</summary>
-        private void OptionalSacrifice(PlayerCards p, InGameInvocationCard card, string fieldTitle, string sacrificedTitle, object canvas)
+        private void OptionalSacrifice(PlayerCards p, PlayerCards o, InGameInvocationCard card, string fieldTitle, string sacrificedTitle, object canvas)
         {
             if (p.FieldCard == null || p.FieldCard.Title != fieldTitle) return;
 
@@ -303,7 +291,7 @@ namespace Services
             {
                 if (!p.InvocationCards.Contains(sacrificed)) return;
 
-                SendToYellowBin(p, sacrificed);
+                SendToYellowBin(p, o, sacrificed);
                 card.OwnStars = BoostedStars;
                 Recompute(p);
             });
@@ -434,14 +422,26 @@ namespace Services
             foreach (var c in board)
             {
                 if (Has(c, AbilityName.CantBeAttackKill))
-                    c.CantBeAttack = !c.CancelEffect;
+                    SetCantBeAttack(c, !c.CancelEffect);
 
                 if (Has(c, AbilityName.CanOnlyAttackItself))
                     c.Aggro = !c.CancelEffect;
 
                 if (Has(c, AbilityName.CantBeAttackIfComics))
-                    c.CantBeAttack = !c.CancelEffect && board.Any(s => s.Title != c.Title && InFamily(s, CardFamily.Comics));
+                    SetCantBeAttack(c, !c.CancelEffect && board.Any(s => s.Title != c.Title && InFamily(s, CardFamily.Comics)));
             }
+        }
+
+        /// <summary>
+        /// The card cannot be attacked by its own rule, or because of its equipment (Hypno-boobs). The equipment keeps
+        /// the value of the rule alone: that is what the card gets back when the equipment leaves.
+        /// </summary>
+        private static void SetCantBeAttack(InGameInvocationCard card, bool own)
+        {
+            var equipment = card.EquipmentCard;
+            if (equipment != null) equipment.CantBeAttackBefore = own;
+            card.CantBeAttack = own
+                || equipment?.ModernEquipmentAbilities?.OfType<CantBeAttackedEquipmentAbility>().Any() == true;
         }
 
         #endregion
@@ -511,14 +511,14 @@ namespace Services
             if (Has(d, AbilityName.KillEnemyIfDestroy) && !d.CancelEffect
                 && defenders.YellowCards.Contains(d) && !attackers.YellowCards.Contains(a))
             {
-                SendToYellowBin(attackers, a);
+                SendToYellowBin(attackers, defenders, a);
             }
 
             // Sandrine destroyed as the attacker takes its defender with it
             if (Has(a, AbilityName.KillEnemyIfDestroy) && !a.CancelEffect
                 && attackers.YellowCards.Contains(a) && !defenders.YellowCards.Contains(d))
             {
-                SendToYellowBin(defenders, d);
+                SendToYellowBin(defenders, attackers, d);
             }
         }
 
@@ -564,7 +564,7 @@ namespace Services
                     if (side.InvocationCards.Contains(c) && !c.CancelEffect
                         && Has(c, AbilityName.SurviveOneTurn) && c.NumberOfTurnOnField >= 1)
                     {
-                        SendToYellowBin(side, c);
+                        SendToYellowBin(side, ReferenceEquals(side, p) ? o : p, c);
                     }
                 }
             }
@@ -599,7 +599,7 @@ namespace Services
 
                 if (leaving.Count == 0) return;
 
-                foreach (var (side, c) in leaving) SendToYellowBin(side, c);
+                foreach (var (side, c) in leaving) SendToYellowBin(side, ReferenceEquals(side, p) ? o : p, c);
             }
         }
 
@@ -646,14 +646,14 @@ namespace Services
         public void UseAction(IInGameInvocationCard card, IPlayerCardCollection owner, IPlayerCardCollection opponent, object canvas)
         {
             if (TutorialScene.IsActive) return;
-            if (!(card is InGameInvocationCard c) || !(owner is PlayerCards p)) return;
+            if (!(card is InGameInvocationCard c) || !(owner is PlayerCards p) || !(opponent is PlayerCards o)) return;
 
             if (Has(c, AbilityName.GiveAtkDefToRpgMember) && CanGiveStars(c, p, CardFamily.Rpg))
                 GiveStars(c, p, CardFamily.Rpg, canvas);
             else if (Has(c, AbilityName.GiveAtkDefToFistilandMember) && CanGiveStars(c, p, CardFamily.Fistiland))
                 GiveStars(c, p, CardFamily.Fistiland, canvas);
             else if (Has(c, AbilityName.SacrificeToInvoke) && CanSwapForYellowBinCard(c, p))
-                SwapForYellowBinCard(c, p, canvas);
+                SwapForYellowBinCard(c, p, o, canvas);
         }
 
         /// <summary>Sangoku and L'Elfette: the stars have not been given, and another invocation of the family is there.</summary>
@@ -703,7 +703,7 @@ namespace Services
         private static bool CanSwapForYellowBinCard(InGameInvocationCard card, PlayerCards p) =>
             p.InvocationCards.Contains(card) && p.YellowCards.OfType<InGameInvocationCard>().Any(each => !each.Collector);
 
-        private void SwapForYellowBinCard(InGameInvocationCard card, PlayerCards p, object canvas)
+        private void SwapForYellowBinCard(InGameInvocationCard card, PlayerCards p, PlayerCards o, object canvas)
         {
             Ask(canvas, string.Format(Text(LocalizationKeys.QUESTION_INVOKE_NON_COLLECTOR_BY_SACRFICE_MESSAGE), card.Title), () =>
                 ChooseOrInform(canvas, LocalizationKeys.CARDS_SELECTOR_TITLE_CHOICE_INVOKE,
@@ -712,7 +712,7 @@ namespace Services
                     {
                         if (!(chosen is InGameInvocationCard invocation) || !p.InvocationCards.Contains(card)) return;
 
-                        SendToYellowBin(p, card);
+                        SendToYellowBin(p, o, card);
                         p.YellowCards.Remove(invocation);
                         p.InvocationCards.Add(invocation);
                     }));
@@ -739,19 +739,34 @@ namespace Services
         }
 
         /// <summary>An invocation leaves the board for the yellow bin of its side, its equipment first.</summary>
-        private static void SendToYellowBin(PlayerCards side, InGameInvocationCard card)
+        private static void SendToYellowBin(PlayerCards side, PlayerCards other, InGameInvocationCard card)
         {
             if (!side.InvocationCards.Contains(card)) return;
 
-            var equipment = card.EquipmentCard;
-            if (equipment != null)
-            {
-                side.YellowCards.Add(equipment);
-                card.EquipmentCard = null;
-            }
-
+            TakeEquipmentOff(card, side, other);
             side.InvocationCards.Remove(card);
             side.YellowCards.Add(card);
+        }
+
+        /// <summary>
+        /// The invocation gets back what its equipment had changed and lets go of it; the equipment goes to the yellow
+        /// bin of the player it belongs to. The stars follow when the invocation leaves the board.
+        /// </summary>
+        private static void TakeEquipmentOff(InGameInvocationCard invocation, PlayerCards a, PlayerCards b)
+        {
+            var equipment = invocation.EquipmentCard;
+            if (equipment == null) return;
+
+            invocation.CanDirectAttack = equipment.CanDirectAttackBefore;
+            invocation.CantBeAttack = equipment.CantBeAttackBefore;
+            if (invocation.CancelEffect != equipment.CancelEffectBefore)
+                invocation.CancelEffect = equipment.CancelEffectBefore;
+            equipment.GivenAttack = 0f;
+            equipment.GivenDefense = 0f;
+
+            invocation.SetEquipmentCard(null);
+            var home = equipment.CardOwner == ((IPlayerCardCollection)a).Owner ? a : b;
+            home.YellowCards.Add(equipment);
         }
 
         private string Text(LocalizationKeys key) => _text.GetLocalizedValue(key);

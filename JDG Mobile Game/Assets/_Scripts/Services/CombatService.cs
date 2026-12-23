@@ -471,8 +471,7 @@ public class CombatService : ICombatService
         {
             _abilityExecutor.ExecuteOnEquipmentDetached(equipment, card, ownerCards, otherCards);
             card.SetEquipmentCard(null);
-            var home = ownerCards.IsPlayerOne == (equipment.CardOwner == JDG.Domain.CardOwner.Player1) ? ownerCards : otherCards;
-            home.YellowCards.Add(equipment);
+            HomeOf(equipment, ownerCards, otherCards).YellowCards.Add(equipment);
             return Spared.ByEquipment;
         }
 
@@ -480,6 +479,10 @@ public class CombatService : ICombatService
             ? Spared.Held
             : Spared.No;
     }
+
+    /// <summary>The side of the player the equipment belongs to: the other player may have laid it on the card.</summary>
+    private static PlayerCards HomeOf(InGameEquipmentCard equipment, PlayerCards ownerCards, PlayerCards otherCards) =>
+        ownerCards.IsPlayerOne == (equipment.CardOwner == JDG.Domain.CardOwner.Player1) ? ownerCards : otherCards;
 
     private static bool HasEquipmentAbility<T>(InGameEquipmentCard equipment) =>
         equipment?.ModernEquipmentAbilities != null && equipment.ModernEquipmentAbilities.OfType<T>().Any();
@@ -522,7 +525,7 @@ public class CombatService : ICombatService
             // Phase 151: Sync state changes back to InGameInvocationCard
             SyncCardStateIfNeeded(domainCard);
 
-            ownerCards.YellowCards.Add(equipmentCard);
+            HomeOf(equipmentCard, ownerCards, opponentCards).YellowCards.Add(equipmentCard);
             deadCard.EquipmentCard = null;
         }
 

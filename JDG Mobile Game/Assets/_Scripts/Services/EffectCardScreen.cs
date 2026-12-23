@@ -648,11 +648,7 @@ public class EffectCardScreen : IEffectCardScreen
             && equipment.ModernEquipmentAbilities.OfType<JDG.Application.Abilities.Implementations.ProtectFromDestructionEquipmentAbility>().Any())
         {
             var holder = a.InvocationCards.Contains(invocation) ? a : b;
-            var other = ReferenceEquals(holder, a) ? b : a;
-            _abilities?.ExecuteOnEquipmentDetached(equipment, invocation, holder, other);
-            invocation.SetEquipmentCard(null);
-            var home = equipment.CardOwner == Who(a) ? a : b;
-            if (!home.YellowCards.Contains(equipment)) home.YellowCards.Add(equipment);
+            TakeEquipmentOff(invocation, equipment, holder, ReferenceEquals(holder, a) ? b : a);
             return;
         }
 
@@ -660,8 +656,20 @@ public class EffectCardScreen : IEffectCardScreen
     }
 
     /// <summary>
+    /// The invocation gets back what its equipment had changed and lets go of it; the equipment goes to the yellow
+    /// bin of the player it belongs to, whichever side the invocation is on.
+    /// </summary>
+    private void TakeEquipmentOff(InGameInvocationCard invocation, InGameEquipmentCard equipment, PlayerCards holder, PlayerCards other)
+    {
+        _abilities?.ExecuteOnEquipmentDetached(equipment, invocation, holder, other);
+        invocation.SetEquipmentCard(null);
+        var home = equipment.CardOwner == Who(holder) ? holder : other;
+        if (!home.YellowCards.Contains(equipment)) home.YellowCards.Add(equipment);
+    }
+
+    /// <summary>
     /// A card leaves the board it is on for the yellow bin of its owner.
-    /// An invocation: out of InvocationCards. A field card: FieldCard set to null. An effect card: its undo runs first.
+    /// An invocation: its equipment is taken off first, then out of InvocationCards. A field card: FieldCard set to null. An effect card: its undo runs first.
     /// An equipment card: its OnUnequip abilities run, then the invocation lets go of it.
     /// </summary>
     private void SendToYellowBin(PlayerCards a, PlayerCards b, InGameCard card)
@@ -673,6 +681,8 @@ public class EffectCardScreen : IEffectCardScreen
             switch (card)
             {
                 case InGameInvocationCard invocation:
+                    if (invocation.EquipmentCard != null && side.InvocationCards.Contains(invocation))
+                        TakeEquipmentOff(invocation, invocation.EquipmentCard, side, other);
                     side.InvocationCards.Remove(invocation);
                     break;
                 case InGameEffectCard effect:
