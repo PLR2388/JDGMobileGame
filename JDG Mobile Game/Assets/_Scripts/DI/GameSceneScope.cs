@@ -299,6 +299,8 @@ namespace JDG.DI
             builder.Register<Services.ContreCardZonesAdapter>(Lifetime.Scoped);
             builder.Register<JDG.Application.Abilities.Contre.IContreCardZones>(
                 container => container.Resolve<Services.ContreCardZonesAdapter>(), Lifetime.Scoped);
+            // The moves of the Contre cards on the boards, with the rules of EffectCardScreen, InvocationCardScreen and CombatService
+            builder.Register<JDG.Application.Abilities.Contre.IContreBoard, Services.ContreBoardAdapter>(Lifetime.Scoped);
             builder.Register<JDG.Application.Abilities.Contre.ContreReactionTracker>(Lifetime.Scoped);
             builder.Register<JDG.Application.Abilities.Contre.IContreReactionSnapshot>(
                 container => container.Resolve<JDG.Application.Abilities.Contre.ContreReactionTracker>(), Lifetime.Scoped);
@@ -391,7 +393,8 @@ namespace JDG.DI
             // F58: the card rules, choice windows and lifetimes of the effect cards carried out on the screen
             // F64: also the four cards Bloue touche, Quart de smiley sur la main, Filtre dégueulasse FMV and
             // Convocation au lycée; it takes the IAbilityExecutor singleton of the root scope (field bonus, field family)
-            builder.Register<IEffectCardScreen, EffectCardScreen>(Lifetime.Scoped);
+            // One instance under both types: it holds what each effect card undoes when it leaves (ContreBoardAdapter takes the class)
+            builder.Register<IEffectCardScreen, EffectCardScreen>(Lifetime.Scoped).AsSelf();
 
             // ITurnService - depends on GameStateService, PlayerCardManagers, IPlayerStatusProvider, ICardSyncService, Transform
             // Phase 151: Added ICardSyncService for SourceCard conversion in ability contexts

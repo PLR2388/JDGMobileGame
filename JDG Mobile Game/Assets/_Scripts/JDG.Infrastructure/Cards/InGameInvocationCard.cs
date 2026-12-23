@@ -286,6 +286,11 @@ namespace JDG.Infrastructure.Cards
         /// </summary>
         public bool IsAttackBlocked => blockAttackNextTurn;
 
+        /// <summary>
+        /// The card never attacks again in this duel (Écran de fin nul): unlike BlockAttack, no turn and no move undoes it.
+        /// </summary>
+        public bool AttackLockedForDuel { get; set; }
+
         public bool IsAffectedByEffectCard { get; set; } = true;
 
         /// <summary>
@@ -311,7 +316,7 @@ namespace JDG.Infrastructure.Cards
         /// <returns>true if can attack; otherwise, false.</returns>
         public bool CanAttack()
         {
-            if (EquipmentCard?.PreventsAttack == true) return false;
+            if (AttackLockedForDuel || EquipmentCard?.PreventsAttack == true) return false;
             return remainedAttackThisTurn > 0 && !blockAttackNextTurn;
         }
 

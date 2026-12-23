@@ -589,8 +589,8 @@ public class GameLoop : MonoBehaviour
             var finalTarget = outcome.RedirectTarget as IInGameInvocationCard ?? target;
             if (outcome.Cancelled || !CanStillFight(attacker, finalTarget))
             {
-                // Attack consumed without damage.
-                attacker?.AttackTurnDone();
+                // Attack consumed without damage. A card that left the board has none to spend when it is put down again.
+                if (IsAttackerInPlay(attacker)) attacker.AttackTurnDone();
                 _invocationMenuService.UpdateAttackButton();
                 HandlePlayerDeath();
                 if (outcome.EndAttackPhase && !_isGameOverTriggered) NextRound();
@@ -616,10 +616,13 @@ public class GameLoop : MonoBehaviour
     /// </summary>
     private bool CanStillFight(IInGameInvocationCard attacker, IInGameInvocationCard target)
     {
-        return _cardCollectionService.GetCurrentPlayerCards().InvocationCards.Any(card => ReferenceEquals(card, attacker))
+        return IsAttackerInPlay(attacker)
                && (target.Title == CardNameMappings.CardNameMap[CardNames.Player]
                    || _cardCollectionService.GetOpponentPlayerCards().InvocationCards.Any(card => ReferenceEquals(card, target)));
     }
+
+    private bool IsAttackerInPlay(IInGameInvocationCard attacker) =>
+        _cardCollectionService.GetCurrentPlayerCards().InvocationCards.Any(card => ReferenceEquals(card, attacker));
 
     protected void ComputeAttack()
     {

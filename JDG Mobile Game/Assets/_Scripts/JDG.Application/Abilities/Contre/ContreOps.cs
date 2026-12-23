@@ -24,14 +24,6 @@ namespace JDG.Application.Abilities.Contre
             return list.Count > 0 ? list[list.Count - 1] : null;
         }
 
-        /// <summary>Moves an invocation from field to graveyard. No-op if null.</summary>
-        public static void FieldToGraveyard(IPlayerCardCollectionMutable cards, IInGameInvocationCard invocation)
-        {
-            if (invocation == null) return;
-            cards.RemoveFromField(invocation);
-            cards.AddToGraveyard(invocation);
-        }
-
         /// <summary>Blocks every invocation on a field from attacking (cancels the attack phase).</summary>
         public static void BlockAllAttacks(IPlayerCardCollection cards)
         {

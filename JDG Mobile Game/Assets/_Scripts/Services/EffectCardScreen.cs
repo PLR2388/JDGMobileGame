@@ -288,20 +288,8 @@ public class EffectCardScreen : IEffectCardScreen
                     chosen =>
                     {
                         if (!(chosen is InGameInvocationCard invocation) || p.InvocationCards.Count >= MaxInvocations) return;
-                        invocation.ControlCard();
-                        o.InvocationCards.Remove(invocation);
-                        p.InvocationCards.Add(invocation);
-                        invocation.UnblockAttack(); // after the board: being taken is not a summon (Cicatrice maudite)
-                        invocation.ResetNewTurn(); // it can attack this turn
-                        AddUndo(self, () =>
-                        {
-                            if (!p.InvocationCards.Contains(invocation)) return; // gone from the board meanwhile
-                            invocation.FreeCard();
-                            p.InvocationCards.Remove(invocation);
-                            o.InvocationCards.Add(invocation);
-                            invocation.UnblockAttack(); // after the board: coming back is not a summon (Cicatrice maudite)
-                            invocation.ResetNewTurn(); // back at its owner on a turn of its owner
-                        });
+                        TakeControl(invocation, o, p);
+                        AddUndo(self, () => GiveBack(invocation, p, o));
                     });
                 break;
 
@@ -640,7 +628,7 @@ public class EffectCardScreen : IEffectCardScreen
     /// stays where it is: the equipment is detached and goes to the yellow bin of its owner, as in combat (CombatService.Spare).
     /// Every other card goes through <see cref="SendToYellowBin"/>. Sacrifices, discards and the turn-end sweep do not use it.
     /// </summary>
-    private void DestroyByEffect(PlayerCards a, PlayerCards b, InGameCard card)
+    internal void DestroyByEffect(PlayerCards a, PlayerCards b, InGameCard card)
     {
         if (card is InGameInvocationCard invocation && invocation.EquipmentCard is { } equipment
             && equipment.ModernEquipmentAbilities != null
@@ -671,7 +659,7 @@ public class EffectCardScreen : IEffectCardScreen
     /// An invocation: its equipment is taken off first, then out of InvocationCards. A field card: FieldCard set to null. An effect card: its undo runs first.
     /// An equipment card: its OnUnequip abilities run, then the invocation lets go of it.
     /// </summary>
-    private void SendToYellowBin(PlayerCards a, PlayerCards b, InGameCard card)
+    internal void SendToYellowBin(PlayerCards a, PlayerCards b, InGameCard card)
     {
         PlayerCards effectSide = null, effectOther = null; // F67: the side Convocation au lycée left
         foreach (var side in new[] { a, b })
@@ -739,14 +727,47 @@ public class EffectCardScreen : IEffectCardScreen
             .ToList();
     }
 
-    private static void Discard(PlayerCards side, InGameCard card)
+    internal static void Discard(PlayerCards side, InGameCard card)
     {
         side.HandCards.Remove(card);
         side.YellowCards.Add(card);
     }
 
+    /// <summary>The invocation changes side; its new holder can attack with it.</summary>
+    internal static void TakeControl(InGameInvocationCard invocation, PlayerCards from, PlayerCards to)
+    {
+        invocation.ControlCard();
+        ChangeSide(invocation, from, to);
+    }
+
+    /// <summary>
+    /// The control of an invocation ends: it goes back to the board of the player it belongs to, or to their hand when
+    /// that board is full. Nothing happens when it has left the board of its holder meanwhile.
+    /// </summary>
+    internal static void GiveBack(InGameInvocationCard invocation, PlayerCards holder, PlayerCards home)
+    {
+        if (!holder.InvocationCards.Contains(invocation)) return;
+
+        if (home.InvocationCards.Count >= MaxInvocations)
+        {
+            Services.InvocationCardScreen.ReturnToHand(invocation, holder, home);
+            return;
+        }
+
+        invocation.FreeCard();
+        ChangeSide(invocation, holder, home);
+    }
+
+    private static void ChangeSide(InGameInvocationCard invocation, PlayerCards from, PlayerCards to)
+    {
+        from.InvocationCards.Remove(invocation);
+        to.InvocationCards.Add(invocation);
+        invocation.UnblockAttack(); // after the board: changing side is not a summon (Cicatrice maudite)
+        invocation.ResetNewTurn();
+    }
+
     /// <summary>Every card of both boards: invocations, their equipment, effect cards and field cards.</summary>
-    private static IEnumerable<InGameCard> BoardCards(PlayerCards p, PlayerCards o)
+    internal static IEnumerable<InGameCard> BoardCards(PlayerCards p, PlayerCards o)
     {
         foreach (var side in new[] { p, o })
         {

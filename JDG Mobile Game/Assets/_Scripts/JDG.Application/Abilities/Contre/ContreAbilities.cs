@@ -39,8 +39,7 @@ namespace JDG.Application.Abilities.Contre
             if (fieldInvocation == null || handInvocation == null)
                 return ContreAbilityResult.Failure("No invocation available to swap.");
 
-            c.OwnerCards.RemoveFromField(fieldInvocation);
-            c.OwnerCards.AddToHand(fieldInvocation);
+            c.Board.ReturnToHand(fieldInvocation);
             c.OwnerCards.RemoveFromHand(handInvocation);
             c.OwnerCards.AddToField(handInvocation);
             if (ContreOps.IsDeclaredAttack(c)) c.Pending?.Redirect(handInvocation);
@@ -150,7 +149,7 @@ namespace JDG.Application.Abilities.Contre
         {
             var target = ContreOps.LastSummoned(c.OpponentCards);
             if (target == null) return ContreAbilityResult.Failure("No opponent invocation to destroy.");
-            ContreOps.FieldToGraveyard(c.OpponentCards, target);
+            c.Board.SendToYellowBin(target);
             return ContreAbilityResult.Success($"Destroyed {target.Title}.");
         }
     }
@@ -187,7 +186,7 @@ namespace JDG.Application.Abilities.Contre
             var victims = c.OpponentCards.InvocationCards.Where(i => !ReferenceEquals(i, winner)).ToList();
             if (victims.Count == 0) return ContreAbilityResult.Failure("No allied invocations to destroy.");
             foreach (var victim in victims)
-                ContreOps.FieldToGraveyard(c.OpponentCards, victim);
+                c.Board.SendToYellowBin(victim);
             return ContreAbilityResult.Success($"{winner?.Title} destroyed {victims.Count} of its allies.");
         }
     }
@@ -228,11 +227,8 @@ namespace JDG.Application.Abilities.Contre
             var discard = ContreOps.DiscardCandidate(c);
             if (discard == null) return ContreAbilityResult.Failure("No card in hand to discard.");
 
-            c.OwnerCards.RemoveFromHand(discard);
-            c.OwnerCards.AddToGraveyard(discard);
-
-            RemoveFromWhereverItLives(c.OpponentCards, shiny);
-            c.OpponentCards.AddToGraveyard(shiny);
+            c.Board.SendToYellowBin(discard);
+            c.Board.SendToYellowBin(shiny);
             return ContreAbilityResult.Success($"Cancelled shiny {shiny.Title} (discarded {discard.Title}).");
         }
 
@@ -243,22 +239,6 @@ namespace JDG.Application.Abilities.Contre
             var effect = cards.EffectCards.FirstOrDefault(e => e.Collector);
             if (effect != null) return effect;
             return cards.HandCards.FirstOrDefault(h => h.Collector);
-        }
-
-        private static void RemoveFromWhereverItLives(IPlayerCardCollectionMutable cards, IInGameCard card)
-        {
-            switch (card)
-            {
-                case IInGameInvocationCard invocation:
-                    cards.RemoveFromField(invocation);
-                    break;
-                case IInGameEffectCard effect:
-                    cards.RemoveEffectFromField(effect);
-                    break;
-                default:
-                    cards.RemoveFromHand(card);
-                    break;
-            }
         }
     }
 
@@ -281,7 +261,7 @@ namespace JDG.Application.Abilities.Contre
 
             if (mine.Attack >= attacker.Defense)
             {
-                ContreOps.FieldToGraveyard(c.OpponentCards, attacker);
+                c.Board.SendToYellowBin(attacker);
                 ContreOps.CancelAttack(c);
                 return ContreAbilityResult.Success($"{mine.Title} destroyed {attacker.Title}; attack cancelled.");
             }
@@ -306,7 +286,7 @@ namespace JDG.Application.Abilities.Contre
         {
             var target = ContreOps.LastSummoned(c.OpponentCards);
             if (target == null) return ContreAbilityResult.Failure("No opponent invocation to destroy.");
-            ContreOps.FieldToGraveyard(c.OpponentCards, target);
+            c.Board.SendToYellowBin(target);
             return ContreAbilityResult.Success($"Destroyed {target.Title}.");
         }
     }
@@ -350,8 +330,7 @@ namespace JDG.Application.Abilities.Contre
         {
             var effects = c.OpponentCards.EffectCards;
             var target = effects[effects.Count - 1];
-            c.OpponentCards.RemoveEffectFromField(target);
-            c.OpponentCards.AddToGraveyard(target);
+            c.Board.SendToYellowBin(target);
             return ContreAbilityResult.Success($"Cancelled Effect card {target.Title}.");
         }
     }
@@ -442,13 +421,12 @@ namespace JDG.Application.Abilities.Contre
             var removed = 0;
             foreach (var invocation in c.OpponentCards.InvocationCards.Where(i => playedTitles.Contains(i.Title)).ToList())
             {
-                ContreOps.FieldToGraveyard(c.OpponentCards, invocation);
+                c.Board.SendToYellowBin(invocation);
                 removed++;
             }
             foreach (var effect in c.OpponentCards.EffectCards.Where(e => playedTitles.Contains(e.Title)).ToList())
             {
-                c.OpponentCards.RemoveEffectFromField(effect);
-                c.OpponentCards.AddToGraveyard(effect);
+                c.Board.SendToYellowBin(effect);
                 removed++;
             }
             return ContreAbilityResult.Success($"Refunded {damage} life and graveyarded {removed} card(s).");
@@ -468,16 +446,7 @@ namespace JDG.Application.Abilities.Contre
             var target = FindTarget(c);
             if (target == null) return ContreAbilityResult.Failure("Nothing to bounce.");
 
-            switch (target)
-            {
-                case IInGameInvocationCard invocation:
-                    c.OpponentCards.RemoveFromField(invocation);
-                    break;
-                case IInGameEffectCard effect:
-                    c.OpponentCards.RemoveEffectFromField(effect);
-                    break;
-            }
-            c.OpponentCards.AddToHand(target);
+            c.Board.ReturnToHand(target);
             return ContreAbilityResult.Success($"Returned {target.Title} to hand.");
         }
 
@@ -549,9 +518,8 @@ namespace JDG.Application.Abilities.Contre
             var attacker = ContreOps.AttackerOf(c);
             if (discard == null || attacker == null) return ContreAbilityResult.Failure("Missing discard or target.");
 
-            c.OwnerCards.RemoveFromHand(discard);
-            c.OwnerCards.AddToGraveyard(discard);
-            ContreOps.FieldToGraveyard(c.OpponentCards, attacker);
+            c.Board.SendToYellowBin(discard);
+            c.Board.SendToYellowBin(attacker);
             ContreOps.CancelAttack(c);
             return ContreAbilityResult.Success($"Destroyed {attacker.Title} (discarded {discard.Title}).");
         }

@@ -57,6 +57,9 @@ namespace JDG.Application.Abilities.Contre
         /// <summary>Seam to cancel / redirect the interrupted attack. May be null (legacy / unit tests).</summary>
         public IContrePendingAction Pending { get; }
 
+        /// <summary>The moves on the two boards. Never null.</summary>
+        public IContreBoard Board { get; }
+
         public ContreAbilityContext(
             CardOwner owner,
             CardOwner opponent,
@@ -66,8 +69,10 @@ namespace JDG.Application.Abilities.Contre
             IContreReactionSnapshot reaction,
             IInGameCard contreCard,
             ContreTriggerInfo trigger = default,
-            IContrePendingAction pending = null)
+            IContrePendingAction pending = null,
+            IContreBoard board = null)
         {
+            Board = board ?? new PlainContreBoard(ownerCards, opponentCards, playerService);
             Pending = pending;
             Trigger = trigger;
             Owner = owner;

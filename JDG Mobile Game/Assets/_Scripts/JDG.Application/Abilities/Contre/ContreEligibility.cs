@@ -14,14 +14,17 @@ namespace JDG.Application.Abilities.Contre
         private readonly ContreAbilityRegistry _registry;
         private readonly ContreAbilityResolver _resolver;
         private readonly IContreReactionSnapshot _reaction;
+        private readonly IContreBoard _board;
 
         public ContreEligibility(
             IContreCardZones zones,
             IPlayerService playerService,
             ContreAbilityRegistry registry,
             ContreAbilityResolver resolver,
-            IContreReactionSnapshot reaction)
+            IContreReactionSnapshot reaction,
+            IContreBoard board = null)
         {
+            _board = board;
             _zones = zones ?? throw new ArgumentNullException(nameof(zones));
             _playerService = playerService ?? throw new ArgumentNullException(nameof(playerService));
             _registry = registry ?? throw new ArgumentNullException(nameof(registry));
@@ -42,7 +45,7 @@ namespace JDG.Application.Abilities.Contre
             if (ownerCards == null || opponentCards == null) return false;
 
             var ctx = new ContreAbilityContext(owner, opponent, ownerCards, opponentCards,
-                _playerService, _reaction, contreCard, trigger);
+                _playerService, _reaction, contreCard, trigger, board: _board);
             try { return ability.CanActivate(ctx); }
             catch (Exception) { return false; }
         }

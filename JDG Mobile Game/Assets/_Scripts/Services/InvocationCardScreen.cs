@@ -465,12 +465,18 @@ namespace Services
             {
                 foreach (var invocation in side.InvocationCards.Where(each => each.Title != source.Title).ToList())
                 {
-                    TakeEquipmentOff(invocation, p, o);
-
-                    side.InvocationCards.Remove(invocation);
-                    HomeOf(invocation, p, o).HandCards.Add(invocation);
+                    ReturnToHand(invocation, side, ReferenceEquals(side, p) ? o : p);
                 }
             }
+        }
+
+        /// <summary>An invocation leaves the board for the hand of the player it belongs to, its equipment first.</summary>
+        internal static void ReturnToHand(InGameInvocationCard invocation, PlayerCards side, PlayerCards other)
+        {
+            TakeEquipmentOff(invocation, side, other);
+            side.InvocationCards.Remove(invocation);
+            invocation.FreeCard();
+            HomeOf(invocation, side, other).HandCards.Add(invocation);
         }
 
         /// <summary>Daffy and Mohammad: with the right field card, an invocation can be sacrificed for 4.5 / 4.5.</summary>

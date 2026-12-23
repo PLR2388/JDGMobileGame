@@ -31,6 +31,7 @@ namespace JDG.Application.Abilities.Contre
         private readonly IContreReactionSnapshot _reaction;
         private readonly IContrePendingAction _pending;
         private readonly IContreReactionWindowService _window;
+        private readonly IContreBoard _board;
 
         private readonly IDisposable _subscription;
         private readonly IDisposable _chainPassedSub;
@@ -46,8 +47,10 @@ namespace JDG.Application.Abilities.Contre
             ContreAbilityResolver resolver,
             IContreReactionSnapshot reaction,
             IContrePendingAction pending = null,
-            IContreReactionWindowService window = null)
+            IContreReactionWindowService window = null,
+            IContreBoard board = null)
         {
+            _board = board;
             _pending = pending;
             _window = window;
             _eventBus = eventBus ?? throw new ArgumentNullException(nameof(eventBus));
@@ -152,7 +155,7 @@ namespace JDG.Application.Abilities.Contre
             {
                 var context = new ContreAbilityContext(
                     owner, opponent, ownerCards, opponentCards, _playerService, _reaction, card,
-                    _window != null ? _window.CurrentTrigger : default, _pending);
+                    _window != null ? _window.CurrentTrigger : default, _pending, _board);
 
                 try
                 {

@@ -165,6 +165,35 @@ public class CombatService : ICombatService
         }
     }
 
+    /// <summary>
+    /// A fight made by a card effect while an attack is declared (Kenavo !). Same rules and same life lost as an attack;
+    /// the two cards of the declared attack stay as they are. No attack of the striker is spent, and nobody takes the
+    /// place of the defender.
+    /// </summary>
+    public void Strike(InGameInvocationCard striker, InGameInvocationCard defender)
+    {
+        var current = _cardCollectionService.GetCurrentPlayerCards();
+        var other = _cardCollectionService.GetOpponentPlayerCards();
+        var currentStatus = _playerStatusProvider.GetCurrentPlayerStatus();
+        var otherStatus = _playerStatusProvider.GetOpponentPlayerStatus();
+        var (attacker, opponent) = (_attacker, _opponent);
+
+        _attacker = striker;
+        _opponent = defender;
+        try
+        {
+            if (current.InvocationCards.Contains(striker))
+                HandleAttackOverInvocation(current, other, currentStatus, otherStatus);
+            else
+                HandleAttackOverInvocation(other, current, otherStatus, currentStatus);
+        }
+        finally
+        {
+            _attacker = attacker;
+            _opponent = opponent;
+        }
+    }
+
     public IReadOnlyList<IInGameCard> BuildValidTargets()
     {
         if (_attacker == null)
