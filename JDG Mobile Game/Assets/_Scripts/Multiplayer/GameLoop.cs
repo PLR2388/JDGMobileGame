@@ -98,6 +98,14 @@ public class GameLoop : MonoBehaviour
     // Phase 158: Guard to prevent multiple GameOver() calls causing duplicate scene loads
     private bool _isGameOverTriggered;
 
+    // Stays true once the player chose to leave: the scene is still there while the menu loads
+    private bool _pauseMenuOpen;
+
+    private InGameMenuScript _cardMenu;
+
+    /// <summary>Set by GameSceneScope once the scene is injected.</summary>
+    public void SetCardMenu(InGameMenuScript cardMenu) => _cardMenu = cardMenu;
+
     // What holds the turn, besides an open reaction window (see RefreshTurnFlow)
     private bool _waitingForDefender; // the defending player is choosing who takes the attack
     private bool _targetSelectorOpen; // the attacking player is choosing a target
@@ -276,10 +284,15 @@ public class GameLoop : MonoBehaviour
     #region UI Interaction
 
     /// <summary>
-    /// Action when back is pressed
+    /// Action when back is pressed: closes the detail of a card, else asks to leave the game, once
     /// </summary>
     protected void OnBackPressed(BackButtonPressedEvent evt)
     {
+        if (_pauseMenuOpen || _isGameOverTriggered) return;
+        // The overlay of a reaction covers the board: the pause menu would open behind it
+        if (_contreReactionWindowService.IsOpen || _handoffVisible) return;
+        if (_cardMenu != null && _cardMenu.CloseDetailCard()) return;
+
         void PositiveAction()
         {
             // Phase 55: Use ISceneLoaderService instead of SceneLoaderSystem
@@ -287,7 +300,8 @@ public class GameLoop : MonoBehaviour
         }
 
         // Phase 127: Use DialogPresenter directly instead of UIManager
-        _dialogPresenter.ShowPauseMenu(PositiveAction);
+        _pauseMenuOpen = true;
+        _dialogPresenter.ShowPauseMenu(PositiveAction, () => _pauseMenuOpen = false);
     }
 
     /// <summary>

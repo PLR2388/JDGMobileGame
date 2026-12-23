@@ -76,14 +76,8 @@ public class InputManager : MonoBehaviour
     {
         get
         {
-#if UNITY_EDITOR
-            return Input.mousePosition;
-#elif UNITY_ANDROID
-            return Input.GetTouch(0).position;
-#else
-            return Vector3.zero; // Default return for other platforms
-#endif
-
+            // GetTouch throws once the finger is lifted
+            return Input.touchCount > 0 ? (Vector3)Input.GetTouch(0).position : Input.mousePosition;
         }
     }
 

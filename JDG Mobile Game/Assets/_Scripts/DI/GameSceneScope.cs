@@ -539,6 +539,7 @@ namespace JDG.DI
                 ForAllOfType<EquipmentFunctions>(each => each.SetReactionGate(reactionGate));
                 var contreBoard = container.Resolve<JDG.Application.Abilities.Contre.IContreBoard>();
                 ForAllOfType<InGameMenuScript>(each => each.SetContreBoard(contreBoard));
+                ForAllOfType<InGameMenuScript>(menu => ForAllOfType<GameLoop>(loop => loop.SetCardMenu(menu)));
 
                 // Phase 155: Log summary of any injection failures
                 LogInjectionSummary();

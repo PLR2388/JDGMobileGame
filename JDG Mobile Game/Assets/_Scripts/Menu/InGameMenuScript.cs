@@ -304,23 +304,9 @@ public class InGameMenuScript : MonoBehaviour, ICardMenuView
     }
 
     /// <summary>
-    /// Gets the click or touch position based on the platform.
+    /// Gets the click or touch position, in screen pixels.
     /// </summary>
-    /// <returns>
-    /// Returns the mouse position in the Unity editor, touch position on Android, 
-    /// and Vector3.zero as a default for other platforms.
-    /// </returns>
-    protected Vector3 GetClickPosition()
-    {
-#if UNITY_EDITOR
-        return Input.mousePosition;
-#elif UNITY_ANDROID
-    return Input.GetTouch(0).position;
-#else
-    return Vector3.zero; // Default
-#endif
-    }
-
+    protected Vector3 GetClickPosition() => InputManager.TouchPosition;
 
     /// <summary>
     /// Displays a mini-menu at the specified position, usually next to the clicked card.
@@ -328,11 +314,38 @@ public class InGameMenuScript : MonoBehaviour, ICardMenuView
     /// <param name="mousePosition">The position where the mini-menu should appear.</param>
     protected void DisplayMiniMenuCardAtPosition(Vector3 mousePosition)
     {
-        miniMenuCard.transform.position = mousePosition + padding;
+        PlaceMiniMenu(mousePosition + padding * CanvasScale);
         if (!miniMenuCard.activeSelf)
         {
             miniMenuCard.SetActive(true);
         }
+    }
+
+    /// <summary>Pixels per canvas unit: the canvas is an overlay, so its scale is the one of everything in it.</summary>
+    private float CanvasScale => miniMenuCard.transform.lossyScale.x;
+
+    /// <summary>
+    /// Moves the mini-menu to a position in screen pixels, then back inside the screen if one of its buttons is out of it.
+    /// </summary>
+    private void PlaceMiniMenu(Vector3 screenPosition)
+    {
+        var menu = miniMenuCard.transform;
+        menu.position = screenPosition;
+
+        var min = Vector3.positiveInfinity;
+        var max = Vector3.negativeInfinity;
+        var corners = new Vector3[4];
+        foreach (RectTransform button in menu)
+        {
+            button.GetWorldCorners(corners);
+            min = Vector3.Min(min, corners[0]);
+            max = Vector3.Max(max, corners[2]);
+        }
+
+        var screen = Screen.safeArea;
+        menu.position += new Vector3(
+            Mathf.Max(screen.xMin - min.x, 0f) + Mathf.Min(screen.xMax - max.x, 0f),
+            Mathf.Max(screen.yMin - min.y, 0f) + Mathf.Min(screen.yMax - max.y, 0f));
     }
 
     /// <summary>
@@ -391,11 +404,32 @@ public class InGameMenuScript : MonoBehaviour, ICardMenuView
         }
 
         miniMenuCard.SetActive(false);
-        if (!detailCardPanel.activeSelf) return;
-        // The detail panel is visible. One must go back to card display
+        CloseDetailCard();
+    }
+
+    /// <summary>
+    /// Goes back from the card detail to the hand.
+    /// </summary>
+    /// <returns>False when the detail was not open.</returns>
+    public bool CloseDetailCard()
+    {
+        if (!detailCardPanel.activeSelf) return false;
+
+        detailButtonText.SetText(_localizationService.GetLocalizedValue(LocalizationKeys.BUTTON_DETAILS));
+        miniMenuCard.SetActive(false);
         detailCardPanel.SetActive(false);
         handScreen.SetActive(true);
         inHandButton.SetActive(true);
+        // Phase 17-18: Use ICardCollectionService instead of CardManager.Instance
+        // Phase 23: Publish to EventBus instead of static UnityEvent
+        var playerCards = _cardCollectionService.GetCurrentPlayerCards();
+        var domainOwner = playerCards.IsPlayerOne ? JDG.Domain.CardOwner.Player1 : JDG.Domain.CardOwner.Player2;
+        _eventBus.Publish(new HandCardsDisplayChangedEvent
+        {
+            Player = domainOwner,
+            HandCards = playerCards.HandCards
+        });
+        return true;
     }
 
     /// <summary>
@@ -403,28 +437,11 @@ public class InGameMenuScript : MonoBehaviour, ICardMenuView
     /// </summary>
     public void DetailCardClick()
     {
-        if (detailCardPanel.activeSelf)
-        {
-            detailButtonText.SetText(_localizationService.GetLocalizedValue(LocalizationKeys.BUTTON_DETAILS));
-            miniMenuCard.SetActive(false);
-            detailCardPanel.SetActive(false);
-            handScreen.SetActive(true);
-            inHandButton.SetActive(true);
-            // Phase 17-18: Use ICardCollectionService instead of CardManager.Instance
-            // Phase 23: Publish to EventBus instead of static UnityEvent
-            var playerCards = _cardCollectionService.GetCurrentPlayerCards();
-            var domainOwner = playerCards.IsPlayerOne ? JDG.Domain.CardOwner.Player1 : JDG.Domain.CardOwner.Player2;
-            _eventBus.Publish(new HandCardsDisplayChangedEvent
-            {
-                Player = domainOwner,
-                HandCards = playerCards.HandCards
-            });
-        }
-        else
+        if (!CloseDetailCard())
         {
             handScreen.SetActive(false);
 
-            miniMenuCard.transform.position = buttonGroupPosition;
+            PlaceMiniMenu(buttonGroupPosition * CanvasScale);
 
             detailButtonText.SetText(_localizationService.GetLocalizedValue(LocalizationKeys.BUTTON_BACK));
             detailCardPanel.transform.GetChild(0).gameObject.GetComponent<CardDisplay>().InGameCard =

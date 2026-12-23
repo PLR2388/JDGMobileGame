@@ -36,7 +36,8 @@ namespace JDG.Presentation.Presenters
         /// Displays a pause menu with the given action.
         /// </summary>
         /// <param name="onPositiveAction">Action to execute when user confirms.</param>
-        public void ShowPauseMenu(Action onPositiveAction)
+        /// <param name="onNegativeAction">Optional action when the user goes back to the game.</param>
+        public void ShowPauseMenu(Action onPositiveAction, Action onNegativeAction = null)
         {
             var options = new MessageBoxOptions
             {
@@ -44,7 +45,8 @@ namespace JDG.Presentation.Presenters
                 Message = _localizationService.GetLocalizedValue("PAUSE_MESSAGE"),
                 ShowPositiveButton = true,
                 ShowNegativeButton = true,
-                OnPositive = onPositiveAction
+                OnPositive = onPositiveAction,
+                OnNegative = onNegativeAction
             };
 
             _dialogService.ShowMessageBox(_canvas, options);
