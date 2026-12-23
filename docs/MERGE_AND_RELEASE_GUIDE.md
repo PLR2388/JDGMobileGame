@@ -1,3 +1,5 @@
+> For the release 2.2.0, follow [releases/2.2.0-checklist.md](releases/2.2.0-checklist.md). This guide is the one of the old `refactor-v3` release.
+
 # Merge & Release Guide for refactor-v3
 
 **Date**: 2026-04-01
