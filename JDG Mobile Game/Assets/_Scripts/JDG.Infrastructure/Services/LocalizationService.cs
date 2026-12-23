@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
@@ -6,6 +7,7 @@ using JDG.Application.Services;
 using JDG.Core;
 using Newtonsoft.Json.Linq;
 using UnityEngine;
+using VContainer;
 
 namespace JDG.Infrastructure.Services
 {
@@ -31,12 +33,21 @@ namespace JDG.Infrastructure.Services
         private Dictionary<string, string> _localizedText;
         private Dictionary<string, CardLocalizedStrings> _cardStrings;
         private GameLanguage _currentLanguage;
+        private readonly Func<string, string> _readText;
         private const string MissingTextString = "Localized text not found";
         private const string DefaultLanguageFile = "Localization/fr";
         private const string DefaultCardLanguageFile = "Localization/cards_fr";
 
-        public LocalizationService()
+        // [Inject]: VContainer would otherwise pick the constructor with the most parameters
+        [Inject]
+        public LocalizationService() : this(fileName => Resources.Load<TextAsset>(fileName)?.text)
         {
+        }
+
+        /// <param name="readText">Gives the JSON text of a file name such as "Localization/fr", null when there is none.</param>
+        public LocalizationService(Func<string, string> readText)
+        {
+            _readText = readText ?? throw new ArgumentNullException(nameof(readText));
             _currentLanguage = GameLanguage.French;
             _cardStrings = new Dictionary<string, CardLocalizedStrings>();
             LoadLocalizedText(DefaultLanguageFile);
@@ -50,16 +61,16 @@ namespace JDG.Infrastructure.Services
         /// <returns>True if file was loaded successfully, false otherwise.</returns>
         private bool LoadLocalizedText(string fileName)
         {
-            TextAsset fileData = Resources.Load<TextAsset>(fileName);
+            var json = _readText(fileName);
 
-            if (fileData == null)
+            if (json == null)
             {
                 Debug.LogWarning($"LocalizationService: Cannot find localization file: {fileName}");
                 return false;
             }
 
             _localizedText = new Dictionary<string, string>();
-            JObject jsonObject = JObject.Parse(fileData.text);
+            JObject jsonObject = JObject.Parse(json);
             ProcessJsonObject(jsonObject);
 
 #if UNITY_EDITOR
@@ -192,9 +203,9 @@ namespace JDG.Infrastructure.Services
         /// <returns>True if file was loaded successfully, false otherwise.</returns>
         private bool LoadCardLocalizedText(string fileName)
         {
-            TextAsset fileData = Resources.Load<TextAsset>(fileName);
+            var json = _readText(fileName);
 
-            if (fileData == null)
+            if (json == null)
             {
                 // Card localization is optional - silently fall back to ScriptableObject text
 #if UNITY_EDITOR
@@ -206,7 +217,7 @@ namespace JDG.Infrastructure.Services
 
             try
             {
-                JObject jsonObject = JObject.Parse(fileData.text);
+                JObject jsonObject = JObject.Parse(json);
                 JToken cardToken = jsonObject["card"];
 
                 if (cardToken == null)

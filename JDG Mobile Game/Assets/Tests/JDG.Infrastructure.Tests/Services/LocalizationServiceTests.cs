@@ -16,9 +16,7 @@ namespace JDG.Infrastructure.Tests.Services
         [SetUp]
         public void Setup()
         {
-            // Note: LocalizationService currently depends on LocalizationSystem.Instance
-            // These tests will only run if LocalizationSystem singleton exists in scene
-            // TODO: Refactor LocalizationService to accept dependencies for better testability
+            // new LocalizationService(readText) takes its texts from memory; the parameterless one reads the files of the game
         }
 
         #region Constructor Tests
