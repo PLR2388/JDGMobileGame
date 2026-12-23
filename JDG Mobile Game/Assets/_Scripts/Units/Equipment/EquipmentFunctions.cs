@@ -1,7 +1,9 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Linq;
+using Cards.ContreCards;
 using JDG.Application;
+using JDG.Application.Abilities.Contre;
 using JDG.Application.Services;
 using JDG.Domain;
 using JDG.Domain.Enums;
@@ -37,6 +39,12 @@ namespace Cards.EquipmentCards
         // Phase 36: EventBus for static UnityEvent migration
         private IEventBus _eventBus;
         private IDisposable _equipmentPlayRequestedSubscription;
+
+        // Contre cards: null (no reaction, the card is played at once) until GameSceneScope sets it
+        private IAttackReactionGate _reactionGate;
+
+        /// <summary>Set by GameSceneScope, not injected: the equipment card component also works without the Contre cards.</summary>
+        public void SetReactionGate(IAttackReactionGate reactionGate) => _reactionGate = reactionGate;
 
         [Inject]
         public void Construct(
@@ -110,20 +118,9 @@ namespace Cards.EquipmentCards
                 {
                     if (card is InGameInvocationCard selectedInvocationCard)
                     {
-                        // Delegate to service for business logic
-                        _cardPlacementService.PlaceEquipmentCard(equipmentCard, selectedInvocationCard, canvas);
-
-                        // Phase 144: Publish CardPlayedEvent to trigger abilities
-                        _eventBus.Publish(new CardPlayedEvent
-                        {
-                            CardId = Guid.NewGuid(),
-                            Owner = equipmentCard.CardOwner,
-                            CardType = CardType.Equipment,
-                            CardTitle = equipmentCard.Title
-                        });
-
-                        // Hide UI after placement
-                        miniCardMenu.SetActive(false);
+                        _reactionGate.DeclarePlay(_cardPlacementService, equipmentCard,
+                            play: () => Equip(equipmentCard, selectedInvocationCard),
+                            cancelled: () => miniCardMenu.SetActive(false));
                     }
                 },
                 OnNegative = () =>
@@ -134,6 +131,26 @@ namespace Cards.EquipmentCards
             };
 
             _dialogService.ShowCardSelector(canvas, options);
+        }
+
+        private void Equip(InGameEquipmentCard equipmentCard, InGameInvocationCard target)
+        {
+            // Delegate to service for business logic
+            if (_cardPlacementService.PlaceEquipmentCard(equipmentCard, target, canvas))
+            {
+                // Phase 144: Publish CardPlayedEvent to trigger abilities
+                _eventBus.Publish(new CardPlayedEvent
+                {
+                    CardId = Guid.NewGuid(),
+                    Owner = equipmentCard.CardOwner,
+                    CardType = CardType.Equipment,
+                    CardTitle = equipmentCard.Title,
+                    Card = equipmentCard
+                });
+            }
+
+            // Hide UI after placement
+            miniCardMenu.SetActive(false);
         }
     }
 }

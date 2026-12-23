@@ -1,5 +1,7 @@
 ﻿using System;
+using Cards.ContreCards;
 using JDG.Application;
+using JDG.Application.Abilities.Contre;
 using JDG.Application.Services;
 using JDG.Domain;
 using JDG.Domain.Enums;
@@ -39,6 +41,12 @@ namespace _Scripts.Cards.InvocationCards
 
         // Phase 35: IDialogService (protected so TutoInvocationFunctions can access)
         protected IDialogService _dialogService;
+
+        // Contre cards: null (no reaction, the card is played at once) until GameSceneScope sets it
+        private IAttackReactionGate _reactionGate;
+
+        /// <summary>Set by GameSceneScope, not injected: the invocation card component also works without the Contre cards.</summary>
+        public void SetReactionGate(IAttackReactionGate reactionGate) => _reactionGate = reactionGate;
 
         /// <summary>
         /// VContainer method injection for dependencies.
@@ -97,7 +105,10 @@ namespace _Scripts.Cards.InvocationCards
         {
             if (evt.InvocationCard is InGameInvocationCard invocationCard)
             {
-                PutInvocationCard(invocationCard);
+                // Nothing to do when it is cancelled: the menu that asked for the play hides itself
+                _reactionGate.DeclarePlay(_cardPlacementService, invocationCard,
+                    play: () => PutInvocationCard(invocationCard),
+                    cancelled: () => { });
             }
         }
 
@@ -132,7 +143,8 @@ namespace _Scripts.Cards.InvocationCards
                     CardId = Guid.NewGuid(), // Unique ID for this play event
                     Owner = invocationCard.CardOwner,
                     CardType = CardType.Invocation,
-                    CardTitle = invocationCard.Title
+                    CardTitle = invocationCard.Title,
+                    Card = invocationCard
                 });
             }
             else

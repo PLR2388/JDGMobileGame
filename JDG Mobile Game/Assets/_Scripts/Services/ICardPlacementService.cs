@@ -12,6 +12,12 @@ using UnityEngine;
 public interface ICardPlacementService
 {
     /// <summary>
+    /// Whether the current player can put this card down now: the game goes on, the phase is Choose and there is a
+    /// free slot (for a field card, on the side asked). Every Place method refuses a card this refuses.
+    /// </summary>
+    bool CanPlace(InGameCard card, bool onOpponentSide = false);
+
+    /// <summary>
     /// Places an invocation card on the field.
     /// </summary>
     /// <param name="card">The invocation card to place.</param>

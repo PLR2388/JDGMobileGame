@@ -4,7 +4,7 @@ using JDG.Domain.Events;
 
 namespace JDG.Application.Abilities.Contre
 {
-    /// <summary>What the Contre reaction decided for a declared attack.</summary>
+    /// <summary>What the Contre reaction decided for a declared attack or a declared card. A card is only cancelled or not.</summary>
     public readonly struct AttackOutcome
     {
         public bool Cancelled { get; }
@@ -26,6 +26,13 @@ namespace JDG.Application.Abilities.Contre
         /// reaction is possible, else after the reaction window closes.
         /// </summary>
         void Declare(ContreTriggerInfo info, Action<AttackOutcome> proceed);
+
+        /// <summary>
+        /// Announces a card about to be played (<see cref="ContreTriggerInfo.PlayedCard"/>), still in the hand and before
+        /// it acts. Calls <paramref name="proceed"/> once, as <see cref="Declare"/>. Cancelled: the Contre card has
+        /// already moved the card where it goes.
+        /// </summary>
+        void DeclareCardPlayed(ContreTriggerInfo info, Action<AttackOutcome> proceed);
 
         /// <summary>Offers end-of-turn Contre cards (Le triple dwa) before the turn passes.</summary>
         void DeclareEndOfTurn(CardOwner actor, Action proceed);
@@ -58,48 +65,40 @@ namespace JDG.Application.Abilities.Contre
                 IsDirect = info.IsDirect
             });
 
-            // Subscribe before Offer so a synchronous close is not missed.
-            IDisposable sub = null;
-            var fired = false;
-            sub = _eventBus.Subscribe<ContreReactionWindowClosedEvent>(_ =>
-            {
-                if (fired) return;
-                fired = true;
-                sub?.Dispose();
-                proceed(Snapshot());
-            });
+            OfferThen(info, () => proceed(Snapshot()));
+        }
 
-            if (!_window.Offer(info))
-            {
-                if (fired) return;
-                fired = true;
-                sub.Dispose();
-                proceed(default);
-            }
+        public void DeclareCardPlayed(ContreTriggerInfo info, Action<AttackOutcome> proceed)
+        {
+            if (proceed == null) throw new ArgumentNullException(nameof(proceed));
+            _pending.Reset();
+            info.Kind = ContreTrigger.CardPlayed;
+            OfferThen(info, () => proceed(Snapshot()));
         }
 
         public void DeclareEndOfTurn(CardOwner actor, Action proceed)
         {
             if (proceed == null) throw new ArgumentNullException(nameof(proceed));
             _pending.Reset();
+            OfferThen(new ContreTriggerInfo { Kind = ContreTrigger.EndOfTurn, Actor = actor }, proceed);
+        }
 
+        /// <summary>Calls <paramref name="proceed"/> once: when the window closes, or now when none opens.</summary>
+        private void OfferThen(ContreTriggerInfo info, Action proceed)
+        {
+            // Subscribe before Offer so a synchronous close is not missed.
             IDisposable sub = null;
             var fired = false;
-            sub = _eventBus.Subscribe<ContreReactionWindowClosedEvent>(_ =>
+            void Fire()
             {
                 if (fired) return;
                 fired = true;
                 sub?.Dispose();
                 proceed();
-            });
-
-            if (!_window.Offer(new ContreTriggerInfo { Kind = ContreTrigger.EndOfTurn, Actor = actor }))
-            {
-                if (fired) return;
-                fired = true;
-                sub.Dispose();
-                proceed();
             }
+
+            sub = _eventBus.Subscribe<ContreReactionWindowClosedEvent>(_ => Fire());
+            if (!_window.Offer(info)) Fire();
         }
 
         private AttackOutcome Snapshot() => new AttackOutcome(_pending.Cancelled, _pending.RedirectTarget, _pending.EndAttackPhase);

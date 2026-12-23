@@ -108,6 +108,8 @@ namespace JDG.Domain.Events
         public string CardTitle;
         public int HandCount;
         public int FieldCount;
+        /// <summary>The card played. Runtime type: IInGameCard. Null when the publisher does not know it.</summary>
+        public object Card;
     }
 
     /// <summary>
@@ -778,7 +780,7 @@ namespace JDG.Domain.Events
         None = 0,
         /// <summary>Attack target chosen, before any damage.</summary>
         AttackDeclared,
-        /// <summary>A card was just played (after placement).</summary>
+        /// <summary>A card is about to be played: it is still in the hand and has not acted.</summary>
         CardPlayed,
         /// <summary>An invocation-vs-invocation attack resolved.</summary>
         AttackResolved,

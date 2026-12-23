@@ -1,5 +1,7 @@
 ﻿using System;
+using Cards.ContreCards;
 using JDG.Application;
+using JDG.Application.Abilities.Contre;
 using JDG.Application.Services;
 using JDG.Domain;
 using JDG.Domain.Enums;
@@ -39,6 +41,12 @@ namespace Cards.EffectCards
         // F58: the effects carried out on the screen, and the two players they work on
         private IEffectCardScreen _effectCardScreen;
         private ICardCollectionProvider _cardCollectionProvider;
+
+        // Contre cards: null (no reaction, the card is played at once) until GameSceneScope sets it
+        private IAttackReactionGate _reactionGate;
+
+        /// <summary>Set by GameSceneScope, not injected: the effect card component also works without the Contre cards.</summary>
+        public void SetReactionGate(IAttackReactionGate reactionGate) => _reactionGate = reactionGate;
 
         [Inject]
         public void Construct(
@@ -84,7 +92,9 @@ namespace Cards.EffectCards
         {
             if (evt.EffectCard is InGameEffectCard effectCard)
             {
-                PutEffectCard(effectCard);
+                _reactionGate.DeclarePlay(_cardPlacementService, effectCard,
+                    play: () => PutEffectCard(effectCard),
+                    cancelled: () => miniCardMenu.SetActive(false));
             }
         }
 
@@ -128,7 +138,8 @@ namespace Cards.EffectCards
                     CardId = Guid.NewGuid(),
                     Owner = effectCard.CardOwner,
                     CardType = CardType.Effect,
-                    CardTitle = effectCard.Title
+                    CardTitle = effectCard.Title,
+                    Card = effectCard
                 });
             }
             else

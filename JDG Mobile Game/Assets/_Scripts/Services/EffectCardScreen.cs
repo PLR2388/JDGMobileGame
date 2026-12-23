@@ -538,7 +538,8 @@ public class EffectCardScreen : IEffectCardScreen
             NumberCardSelection = 0, // only to look at the cards
             OnOkSingle = _ =>
             {
-                if (p.HandCards.Count == 0) return;
+                // Their only card may have been the Contre card played in reaction to this one
+                if (p.HandCards.Count == 0 || o.HandCards.Count == 0) return;
                 _dialogs.ShowMessageBox(canvas, new MessageBoxOptions
                 {
                     Title = Text(LocalizationKeys.QUESTION_TITLE),

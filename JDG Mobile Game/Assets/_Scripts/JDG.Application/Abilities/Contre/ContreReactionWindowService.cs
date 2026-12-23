@@ -11,11 +11,8 @@ namespace JDG.Application.Abilities.Contre
     /// Coordinates the reactive "interrupt window" that lets the non-active (waiting) player
     /// play a Contre card in response to something that just happened on their opponent's turn.
     ///
-    /// This is a POST-HOC reaction window, not a true mid-resolution interrupt: the triggering
-    /// action (damage, summon, attack, death) fully resolves first, and only then does a window
-    /// open for the waiting player to optionally respond with a single Contre card. This matches
-    /// how the 22 <see cref="IContreAbility"/> implementations in ContreAbilities.cs already work
-    /// (reversal/undo semantics, not prevention).
+    /// A declared attack, a card about to be played and the end of a turn wait for the answer: AttackReactionGate
+    /// offers them before they happen. Damage, a fight that was won and a death are offered once they happened.
     ///
     /// Tracks the active player purely from EventBus turn events (TurnStartEvent /
     /// PlayerTurnChangedEvent) rather than depending on GameStateService directly, so this class

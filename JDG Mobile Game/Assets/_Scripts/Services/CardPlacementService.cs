@@ -61,6 +61,36 @@ public class CardPlacementService : ICardPlacementService
         _invocationCardScreen = invocationCardScreen;
     }
 
+    public bool CanPlace(InGameCard card, bool onOpponentSide = false)
+    {
+        if (card == null)
+            return false;
+
+        // Phase 135: cards are put down in the Choose phase of a game that goes on
+        if (_gameStateService != null
+            && (_gameStateService.IsGameOver || _gameStateService.CurrentPhase != JDG.Domain.Phase.Choose))
+        {
+#if UNITY_EDITOR
+            Debug.Log($"CardPlacementService: Cannot place {card.Title} - current phase is {_gameStateService.CurrentPhase}");
+#endif
+            return false;
+        }
+
+        switch (card)
+        {
+            case InGameInvocationCard _: // max 4 invocations
+                return _cardCollectionService.GetCurrentPlayerCards().InvocationCards.Count < 4;
+            case InGameEffectCard _: // max 4 effects
+                return _cardCollectionService.GetCurrentPlayerCards().EffectCards.Count < 4;
+            case InGameFieldCard _: // one field card per side
+                return (onOpponentSide
+                    ? _cardCollectionService.GetOpponentPlayerCards()
+                    : _cardCollectionService.GetCurrentPlayerCards()).FieldCard == null;
+            default:
+                return true;
+        }
+    }
+
     /// <summary>
     /// Places an invocation card on the field.
     /// Phase 118: Uses ModernAbilities with OnSummon trigger instead of legacy Abilities.
@@ -71,33 +101,10 @@ public class CardPlacementService : ICardPlacementService
     /// <returns>True if placement was successful, false if field is full (4 cards max).</returns>
     public bool PlaceInvocationCard(InGameInvocationCard card, Transform canvas)
     {
-        if (card == null)
+        if (!CanPlace(card))
             return false;
-
-        // Phase 135: Validate game state before placing card
-        if (_gameStateService != null)
-        {
-            if (_gameStateService.IsGameOver)
-            {
-#if UNITY_EDITOR
-                Debug.Log("CardPlacementService: Cannot place invocation card - game is over");
-#endif
-                return false;
-            }
-            if (_gameStateService.CurrentPhase != JDG.Domain.Phase.Choose)
-            {
-#if UNITY_EDITOR
-                Debug.Log($"CardPlacementService: Cannot place invocation card - current phase is {_gameStateService.CurrentPhase}");
-#endif
-                return false;
-            }
-        }
 
         var currentPlayerCard = _cardCollectionService.GetCurrentPlayerCards();
-
-        // Check if field has space (max 4 invocations)
-        if (currentPlayerCard.InvocationCards.Count >= 4)
-            return false;
 
         // Add card to field and remove from hand
         currentPlayerCard.InvocationCards.Add(card);
@@ -159,34 +166,11 @@ public class CardPlacementService : ICardPlacementService
     /// <returns>True if placement was successful, false if field is full (4 cards max).</returns>
     public bool PlaceEffectCard(InGameEffectCard card, Transform canvas)
     {
-        if (card == null)
+        if (!CanPlace(card))
             return false;
-
-        // Phase 135: Validate game state before placing card
-        if (_gameStateService != null)
-        {
-            if (_gameStateService.IsGameOver)
-            {
-#if UNITY_EDITOR
-                Debug.Log("CardPlacementService: Cannot place effect card - game is over");
-#endif
-                return false;
-            }
-            if (_gameStateService.CurrentPhase != JDG.Domain.Phase.Choose)
-            {
-#if UNITY_EDITOR
-                Debug.Log($"CardPlacementService: Cannot place effect card - current phase is {_gameStateService.CurrentPhase}");
-#endif
-                return false;
-            }
-        }
 
         var currentPlayerCard = _cardCollectionService.GetCurrentPlayerCards();
         var opponentPlayerCard = _cardCollectionService.GetOpponentPlayerCards();
-
-        // Check if field has space (max 4 effects)
-        if (currentPlayerCard.EffectCards.Count >= 4)
-            return false;
 
         // Phase 114: Execute effect abilities through IAbilityExecutor
         _abilityExecutor.ExecuteOnEffectCardPlayed(card, currentPlayerCard, opponentPlayerCard);
@@ -213,34 +197,11 @@ public class CardPlacementService : ICardPlacementService
     /// </summary>
     public bool PlaceFieldCardOnSide(InGameFieldCard card, bool onOpponentSide)
     {
-        if (card == null)
+        if (!CanPlace(card, onOpponentSide))
             return false;
-
-        // Phase 135: Validate game state before placing card
-        if (_gameStateService != null)
-        {
-            if (_gameStateService.IsGameOver)
-            {
-#if UNITY_EDITOR
-                Debug.Log("CardPlacementService: Cannot place field card - game is over");
-#endif
-                return false;
-            }
-            if (_gameStateService.CurrentPhase != JDG.Domain.Phase.Choose)
-            {
-#if UNITY_EDITOR
-                Debug.Log($"CardPlacementService: Cannot place field card - current phase is {_gameStateService.CurrentPhase}");
-#endif
-                return false;
-            }
-        }
 
         var currentPlayerCard = _cardCollectionService.GetCurrentPlayerCards();
         var target = onOpponentSide ? _cardCollectionService.GetOpponentPlayerCards() : currentPlayerCard;
-
-        // Check if field card slot is empty (only 1 field card allowed)
-        if (target.FieldCard != null)
-            return false;
 
         // Set field card and remove from hand.
         // F59: the setter hands the field card to the ability executor, which gives its bonus to the invocations;
@@ -297,27 +258,8 @@ public class CardPlacementService : ICardPlacementService
     /// <returns>True if placement was successful, false if equipment or target is null.</returns>
     public bool PlaceEquipmentCard(InGameEquipmentCard equipment, InGameInvocationCard target, Transform canvas)
     {
-        if (equipment == null || target == null)
+        if (target == null || !CanPlace(equipment))
             return false;
-
-        // Phase 135: Validate game state before placing card
-        if (_gameStateService != null)
-        {
-            if (_gameStateService.IsGameOver)
-            {
-#if UNITY_EDITOR
-                Debug.Log("CardPlacementService: Cannot place equipment card - game is over");
-#endif
-                return false;
-            }
-            if (_gameStateService.CurrentPhase != JDG.Domain.Phase.Choose)
-            {
-#if UNITY_EDITOR
-                Debug.Log($"CardPlacementService: Cannot place equipment card - current phase is {_gameStateService.CurrentPhase}");
-#endif
-                return false;
-            }
-        }
 
         var currentPlayerCards = _cardCollectionService.GetCurrentPlayerCards();
         var opponentPlayerCards = _cardCollectionService.GetOpponentPlayerCards();

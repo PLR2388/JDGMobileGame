@@ -1,5 +1,7 @@
 ﻿using System;
+using Cards.ContreCards;
 using JDG.Application;
+using JDG.Application.Abilities.Contre;
 using JDG.Application.Services;
 using JDG.Domain;
 using JDG.Domain.Enums;
@@ -32,6 +34,12 @@ namespace Cards.FieldCards
         private ICardCollectionService _cardCollectionService;
         private IDialogService _dialogService;
         private ICanvasProvider _canvasProvider;
+
+        // Contre cards: null (no reaction, the card is played at once) until GameSceneScope sets it
+        private IAttackReactionGate _reactionGate;
+
+        /// <summary>Set by GameSceneScope, not injected: the field card component also works without the Contre cards.</summary>
+        public void SetReactionGate(IAttackReactionGate reactionGate) => _reactionGate = reactionGate;
 
         /// <summary>
         /// Phase 156: Added null checks for injected dependencies.
@@ -97,7 +105,7 @@ namespace Cards.FieldCards
             // F67: a field card can be laid on a free side only, either one. The tutorial plays its own script.
             if (TutorialScene.IsActive || (own.FieldCard == null && other.FieldCard != null))
             {
-                AfterLay(fieldCard, _cardPlacementService.PlaceFieldCard(fieldCard));
+                Lay(fieldCard, false);
             }
             else if (own.FieldCard == null)
             {
@@ -109,8 +117,8 @@ namespace Cards.FieldCards
                     PositiveButtonText = Text(LocalizationKeys.BUTTON_MY_FIELD),
                     ShowNegativeButton = true,
                     NegativeButtonText = Text(LocalizationKeys.BUTTON_OPPONENT_FIELD),
-                    OnPositive = () => AfterLay(fieldCard, _cardPlacementService.PlaceFieldCardOnSide(fieldCard, false)),
-                    OnNegative = () => AfterLay(fieldCard, _cardPlacementService.PlaceFieldCardOnSide(fieldCard, true))
+                    OnPositive = () => Lay(fieldCard, false),
+                    OnNegative = () => Lay(fieldCard, true)
                 });
             }
             else if (other.FieldCard == null)
@@ -121,20 +129,29 @@ namespace Cards.FieldCards
                     Message = Text(LocalizationKeys.QUESTION_FIELD_ON_OPPONENT_SIDE_MESSAGE),
                     ShowPositiveButton = true,
                     ShowNegativeButton = true,
-                    OnPositive = () => AfterLay(fieldCard, _cardPlacementService.PlaceFieldCardOnSide(fieldCard, true)),
+                    OnPositive = () => Lay(fieldCard, true),
                     OnNegative = () => { } // the card stays in the hand
                 });
             }
             else
             {
-                // Both sides hold a field card: PlaceFieldCard returns false, as before.
-                AfterLay(fieldCard, _cardPlacementService.PlaceFieldCard(fieldCard));
+                // Both sides hold a field card: the card is refused, as before.
+                Lay(fieldCard, false);
             }
         }
 
         // MessageBoxBaseComponentExtensions.LocalizationService is what the message box itself reads its buttons from.
         private static string Text(LocalizationKeys key) =>
             MessageBoxBaseComponentExtensions.LocalizationService.GetLocalizedValue(key);
+
+        /// <summary>The side is chosen: the other player may react, then the card is laid.</summary>
+        private void Lay(InGameFieldCard fieldCard, bool onOpponentSide)
+        {
+            _reactionGate.DeclarePlay(_cardPlacementService, fieldCard,
+                play: () => AfterLay(fieldCard, _cardPlacementService.PlaceFieldCardOnSide(fieldCard, onOpponentSide)),
+                cancelled: () => miniCardMenu.SetActive(false),
+                onOpponentSide);
+        }
 
         private void AfterLay(InGameFieldCard fieldCard, bool success)
         {
@@ -149,7 +166,8 @@ namespace Cards.FieldCards
                     CardId = Guid.NewGuid(),
                     Owner = fieldCard.CardOwner,
                     CardType = CardType.Field,
-                    CardTitle = fieldCard.Title
+                    CardTitle = fieldCard.Title,
+                    Card = fieldCard
                 });
             }
             // Note: No warning shown for field cards - original logic just returns silently

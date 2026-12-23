@@ -531,6 +531,13 @@ namespace JDG.DI
                 InjectAllOfType<HightLightText>(container);
                 InjectAllOfType<TutoInGameMenuScript>(container);
 
+                // The other player may react before a card is put down
+                var reactionGate = container.Resolve<JDG.Application.Abilities.Contre.IAttackReactionGate>();
+                ForAllOfType<InvocationFunctions>(each => each.SetReactionGate(reactionGate));
+                ForAllOfType<FieldFunctions>(each => each.SetReactionGate(reactionGate));
+                ForAllOfType<EffectFunctions>(each => each.SetReactionGate(reactionGate));
+                ForAllOfType<EquipmentFunctions>(each => each.SetReactionGate(reactionGate));
+
                 // Phase 155: Log summary of any injection failures
                 LogInjectionSummary();
 
@@ -543,6 +550,11 @@ namespace JDG.DI
         // Phase 155: Track injection failures for summary logging
         private int _injectionFailureCount = 0;
         private readonly System.Collections.Generic.List<string> _failedInjections = new System.Collections.Generic.List<string>();
+
+        private static void ForAllOfType<T>(System.Action<T> action) where T : Component
+        {
+            foreach (var component in FindObjectsByType<T>(FindObjectsInactive.Include, FindObjectsSortMode.None)) action(component);
+        }
 
         private void InjectAllOfType<T>(IObjectResolver container) where T : Component
         {
