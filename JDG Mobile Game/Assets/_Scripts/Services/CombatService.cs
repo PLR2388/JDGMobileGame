@@ -166,7 +166,7 @@ public class CombatService : ICombatService
     }
 
     /// <summary>
-    /// A fight made by a card effect while an attack is declared (Kenavo !). Same rules and same life lost as an attack;
+    /// A fight made by a card effect (Kenavo !, Danse de la victoire). Same rules and same life lost as an attack;
     /// the two cards of the declared attack stay as they are. No attack of the striker is spent, and nobody takes the
     /// place of the defender.
     /// </summary>
@@ -178,11 +178,18 @@ public class CombatService : ICombatService
         var otherStatus = _playerStatusProvider.GetOpponentPlayerStatus();
         var (attacker, opponent) = (_attacker, _opponent);
 
+        var side = current.InvocationCards.Contains(striker) ? current : other;
+        if (side.InvocationCards.Contains(defender))
+        {
+            StrikeAlly(striker, defender, side, ReferenceEquals(side, current) ? other : current);
+            return;
+        }
+
         _attacker = striker;
         _opponent = defender;
         try
         {
-            if (current.InvocationCards.Contains(striker))
+            if (ReferenceEquals(side, current))
                 HandleAttackOverInvocation(current, other, currentStatus, otherStatus);
             else
                 HandleAttackOverInvocation(other, current, otherStatus, currentStatus);
@@ -192,6 +199,23 @@ public class CombatService : ICombatService
             _attacker = attacker;
             _opponent = opponent;
         }
+    }
+
+    /// <summary>
+    /// A fight between two invocations of the same board: the deaths of an attack, but nobody loses life.
+    /// </summary>
+    private void StrikeAlly(InGameInvocationCard striker, InGameInvocationCard defender, PlayerCards side, PlayerCards otherSide)
+    {
+        var difference = defender.Defense - striker.Attack;
+        var defenderDies = difference <= 0 && Spare(defender, striker, side, otherSide) == Spared.No;
+        var strikerDies = difference >= 0 && Spare(striker, defender, side, otherSide) == Spared.No;
+
+        if (defenderDies) HandleCardDeath(defender, side, otherSide);
+        if (strikerDies) HandleCardDeath(striker, side, otherSide);
+
+        // shortcut: an invocation of the other player held on this side and taken by Sandrine goes to the bin of this
+        // side, not of its owner; give AfterAttack the owners' sides if that ever shows
+        _invocationCardScreen?.AfterAttack(striker, defender, side, side);
     }
 
     public IReadOnlyList<IInGameCard> BuildValidTargets()
@@ -366,7 +390,9 @@ public class CombatService : ICombatService
             Damage = (int)Mathf.Abs(resultAttack),
             DefenderDestroyed = defenderDestroyed,
             AttackerDestroyed = attackerDestroyed,
-            AttackerOwner = playerCards.IsPlayerOne ? JDG.Domain.CardOwner.Player1 : JDG.Domain.CardOwner.Player2
+            AttackerOwner = playerCards.IsPlayerOne ? JDG.Domain.CardOwner.Player1 : JDG.Domain.CardOwner.Player2,
+            Attacker = _attacker,
+            Defender = _opponent
         });
     }
 

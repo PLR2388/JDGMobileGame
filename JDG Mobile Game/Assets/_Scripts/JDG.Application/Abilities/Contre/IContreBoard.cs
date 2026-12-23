@@ -37,7 +37,10 @@ namespace JDG.Application.Abilities.Contre
         /// <summary>A card on a board goes back to the hand of its owner.</summary>
         void ReturnToHand(IInGameCard card);
 
-        /// <summary>One attack between two invocations by the normal rules, the life lost included.</summary>
+        /// <summary>
+        /// One attack between two invocations by the normal rules, the life lost included. Between two invocations of the
+        /// same board nobody loses life.
+        /// </summary>
         ContreStrike Strike(IInGameInvocationCard striker, IInGameInvocationCard defender);
 
         /// <summary>
@@ -48,6 +51,12 @@ namespace JDG.Application.Abilities.Contre
 
         /// <summary>The invocation never attacks again in this duel.</summary>
         void LockAttackForDuel(IInGameInvocationCard invocation);
+
+        /// <summary>The card, in the hand of its owner, cannot be played before the next turn.</summary>
+        void ForbidPlayThisTurn(IInGameCard card);
+
+        /// <summary>Whether <see cref="ForbidPlayThisTurn"/> holds the card back now.</summary>
+        bool IsPlayForbidden(IInGameCard card);
 
         /// <summary>The invocations in the deck of a player, by title: the order of the deck stays secret.</summary>
         IReadOnlyList<IInGameInvocationCard> DeckInvocations(CardOwner owner);

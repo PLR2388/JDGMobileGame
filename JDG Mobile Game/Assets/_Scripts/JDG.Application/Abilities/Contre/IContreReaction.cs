@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using JDG.Application.Cards;
 using JDG.Domain;
 using JDG.Domain.Enums;
 using JDG.Domain.Events;
@@ -14,8 +15,12 @@ namespace JDG.Application.Abilities.Contre
         public string Title { get; }
         public CardType CardType { get; }
 
-        public PlayedCardInfo(string title, CardType cardType)
+        /// <summary>The card itself, or null when the play was announced without it.</summary>
+        public IInGameCard Card { get; }
+
+        public PlayedCardInfo(string title, CardType cardType, IInGameCard card = null)
         {
+            Card = card;
             Title = title;
             CardType = cardType;
         }
@@ -37,6 +42,9 @@ namespace JDG.Application.Abilities.Contre
 
         /// <summary>Cards <paramref name="player"/> played this turn, in play order.</summary>
         IReadOnlyList<PlayedCardInfo> CardsPlayedThisTurn(CardOwner player);
+
+        /// <summary>Invocations sent to the yellow bin of <paramref name="player"/> this turn, in order. They may have left it since.</summary>
+        IReadOnlyList<IInGameInvocationCard> InvocationsDiedThisTurn(CardOwner player);
     }
 
     /// <summary>
@@ -51,8 +59,11 @@ namespace JDG.Application.Abilities.Contre
         private readonly Dictionary<CardOwner, float> _damageThisTurn = new Dictionary<CardOwner, float>();
         private readonly Dictionary<CardOwner, List<PlayedCardInfo>> _playedThisTurn = new Dictionary<CardOwner, List<PlayedCardInfo>>();
 
+        private readonly Dictionary<CardOwner, List<IInGameInvocationCard>> _diedThisTurn = new Dictionary<CardOwner, List<IInGameInvocationCard>>();
+
         private readonly IDisposable _cardPlayedSub;
         private readonly IDisposable _playerDamagedSub;
+        private readonly IDisposable _cardDiedSub;
         private readonly IDisposable _turnStartSub;
         private bool _disposed;
 
@@ -62,6 +73,7 @@ namespace JDG.Application.Abilities.Contre
 
             _cardPlayedSub = eventBus.Subscribe<CardPlayedEvent>(OnCardPlayed);
             _playerDamagedSub = eventBus.Subscribe<PlayerDamagedEvent>(OnPlayerDamaged);
+            _cardDiedSub = eventBus.Subscribe<CardDiedEvent>(OnCardDied);
             _turnStartSub = eventBus.Subscribe<TurnStartEvent>(_ => ResetTurn());
         }
 
@@ -72,7 +84,7 @@ namespace JDG.Application.Abilities.Contre
                 list = new List<PlayedCardInfo>();
                 _playedThisTurn[evt.Owner] = list;
             }
-            list.Add(new PlayedCardInfo(evt.CardTitle, evt.CardType));
+            list.Add(new PlayedCardInfo(evt.CardTitle, evt.CardType, evt.Card as IInGameCard));
 
             if (evt.CardType == CardType.Invocation)
             {
@@ -87,12 +99,24 @@ namespace JDG.Application.Abilities.Contre
             _damageThisTurn[evt.PlayerId] = total + evt.Damage;
         }
 
+        private void OnCardDied(CardDiedEvent evt)
+        {
+            if (!(evt.DeadCard is IInGameInvocationCard dead)) return;
+            if (!_diedThisTurn.TryGetValue(evt.Owner, out var list))
+            {
+                list = new List<IInGameInvocationCard>();
+                _diedThisTurn[evt.Owner] = list;
+            }
+            list.Add(dead);
+        }
+
         /// <summary>Clears all per-turn tallies. Public so it can be exercised in tests.</summary>
         public void ResetTurn()
         {
             _summonedThisTurn.Clear();
             _damageThisTurn.Clear();
             _playedThisTurn.Clear();
+            _diedThisTurn.Clear();
         }
 
         public int InvocationsSummonedThisTurn(CardOwner player)
@@ -106,11 +130,17 @@ namespace JDG.Application.Abilities.Contre
                 ? (IReadOnlyList<PlayedCardInfo>)list
                 : System.Array.Empty<PlayedCardInfo>();
 
+        public IReadOnlyList<IInGameInvocationCard> InvocationsDiedThisTurn(CardOwner player)
+            => _diedThisTurn.TryGetValue(player, out var list)
+                ? (IReadOnlyList<IInGameInvocationCard>)list
+                : System.Array.Empty<IInGameInvocationCard>();
+
         public void Dispose()
         {
             if (_disposed) return;
             _cardPlayedSub?.Dispose();
             _playerDamagedSub?.Dispose();
+            _cardDiedSub?.Dispose();
             _turnStartSub?.Dispose();
             _disposed = true;
         }

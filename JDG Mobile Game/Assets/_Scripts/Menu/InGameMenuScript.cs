@@ -51,6 +51,12 @@ public class InGameMenuScript : MonoBehaviour, ICardMenuView
     protected IDialogService _dialogService;
     protected ICanvasProvider _canvasProvider;
 
+    // Contre cards: tells which cards cannot be played this turn (Slime). Null where there is none.
+    private IContreBoard _contreBoard;
+
+    /// <summary>Set by GameSceneScope once the scene is injected.</summary>
+    public void SetContreBoard(IContreBoard contreBoard) => _contreBoard = contreBoard;
+
     // Phase 109: EventBus subscription for card click events
     private IDisposable _cardClickedSubscription;
     // Serialized fields for UI components
@@ -264,7 +270,7 @@ public class InGameMenuScript : MonoBehaviour, ICardMenuView
         // Contre card. Block any other card tap with a warning instead of dispatching further.
         if (ContreCardPlayRules.IsBlockedByOpenWindow(card.Type, IsContreWindowOpen))
         {
-            ShowContreOnlyWarning();
+            ShowWarning(LocalizationKeys.WARNING_CONTRE_ONLY_ALLOWED_MESSAGE);
             return;
         }
 
@@ -283,17 +289,16 @@ public class InGameMenuScript : MonoBehaviour, ICardMenuView
     }
 
     /// <summary>
-    /// Reactive Contre window: shows a blocking warning when the waiting player taps a
-    /// non-Contre card while a reactive window is open.
+    /// Shows a blocking warning: a non-Contre card tapped while a reactive window is open, a card held back by Slime.
     /// </summary>
-    private void ShowContreOnlyWarning()
+    private void ShowWarning(LocalizationKeys message)
     {
         if (_dialogService == null) return;
         var canvas = _canvasProvider?.GetGameCanvas();
         _dialogService.ShowMessageBox(canvas, new MessageBoxOptions
         {
             Title = _localizationService.GetLocalizedValue(LocalizationKeys.WARNING_TITLE),
-            Message = _localizationService.GetLocalizedValue(LocalizationKeys.WARNING_CONTRE_ONLY_ALLOWED_MESSAGE),
+            Message = _localizationService.GetLocalizedValue(message),
             ShowOkButton = true
         });
     }
@@ -372,7 +377,11 @@ public class InGameMenuScript : MonoBehaviour, ICardMenuView
             return;
         }
 
-        if (CardHandlerMap.TryGetValue(CurrentSelectedCard.Type, out var handler))
+        if (_contreBoard != null && _contreBoard.IsPlayForbidden(CurrentSelectedCard))
+        {
+            ShowWarning(LocalizationKeys.WARNING_CONTRE_PLAY_FORBIDDEN_MESSAGE);
+        }
+        else if (CardHandlerMap.TryGetValue(CurrentSelectedCard.Type, out var handler))
         {
             handler.HandleCardPut(CurrentSelectedCard);
         }

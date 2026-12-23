@@ -61,8 +61,8 @@ namespace JDG.Application.Abilities.Contre
         /// <summary>The moves on the two boards. Never null.</summary>
         public IContreBoard Board { get; }
 
-        /// <summary>The card the player chose for the effect (see <see cref="IContreChoiceAbility"/>), or null.</summary>
-        public object ChosenCard { get; }
+        /// <summary>The cards the player chose for the effect (see <see cref="IContreChoiceAbility"/>). Never null.</summary>
+        public IReadOnlyList<object> ChosenCards { get; }
 
         public ContreAbilityContext(
             CardOwner owner,
@@ -75,9 +75,9 @@ namespace JDG.Application.Abilities.Contre
             ContreTriggerInfo trigger = default,
             IContrePendingAction pending = null,
             IContreBoard board = null,
-            object chosenCard = null)
+            IReadOnlyList<object> chosenCards = null)
         {
-            ChosenCard = chosenCard;
+            ChosenCards = chosenCards ?? System.Array.Empty<object>();
             Board = board ?? new PlainContreBoard(ownerCards, opponentCards, playerService);
             Pending = pending;
             Trigger = trigger;
@@ -114,12 +114,15 @@ namespace JDG.Application.Abilities.Contre
     }
 
     /// <summary>
-    /// A counter effect that acts on a card its player chooses among several. When no valid choice came with the
-    /// play, Execute chooses by itself.
+    /// A counter effect that acts on one or more cards its player chooses among several. When no valid choice came with
+    /// the play, Execute chooses by itself.
     /// </summary>
     public interface IContreChoiceAbility : IContreAbility
     {
         /// <summary>The cards the player may choose among now.</summary>
         IReadOnlyList<IInGameCard> Choices(ContreAbilityContext context);
+
+        /// <summary>How many of them the player chooses. No question is asked when there are no more than that.</summary>
+        int ChoiceCount(ContreAbilityContext context) => 1;
     }
 }

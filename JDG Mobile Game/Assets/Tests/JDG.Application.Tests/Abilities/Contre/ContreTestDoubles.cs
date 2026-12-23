@@ -119,6 +119,8 @@ namespace JDG.Application.Tests.Abilities.Contre
         public IReadOnlyList<PlayedCardInfo> CardsPlayedThisTurn(CardOwner player)
             => Played.TryGetValue(player, out var list) ? list : new List<PlayedCardInfo>();
 
+        public IReadOnlyList<IInGameInvocationCard> InvocationsDiedThisTurn(CardOwner player) => Array.Empty<IInGameInvocationCard>();
+
         public void SetPlayed(CardOwner player, params PlayedCardInfo[] cards)
             => Played[player] = cards.ToList();
     }

@@ -33,7 +33,7 @@ namespace JDG.Application.Abilities.Contre
             var defenderSide = SideOf(defender);
             if (difference <= 0f) SendToYellowBin(striker);
             if (difference >= 0f) SendToYellowBin(defender);
-            if (difference != 0f)
+            if (difference != 0f && !ReferenceEquals(strikerSide, defenderSide))
                 _playerService.ChangeHealth((difference < 0f ? strikerSide : defenderSide).Owner, -Math.Abs(difference));
             return new ContreStrike(difference <= 0f, difference >= 0f, difference);
         }
@@ -48,6 +48,10 @@ namespace JDG.Application.Abilities.Contre
         }
 
         public void LockAttackForDuel(IInGameInvocationCard invocation) => invocation.BlockAttack();
+
+        public void ForbidPlayThisTurn(IInGameCard card) { }
+
+        public bool IsPlayForbidden(IInGameCard card) => false;
 
         public IReadOnlyList<IInGameInvocationCard> DeckInvocations(CardOwner owner) => Array.Empty<IInGameInvocationCard>();
 

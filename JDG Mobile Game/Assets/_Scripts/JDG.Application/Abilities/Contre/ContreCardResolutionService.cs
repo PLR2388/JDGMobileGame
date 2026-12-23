@@ -118,8 +118,15 @@ namespace JDG.Application.Abilities.Contre
             }
 
             heldCards.RemoveFromHand(heldCard);
-            if (name == ContreAbilityName.SteelbookVide) heldCards.AddToDeck(heldCard);
-            else heldCards.AddToGraveyard(heldCard);
+            if (name == ContreAbilityName.SteelbookVide)
+            {
+                heldCards.AddToDeck(heldCard);
+                _board?.ShuffleDeck(held.Owner);
+            }
+            else
+            {
+                heldCards.AddToGraveyard(heldCard);
+            }
             DiscardContreCard(counterCards, counter);
 
             Publish(counter, evt.Owner, name, true, $"Cancelled {heldCard.Title}.");
@@ -155,7 +162,7 @@ namespace JDG.Application.Abilities.Contre
             {
                 var context = new ContreAbilityContext(
                     owner, opponent, ownerCards, opponentCards, _playerService, _reaction, card,
-                    _window != null ? _window.CurrentTrigger : default, _pending, _board, evt.ChosenCard);
+                    _window != null ? _window.CurrentTrigger : default, _pending, _board, evt.ChosenCards);
 
                 try
                 {

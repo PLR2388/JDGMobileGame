@@ -58,7 +58,7 @@ namespace Cards.ContreCards
         private IObjectResolver _container;
         private IContreEligibility _eligibility;
 
-        /// <summary>The Contre card played once its player has chosen the card it acts on. Null in the first step.</summary>
+        /// <summary>The Contre card played once its player has chosen the cards it acts on. Null in the first step.</summary>
         private IInGameCard _contreToPlay;
 
         private readonly List<GameObject> _spawnedSlots = new List<GameObject>();
@@ -294,23 +294,42 @@ namespace Cards.ContreCards
             var waitingPlayer = _reactionWindowService?.WaitingPlayer;
             if (chosenCard == null || waitingPlayer == null) return;
 
-            var choices = _eligibility?.ChoicesFor(chosenCard, waitingPlayer.Value, _reactionWindowService.CurrentTrigger);
-            if (choices != null && choices.Count > 1)
+            var trigger = _reactionWindowService.CurrentTrigger;
+            var choices = _eligibility?.ChoicesFor(chosenCard, waitingPlayer.Value, trigger);
+            if (choices != null)
             {
-                _contreToPlay = chosenCard;
-                if (titleText != null)
+                var count = _eligibility.ChoiceCountFor(chosenCard, waitingPlayer.Value, trigger);
+                if (choices.Count > count)
                 {
-                    titleText.SetText(string.Format(
-                        _localizationService.GetLocalizedValue(LocalizationKeys.CARDS_SELECTOR_TITLE_CHOICE_CONTRE_TARGET), chosenCard.Title));
+                    _contreToPlay = chosenCard;
+                    AskTargets(choices, count, new List<IInGameCard>());
+                    return;
                 }
-                BuildSlots(choices, target => Play(_contreToPlay, target));
-                return;
             }
 
-            Play(chosenCard, choices?.FirstOrDefault());
+            Play(chosenCard, choices);
         }
 
-        private void Play(IInGameCard contreCard, IInGameCard target)
+        /// <summary>The cards the Contre card acts on, tapped one after the other: a chosen card leaves the row.</summary>
+        private void AskTargets(IReadOnlyList<IInGameCard> choices, int left, List<IInGameCard> chosen)
+        {
+            if (titleText != null)
+            {
+                var title = left > 1
+                    ? LocalizationKeys.CARDS_SELECTOR_TITLE_CHOICE_CONTRE_TARGETS
+                    : LocalizationKeys.CARDS_SELECTOR_TITLE_CHOICE_CONTRE_TARGET;
+                titleText.SetText(string.Format(_localizationService.GetLocalizedValue(title), _contreToPlay.Title, left));
+            }
+
+            BuildSlots(choices, target =>
+            {
+                chosen.Add(target);
+                if (left > 1) AskTargets(choices.Where(card => !ReferenceEquals(card, target)).ToList(), left - 1, chosen);
+                else Play(_contreToPlay, chosen);
+            });
+        }
+
+        private void Play(IInGameCard contreCard, IReadOnlyList<IInGameCard> targets)
         {
             var waitingPlayer = _reactionWindowService?.WaitingPlayer;
             if (contreCard == null || waitingPlayer == null) return;
@@ -319,7 +338,7 @@ namespace Cards.ContreCards
             {
                 ContreCard = contreCard,
                 Owner = waitingPlayer.Value,
-                ChosenCard = target
+                ChosenCards = targets
             });
 
             Hide();

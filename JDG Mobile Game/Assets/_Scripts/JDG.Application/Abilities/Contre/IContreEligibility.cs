@@ -12,5 +12,8 @@ namespace JDG.Application.Abilities.Contre
 
         /// <summary>The cards the player may choose among for this Contre card. Empty when its effect leaves no choice.</summary>
         IReadOnlyList<IInGameCard> ChoicesFor(IInGameCard contreCard, CardOwner owner, ContreTriggerInfo trigger);
+
+        /// <summary>How many of these cards the player chooses, at least 1.</summary>
+        int ChoiceCountFor(IInGameCard contreCard, CardOwner owner, ContreTriggerInfo trigger);
     }
 }

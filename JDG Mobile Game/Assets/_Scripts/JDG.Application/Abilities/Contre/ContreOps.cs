@@ -79,10 +79,50 @@ namespace JDG.Application.Abilities.Contre
 
         /// <summary>The card the player chose when it is one of the choices, else the automatic one.</summary>
         public static IInGameCard ChosenOr(ContreAbilityContext c, IReadOnlyList<IInGameCard> choices, IInGameCard automatic)
-            => choices.FirstOrDefault(card => ReferenceEquals(card, c.ChosenCard)) ?? automatic;
+            => choices.FirstOrDefault(card => IsChosen(c, card)) ?? automatic;
+
+        public static bool IsChosen(ContreAbilityContext c, IInGameCard card)
+            => c.ChosenCards.Any(chosen => ReferenceEquals(chosen, card));
+
+        /// <summary>The card the opponent is playing, still in their hand, or null.</summary>
+        public static IInGameCard PlayedCard(ContreAbilityContext c)
+            => c.Trigger.Kind == ContreTrigger.CardPlayed ? c.Trigger.PlayedCard as IInGameCard : null;
+
+        /// <summary>The card being played goes to the yellow bin of its owner and does not act.</summary>
+        public static ContreAbilityResult DestroyPlayedCard(ContreAbilityContext c)
+        {
+            var played = PlayedCard(c);
+            if (played == null) return ContreAbilityResult.Failure("No card is being played.");
+            c.Board.SendToYellowBin(played);
+            c.Pending?.Cancel();
+            return ContreAbilityResult.Success($"Cancelled {played.Title}.");
+        }
+
+        /// <summary>The attacker that destroyed its target, while it is still on the opponent's board, else null.</summary>
+        public static IInGameInvocationCard Winner(ContreAbilityContext c)
+            => c.Trigger.TargetDestroyed
+                ? c.OpponentCards.InvocationCards.FirstOrDefault(i => ReferenceEquals(i, c.Trigger.Attacker))
+                : null;
+
+        /// <summary>Whether a card is on one of the two boards, an equipment on its invocation included.</summary>
+        public static bool IsOnBoard(ContreAbilityContext c, IInGameCard card)
+            => card != null && new IPlayerCardCollection[] { c.OwnerCards, c.OpponentCards }.Any(side =>
+                side.InvocationCards.Any(i => ReferenceEquals(i, card) || ReferenceEquals(i.EquipmentCard, card))
+                || side.EffectCards.Any(e => ReferenceEquals(e, card))
+                || ReferenceEquals(side.FieldCard, card));
+
+        /// <summary>Special summon: neither its conditions nor its bonus effect.</summary>
+        public static void SummonFromGraveyard(IPlayerCardCollectionMutable cards, IInGameInvocationCard invocation)
+        {
+            cards.RemoveFromGraveyard(invocation);
+            cards.AddToField(invocation);
+        }
+
+        /// <summary>The cards of the hand without the Contre card being played.</summary>
+        public static List<IInGameCard> DiscardChoices(ContreAbilityContext c)
+            => c.OwnerCards.HandCards.Where(h => !ReferenceEquals(h, c.ContreCard)).ToList();
 
         /// <summary>First hand card that is not the Contre card being played.</summary>
-        public static IInGameCard DiscardCandidate(ContreAbilityContext c)
-            => c.OwnerCards.HandCards.FirstOrDefault(h => !ReferenceEquals(h, c.ContreCard));
+        public static IInGameCard DiscardCandidate(ContreAbilityContext c) => DiscardChoices(c).FirstOrDefault();
     }
 }

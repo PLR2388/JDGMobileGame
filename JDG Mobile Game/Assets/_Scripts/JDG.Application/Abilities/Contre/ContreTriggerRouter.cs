@@ -35,7 +35,7 @@ namespace JDG.Application.Abilities.Contre
                 {
                     Kind = ContreTrigger.PlayerDamaged,
                     Actor = e.PlayerId.Opponent(),
-                    Damage = e.Damage
+                    Damage = e.HealthDamage // what the shields took is not lost
                 });
             });
             _executed = bus.Subscribe<AttackExecutedEvent>(e =>
@@ -45,6 +45,8 @@ namespace JDG.Application.Abilities.Contre
                 {
                     Kind = ContreTrigger.AttackResolved,
                     Actor = e.AttackerOwner,
+                    Attacker = e.Attacker,
+                    Target = e.Defender,
                     TargetDestroyed = true
                 });
             });

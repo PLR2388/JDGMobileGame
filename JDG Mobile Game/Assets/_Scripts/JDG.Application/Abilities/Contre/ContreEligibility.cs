@@ -47,14 +47,22 @@ namespace JDG.Application.Abilities.Contre
         }
 
         public IReadOnlyList<IInGameCard> ChoicesFor(IInGameCard contreCard, CardOwner owner, ContreTriggerInfo trigger)
-        {
-            if (contreCard != null
-                && _registry.TryGetAbility(_resolver.Resolve(contreCard.Title), out var ability)
-                && ability is IContreChoiceAbility choice
-                && ContextFor(contreCard, owner, trigger) is { } ctx)
-                return choice.Choices(ctx);
+            => TryGetChoice(contreCard, owner, trigger, out var choice, out var ctx)
+                ? choice.Choices(ctx)
+                : Array.Empty<IInGameCard>();
 
-            return Array.Empty<IInGameCard>();
+        public int ChoiceCountFor(IInGameCard contreCard, CardOwner owner, ContreTriggerInfo trigger)
+            => TryGetChoice(contreCard, owner, trigger, out var choice, out var ctx) ? Math.Max(1, choice.ChoiceCount(ctx)) : 1;
+
+        private bool TryGetChoice(IInGameCard contreCard, CardOwner owner, ContreTriggerInfo trigger,
+            out IContreChoiceAbility choice, out ContreAbilityContext ctx)
+        {
+            choice = null;
+            ctx = null;
+            if (contreCard == null || !_registry.TryGetAbility(_resolver.Resolve(contreCard.Title), out var ability)) return false;
+            choice = ability as IContreChoiceAbility;
+            if (choice != null) ctx = ContextFor(contreCard, owner, trigger);
+            return ctx != null;
         }
 
         private ContreAbilityContext ContextFor(IInGameCard contreCard, CardOwner owner, ContreTriggerInfo trigger)

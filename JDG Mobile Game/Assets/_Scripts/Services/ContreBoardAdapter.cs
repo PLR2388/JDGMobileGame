@@ -20,10 +20,13 @@ namespace Services
         private readonly EffectCardScreen _effects;
         private readonly CombatService _combat;
         private readonly IEventBus _eventBus;
-        private readonly IDisposable _turnEnded;
+        private readonly IDisposable _turnEnded, _turnStarted;
 
         /// <summary>The invocations taken from the other player, to give back at the end of a turn of their holder.</summary>
         private readonly List<(InGameInvocationCard Card, CardOwner Holder)> _taken = new List<(InGameInvocationCard Card, CardOwner Holder)>();
+
+        /// <summary>The cards that cannot be played before the next turn (Slime).</summary>
+        private readonly HashSet<IInGameCard> _forbidden = new HashSet<IInGameCard>();
 
         public ContreBoardAdapter(ICardCollectionService cards, EffectCardScreen effects, CombatService combat, IEventBus eventBus)
         {
@@ -32,6 +35,7 @@ namespace Services
             _combat = combat ?? throw new ArgumentNullException(nameof(combat));
             _eventBus = eventBus ?? throw new ArgumentNullException(nameof(eventBus));
             _turnEnded = _eventBus.Subscribe<TurnEndEvent>(OnTurnEnded);
+            _turnStarted = _eventBus.Subscribe<TurnStartEvent>(_ => _forbidden.Clear());
         }
 
         public void SendToYellowBin(IInGameCard card)
@@ -91,6 +95,10 @@ namespace Services
         public void LockAttackForDuel(IInGameInvocationCard invocation) =>
             ((InGameInvocationCard)invocation).AttackLockedForDuel = true;
 
+        public void ForbidPlayThisTurn(IInGameCard card) => _forbidden.Add(card);
+
+        public bool IsPlayForbidden(IInGameCard card) => _forbidden.Contains(card);
+
         public IReadOnlyList<IInGameInvocationCard> DeckInvocations(CardOwner owner) =>
             SideOf(owner).Deck.OfType<InGameInvocationCard>().OrderBy(card => card.Title, StringComparer.CurrentCulture).ToList();
 
@@ -130,6 +138,10 @@ namespace Services
             return a.InvocationCards.Contains(card) || b.InvocationCards.Contains(card);
         }
 
-        public void Dispose() => _turnEnded.Dispose();
+        public void Dispose()
+        {
+            _turnEnded.Dispose();
+            _turnStarted.Dispose();
+        }
     }
 }

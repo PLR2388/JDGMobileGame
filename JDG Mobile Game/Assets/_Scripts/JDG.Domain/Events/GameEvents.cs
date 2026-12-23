@@ -200,6 +200,9 @@ namespace JDG.Domain.Events
         public bool AttackerDestroyed;
         /// <summary>Owner of the attacking invocation.</summary>
         public CardOwner AttackerOwner;
+        /// <summary>The two cards of the fight. Runtime type: IInGameInvocationCard. They may have left the board.</summary>
+        public object Attacker;
+        public object Defender;
     }
 
     /// <summary>
@@ -599,9 +602,9 @@ namespace JDG.Domain.Events
         public CardOwner Owner;
 
         /// <summary>
-        /// The card its player chose for the effect (blocker, discard, striker...), or null. Runtime type: IInGameCard.
+        /// The cards its player chose for the effect (blocker, discard, striker...), or null. Runtime type: IInGameCard.
         /// </summary>
-        public object ChosenCard;
+        public System.Collections.Generic.IReadOnlyList<object> ChosenCards;
     }
 
     /// <summary>

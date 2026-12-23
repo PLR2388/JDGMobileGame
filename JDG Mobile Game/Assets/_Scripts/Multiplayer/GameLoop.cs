@@ -264,10 +264,12 @@ public class GameLoop : MonoBehaviour
     }
 
     /// <summary>
-    /// A Contre card can take the last life points outside an attack.
+    /// A Contre card can take the last life points outside an attack, or stop an attacker that had attacks left
+    /// (Écran de fin nul): the attack button of the open menu follows.
     /// </summary>
     private void OnContreCardResolved(ContreCardResolvedEvent evt)
     {
+        if (_gameStateService.CurrentPhase == JDG.Domain.Phase.Attack) _invocationMenuService.UpdateAttackButton();
         HandlePlayerDeath();
     }
 
