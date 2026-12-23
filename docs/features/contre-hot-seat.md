@@ -31,6 +31,7 @@ The invocation, effect, equipment and field components announce the card through
 ### Turn flow
 
 - **One rule for the board touch and the next-phase button:** `GameLoop.RefreshTurnFlow` turns both off while a window is open, the overlay is up, the target selector is open or the defender chooses a protector (Patate). Nothing else in `GameLoop` toggles them.
+- **Android Back does nothing under the overlay:** the pause menu would open behind it.
 - **Touch comes back with "Continuer":** `ContreReactionPromptPresenter` publishes `ContreHandoffEndedEvent` when it hides the overlay.
 - **Who is offered a reaction:** `ContreTriggerRouter` offers only to the player who is not playing, only in the Choose and Attack phases, and not when the loss ends the game.
 
