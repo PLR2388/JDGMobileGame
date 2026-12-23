@@ -94,6 +94,7 @@ public class GameLoop : MonoBehaviour
     private IDisposable _reactionWindowClosedSubscription;
     private IDisposable _handoffEndedSubscription;
     private IDisposable _contreResolvedSubscription;
+    private IDisposable _cardPlayedSubscription;
 
     // Phase 158: Guard to prevent multiple GameOver() calls causing duplicate scene loads
     private bool _isGameOverTriggered;
@@ -204,6 +205,8 @@ public class GameLoop : MonoBehaviour
         _reactionWindowClosedSubscription = _eventBus.Subscribe<ContreReactionWindowClosedEvent>(OnContreReactionWindowClosed);
         _handoffEndedSubscription = _eventBus.Subscribe<ContreHandoffEndedEvent>(OnContreHandoffEnded);
         _contreResolvedSubscription = _eventBus.Subscribe<ContreCardResolvedEvent>(OnContreCardResolved);
+        // An effect card can take the last life points outside an attack; this event comes once the card is on the board
+        _cardPlayedSubscription = _eventBus.Subscribe<CardPlayedEvent>(_ => HandlePlayerDeath());
 
         // Defer Draw() to next frame to ensure all Start() methods complete first.
         // This fixes the race condition where Draw() might run before PlayerCards.Start()
@@ -236,6 +239,7 @@ public class GameLoop : MonoBehaviour
         _reactionWindowClosedSubscription?.Dispose();
         _handoffEndedSubscription?.Dispose();
         _contreResolvedSubscription?.Dispose();
+        _cardPlayedSubscription?.Dispose();
     }
 
     /// <summary>
@@ -382,6 +386,10 @@ public class GameLoop : MonoBehaviour
     /// </summary>
     protected virtual void NextRound()
     {
+        // Life paid in a choice window is lost after the card was put down
+        HandlePlayerDeath();
+        if (_isGameOverTriggered) return;
+
         // Phase 9: Use injected service instead of InvocationMenuManager.Instance
         _invocationMenuService.Hide();
 

@@ -47,6 +47,8 @@ The invocation, effect, equipment and field components announce the card through
 | Phase or turn change during a window or a chain | window closed, held card stays in hand; a declared attack is dropped, the turn passes once |
 | Turn passes when the window closes | the return screen names the player whose turn starts |
 | Contre that takes the last life points | the game ends, in an attack or not |
+| Effect card that takes the last life points (Bolossage gratuit, Musique de Mega Drive, Torture Ninja) | no window; the game ends once the card is on its board (`GameLoop` listens to `CardPlayedEvent`) |
+| Last life points paid in a choice window (7.5 to destroy a field card) | the game ends at the next card played or the next press on the next-phase button |
 
 ## The 22 cards
 
