@@ -38,11 +38,12 @@ namespace JDG.Application.Abilities.Contre
         void DeclareEndOfTurn(CardOwner actor, Action proceed);
     }
 
-    public sealed class AttackReactionGate : IAttackReactionGate
+    public sealed class AttackReactionGate : IAttackReactionGate, IDisposable
     {
         private readonly IEventBus _eventBus;
         private readonly IContreReactionWindowService _window;
         private readonly IContrePendingAction _pending;
+        private IDisposable _waiting; // the event bus outlives the game scene
 
         public AttackReactionGate(IEventBus eventBus, IContreReactionWindowService window, IContrePendingAction pending)
         {
@@ -97,9 +98,12 @@ namespace JDG.Application.Abilities.Contre
                 proceed();
             }
 
-            sub = _eventBus.Subscribe<ContreReactionWindowClosedEvent>(_ => Fire());
+            _waiting = sub = _eventBus.Subscribe<ContreReactionWindowClosedEvent>(_ => Fire());
             if (!_window.Offer(info)) Fire();
         }
+
+        /// <summary>The game was left while a window was open: the next game must not carry on with its attack or card.</summary>
+        public void Dispose() => _waiting?.Dispose();
 
         private AttackOutcome Snapshot() => new AttackOutcome(_pending.Cancelled, _pending.RedirectTarget, _pending.EndAttackPhase);
     }
