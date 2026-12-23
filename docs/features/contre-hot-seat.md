@@ -103,7 +103,7 @@ Checked by compiling and by reading the paths in the code. No test was written o
 | Card | What it does on a declared attack |
 |---|---|
 | Canard-signal | direct attack on an empty board: an invocation chosen in the hand or the deck takes the attack; the deck is shuffled when the card comes from it |
-| Assist' ! | the attacked invocation goes back to its owner's hand, the chosen one takes its slot and the attack |
+| Assist' ! | the attacked invocation goes back to its owner's hand, the chosen one comes on the board and takes the attack |
 | Classe de Segpa | attack cancelled, attack phase over |
 | Hitbox buguée | attack cancelled, the opponent loses the ATK of the attacker |
 | Revers du droit | attack cancelled, the opponent loses twice the ATK of the attacker |

@@ -9,15 +9,10 @@ namespace JDG.Application.Abilities.Contre
     // ============================================================================
     // Concrete Contre (counter) abilities - one per playable Contre card.
     //
-    // Fidelity note: the engine resolves combat synchronously (no interrupt window)
-    // and has no per-turn action history beyond what ContreReactionTracker observes
-    // from existing events. Each ability therefore resolves against current board
-    // state at the moment the Contre card is played, using the reaction snapshot for
-    // amounts (damage taken, invocations summoned, cards played this turn). Effects
-    // that in the physical rules interrupt a specific in-flight attack instead target
-    // the opponent's strongest / most recently summoned invocation, which is the
-    // deterministic proxy for "the attacker". Every ability performs a real state
-    // mutation - none are stubs.
+    // The cards played on a declared attack act on that attack, before its damage, through the trigger
+    // (attacker, target) and the pending action (cancel, redirect, end of the phase). The others act after the
+    // fact, on the board as it is, with the reaction snapshot for amounts (damage taken, invocations summoned,
+    // cards played this turn). Cards move through IContreBoard.
     // ============================================================================
 
     /// <summary>"Assist' !" - Swap the attacked invocation for an invocation of your hand, which takes the attack.</summary>
@@ -201,9 +196,9 @@ namespace JDG.Application.Abilities.Contre
         {
             var attacker = ContreOps.AttackerOf(c);
             var atk = attacker?.Attack ?? c.Reaction.DamageTakenThisTurn(c.Owner);
-            if (atk <= 0f) return ContreAbilityResult.Failure("No attack to reflect.");
-            ContreOps.CancelAttack(c);
-            c.PlayerService.ChangeHealth(c.Opponent, -atk);
+            if (attacker == null && atk <= 0f) return ContreAbilityResult.Failure("No attack to reflect.");
+            ContreOps.CancelAttack(c); // an attack of 0 star is cancelled too
+            if (atk > 0f) c.PlayerService.ChangeHealth(c.Opponent, -atk);
             return ContreAbilityResult.Success($"Cancelled the attack and reflected {atk} damage.");
         }
     }
@@ -362,9 +357,9 @@ namespace JDG.Application.Abilities.Contre
         {
             var attacker = ContreOps.AttackerOf(c);
             var atk = attacker?.Attack ?? c.Reaction.DamageTakenThisTurn(c.Owner);
-            if (atk <= 0f) return ContreAbilityResult.Failure("No attack to reflect.");
-            ContreOps.CancelAttack(c);
-            c.PlayerService.ChangeHealth(c.Opponent, -2f * atk);
+            if (attacker == null && atk <= 0f) return ContreAbilityResult.Failure("No attack to reflect.");
+            ContreOps.CancelAttack(c); // an attack of 0 star is cancelled too
+            if (atk > 0f) c.PlayerService.ChangeHealth(c.Opponent, -2f * atk);
             return ContreAbilityResult.Success($"Reflected {2f * atk} damage (2 x {atk}).");
         }
     }
