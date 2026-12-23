@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using JDG.Application.Cards;
 using JDG.Application.Services;
 using JDG.Domain;
@@ -39,15 +40,32 @@ namespace JDG.Application.Abilities.Contre
             if (ContreTriggerCatalog.TriggerFor(name) != trigger.Kind) return false;
             if (!_registry.TryGetAbility(name, out var ability)) return false;
 
+            var ctx = ContextFor(contreCard, owner, trigger);
+            if (ctx == null) return false;
+            try { return ability.CanActivate(ctx); }
+            catch (Exception) { return false; }
+        }
+
+        public IReadOnlyList<IInGameCard> ChoicesFor(IInGameCard contreCard, CardOwner owner, ContreTriggerInfo trigger)
+        {
+            if (contreCard != null
+                && _registry.TryGetAbility(_resolver.Resolve(contreCard.Title), out var ability)
+                && ability is IContreChoiceAbility choice
+                && ContextFor(contreCard, owner, trigger) is { } ctx)
+                return choice.Choices(ctx);
+
+            return Array.Empty<IInGameCard>();
+        }
+
+        private ContreAbilityContext ContextFor(IInGameCard contreCard, CardOwner owner, ContreTriggerInfo trigger)
+        {
             var ownerCards = _zones.GetCards(owner);
             var opponent = owner.Opponent();
             var opponentCards = _zones.GetCards(opponent);
-            if (ownerCards == null || opponentCards == null) return false;
+            if (ownerCards == null || opponentCards == null) return null;
 
-            var ctx = new ContreAbilityContext(owner, opponent, ownerCards, opponentCards,
+            return new ContreAbilityContext(owner, opponent, ownerCards, opponentCards,
                 _playerService, _reaction, contreCard, trigger, board: _board);
-            try { return ability.CanActivate(ctx); }
-            catch (Exception) { return false; }
         }
     }
 }

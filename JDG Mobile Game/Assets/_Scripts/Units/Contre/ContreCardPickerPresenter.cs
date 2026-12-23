@@ -56,6 +56,10 @@ namespace Cards.ContreCards
         private IContreCardZones _contreCardZones;
         private IEventBus _eventBus;
         private IObjectResolver _container;
+        private IContreEligibility _eligibility;
+
+        /// <summary>The Contre card played once its player has chosen the card it acts on. Null in the first step.</summary>
+        private IInGameCard _contreToPlay;
 
         private readonly List<GameObject> _spawnedSlots = new List<GameObject>();
 
@@ -65,8 +69,10 @@ namespace Cards.ContreCards
             IContreReactionWindowService reactionWindowService,
             IContreCardZones contreCardZones,
             IEventBus eventBus,
-            IObjectResolver container)
+            IObjectResolver container,
+            IContreEligibility eligibility = null)
         {
+            _eligibility = eligibility;
             _localizationService = localizationService;
             _reactionWindowService = reactionWindowService;
             _contreCardZones = contreCardZones;
@@ -91,6 +97,14 @@ namespace Cards.ContreCards
 
         private void OnCancelClicked()
         {
+            // From the second step, back to the choice of the Contre card
+            if (_contreToPlay != null)
+            {
+                Hide();
+                Show();
+                return;
+            }
+
             Hide();
             Cancelled?.Invoke();
         }
@@ -137,7 +151,7 @@ namespace Cards.ContreCards
             }
 
             LayOutPanel();
-            BuildSlots(contreCards);
+            BuildSlots(contreCards, OnCardChosen);
 
             if (panelRoot != null)
             {
@@ -192,6 +206,7 @@ namespace Cards.ContreCards
 
         public void Hide()
         {
+            _contreToPlay = null;
             HideZoomPreview();
             ClearSlots();
             if (panelRoot != null)
@@ -200,10 +215,12 @@ namespace Cards.ContreCards
             }
         }
 
-        private void BuildSlots(List<IInGameCard> cards)
+        private void BuildSlots(IReadOnlyList<IInGameCard> cards, System.Action<IInGameCard> onChosen)
         {
             ClearSlots();
             if (cardPrefab == null || cardsContainer == null) return;
+
+            ((RectTransform)cardsContainer).anchoredPosition = Vector2.zero; // the row may have been scrolled in the other step
 
             // Sized ~15% larger than the original 400x560 now that the "Choisir" button is
             // gone and cards are directly tappable - there's no button row to budget height for.
@@ -264,7 +281,7 @@ namespace Cards.ContreCards
                 var interaction = cardInstance.AddComponent<ContreCardPickerCardInteraction>();
                 var capturedCard = card;
                 interaction.Configure(
-                    onTapSelected: () => OnCardChosen(capturedCard),
+                    onTapSelected: () => onChosen(capturedCard),
                     onLongPressStart: () => ShowZoomPreview(capturedCard),
                     onLongPressEnd: HideZoomPreview);
 
@@ -277,10 +294,32 @@ namespace Cards.ContreCards
             var waitingPlayer = _reactionWindowService?.WaitingPlayer;
             if (chosenCard == null || waitingPlayer == null) return;
 
+            var choices = _eligibility?.ChoicesFor(chosenCard, waitingPlayer.Value, _reactionWindowService.CurrentTrigger);
+            if (choices != null && choices.Count > 1)
+            {
+                _contreToPlay = chosenCard;
+                if (titleText != null)
+                {
+                    titleText.SetText(string.Format(
+                        _localizationService.GetLocalizedValue(LocalizationKeys.CARDS_SELECTOR_TITLE_CHOICE_CONTRE_TARGET), chosenCard.Title));
+                }
+                BuildSlots(choices, target => Play(_contreToPlay, target));
+                return;
+            }
+
+            Play(chosenCard, choices?.FirstOrDefault());
+        }
+
+        private void Play(IInGameCard contreCard, IInGameCard target)
+        {
+            var waitingPlayer = _reactionWindowService?.WaitingPlayer;
+            if (contreCard == null || waitingPlayer == null) return;
+
             _eventBus.Publish(new ContreCardPlayRequestedEvent
             {
-                ContreCard = chosenCard,
-                Owner = waitingPlayer.Value
+                ContreCard = contreCard,
+                Owner = waitingPlayer.Value,
+                ChosenCard = target
             });
 
             Hide();

@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using JDG.Application.Cards;
 using JDG.Domain;
 using JDG.Domain.Events;
@@ -8,5 +9,8 @@ namespace JDG.Application.Abilities.Contre
     public interface IContreEligibility
     {
         bool IsEligible(IInGameCard contreCard, CardOwner owner, ContreTriggerInfo trigger);
+
+        /// <summary>The cards the player may choose among for this Contre card. Empty when its effect leaves no choice.</summary>
+        IReadOnlyList<IInGameCard> ChoicesFor(IInGameCard contreCard, CardOwner owner, ContreTriggerInfo trigger);
     }
 }

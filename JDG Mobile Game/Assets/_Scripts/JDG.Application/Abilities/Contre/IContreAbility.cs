@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using JDG.Application.Cards;
 using JDG.Application.Services;
 using JDG.Domain;
@@ -60,6 +61,9 @@ namespace JDG.Application.Abilities.Contre
         /// <summary>The moves on the two boards. Never null.</summary>
         public IContreBoard Board { get; }
 
+        /// <summary>The card the player chose for the effect (see <see cref="IContreChoiceAbility"/>), or null.</summary>
+        public object ChosenCard { get; }
+
         public ContreAbilityContext(
             CardOwner owner,
             CardOwner opponent,
@@ -70,8 +74,10 @@ namespace JDG.Application.Abilities.Contre
             IInGameCard contreCard,
             ContreTriggerInfo trigger = default,
             IContrePendingAction pending = null,
-            IContreBoard board = null)
+            IContreBoard board = null,
+            object chosenCard = null)
         {
+            ChosenCard = chosenCard;
             Board = board ?? new PlainContreBoard(ownerCards, opponentCards, playerService);
             Pending = pending;
             Trigger = trigger;
@@ -105,5 +111,15 @@ namespace JDG.Application.Abilities.Contre
 
         /// <summary>Applies the counter effect to game state.</summary>
         ContreAbilityResult Execute(ContreAbilityContext context);
+    }
+
+    /// <summary>
+    /// A counter effect that acts on a card its player chooses among several. When no valid choice came with the
+    /// play, Execute chooses by itself.
+    /// </summary>
+    public interface IContreChoiceAbility : IContreAbility
+    {
+        /// <summary>The cards the player may choose among now.</summary>
+        IReadOnlyList<IInGameCard> Choices(ContreAbilityContext context);
     }
 }

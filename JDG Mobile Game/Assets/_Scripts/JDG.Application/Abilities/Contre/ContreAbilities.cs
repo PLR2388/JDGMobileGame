@@ -20,65 +20,62 @@ namespace JDG.Application.Abilities.Contre
     // mutation - none are stubs.
     // ============================================================================
 
-    /// <summary>"Assist' !" - Special summon swap: put a field invocation back to hand and summon a hand invocation in its place.</summary>
-    public sealed class AssistAbility : IContreAbility
+    /// <summary>"Assist' !" - Swap the attacked invocation for an invocation of your hand, which takes the attack.</summary>
+    public sealed class AssistAbility : IContreChoiceAbility
     {
         public ContreAbilityName Name => ContreAbilityName.Assist;
         public string Description => "Swap one of your field invocations for an invocation in your hand.";
 
+        public IReadOnlyList<IInGameCard> Choices(ContreAbilityContext c) => ContreOps.HandInvocations(c.OwnerCards);
+
         public bool CanActivate(ContreAbilityContext c)
-            => c.OwnerCards.InvocationCards.Count > 0
-               && c.OwnerCards.HandCards.OfType<IInGameInvocationCard>().Any()
+            => ContreOps.TargetInPlay(c) != null
+               && Choices(c).Count > 0
                && (!ContreOps.IsDeclaredAttack(c) || !c.Trigger.IsDirect);
 
         public ContreAbilityResult Execute(ContreAbilityContext c)
         {
-            var fieldInvocation = (ContreOps.IsDeclaredAttack(c) ? c.Trigger.Target as IInGameInvocationCard : null)
-                                  ?? ContreOps.LastSummoned(c.OwnerCards);
-            var handInvocation = ContreOps.FirstHandInvocation(c.OwnerCards);
-            if (fieldInvocation == null || handInvocation == null)
+            var leaving = ContreOps.TargetInPlay(c);
+            var choices = Choices(c);
+            if (leaving == null || !(ContreOps.ChosenOr(c, choices, choices.FirstOrDefault()) is IInGameInvocationCard incoming))
                 return ContreAbilityResult.Failure("No invocation available to swap.");
 
-            c.Board.ReturnToHand(fieldInvocation);
-            c.OwnerCards.RemoveFromHand(handInvocation);
-            c.OwnerCards.AddToField(handInvocation);
-            if (ContreOps.IsDeclaredAttack(c)) c.Pending?.Redirect(handInvocation);
-            return ContreAbilityResult.Success($"Swapped {fieldInvocation.Title} for {handInvocation.Title}.");
+            c.Board.ReturnToHand(leaving);
+            c.OwnerCards.RemoveFromHand(incoming);
+            c.OwnerCards.AddToField(incoming); // special summon: neither its conditions nor its bonus effect
+            if (ContreOps.IsDeclaredAttack(c)) c.Pending?.Redirect(incoming);
+            return ContreAbilityResult.Success($"Swapped {leaving.Title} for {incoming.Title}.");
         }
     }
 
-    /// <summary>"Canard-signal" - When you have no invocation, special summon a blocker from hand (or the top of your deck).</summary>
-    public sealed class CanardSignalAbility : IContreAbility
+    /// <summary>"Canard-signal" - Against a direct attack on an empty field, special summon a blocker from your hand or deck.</summary>
+    public sealed class CanardSignalAbility : IContreChoiceAbility
     {
         public ContreAbilityName Name => ContreAbilityName.CanardSignal;
         public string Description => "With an empty field, special summon an invocation from your hand or deck to block.";
 
+        public IReadOnlyList<IInGameCard> Choices(ContreAbilityContext c)
+            => ContreOps.HandInvocations(c.OwnerCards).Concat(c.Board.DeckInvocations(c.Owner)).ToList();
+
         public bool CanActivate(ContreAbilityContext c)
             => c.OwnerCards.InvocationCards.Count == 0
                && (!ContreOps.IsDeclaredAttack(c) || c.Trigger.IsDirect)
-               && (c.OwnerCards.HandCards.OfType<IInGameInvocationCard>().Any() || c.OwnerCards.DeckCount > 0);
+               && Choices(c).Count > 0;
 
         public ContreAbilityResult Execute(ContreAbilityContext c)
         {
-            var handInvocation = ContreOps.FirstHandInvocation(c.OwnerCards);
-            if (handInvocation != null)
-            {
-                c.OwnerCards.RemoveFromHand(handInvocation);
-                c.OwnerCards.AddToField(handInvocation);
-                if (ContreOps.IsDeclaredAttack(c)) c.Pending?.Redirect(handInvocation); // the blocker takes the hit
-                return ContreAbilityResult.Success($"Special summoned {handInvocation.Title} from hand.");
-            }
+            var choices = Choices(c);
+            if (!(ContreOps.ChosenOr(c, choices, choices.FirstOrDefault()) is IInGameInvocationCard blocker))
+                return ContreAbilityResult.Failure("No invocation available to summon.");
 
-            var drawn = c.OwnerCards.DrawFromDeck();
-            if (drawn is IInGameInvocationCard invocation)
+            if (!c.OwnerCards.RemoveFromHand(blocker))
             {
-                c.OwnerCards.AddToField(invocation);
-                if (ContreOps.IsDeclaredAttack(c)) c.Pending?.Redirect(invocation);
-                return ContreAbilityResult.Success($"Special summoned {invocation.Title} from deck.");
+                c.OwnerCards.RemoveFromDeck(blocker);
+                c.Board.ShuffleDeck(c.Owner);
             }
-
-            if (drawn != null) c.OwnerCards.AddToHand(drawn); // not an invocation - keep it in hand
-            return ContreAbilityResult.Failure("No invocation available to summon.");
+            c.OwnerCards.AddToField(blocker); // special summon: neither its conditions nor its bonus effect
+            if (ContreOps.IsDeclaredAttack(c)) c.Pending?.Redirect(blocker); // the blocker takes the hit
+            return ContreAbilityResult.Success($"Special summoned {blocker.Title}.");
         }
     }
 
@@ -242,34 +239,31 @@ namespace JDG.Application.Abilities.Contre
         }
     }
 
-    /// <summary>"Kenavo !" - Strike first with your invocation; if the attacker dies, the attack is cancelled.</summary>
-    public sealed class KenavoAbility : IContreAbility
+    /// <summary>"Kenavo !" - One of your invocations attacks the attacker first; if the attacker dies, its attack is cancelled.</summary>
+    public sealed class KenavoAbility : IContreChoiceAbility
     {
         public ContreAbilityName Name => ContreAbilityName.Kenavo;
         public string Description => "Attack first with your invocation; destroy the attacker if you can, cancelling its attack.";
 
+        public IReadOnlyList<IInGameCard> Choices(ContreAbilityContext c) => c.OwnerCards.InvocationCards;
+
         public bool CanActivate(ContreAbilityContext c)
-            => c.OwnerCards.InvocationCards.Count > 0 && c.OpponentCards.InvocationCards.Count > 0
+            => c.OwnerCards.InvocationCards.Count > 0 && ContreOps.AttackerInPlay(c) != null
                && (!ContreOps.IsDeclaredAttack(c) || !c.Trigger.IsDirect);
 
         public ContreAbilityResult Execute(ContreAbilityContext c)
         {
-            var mine = (ContreOps.IsDeclaredAttack(c) ? c.Trigger.Target as IInGameInvocationCard : null)
-                       ?? ContreOps.Strongest(c.OwnerCards);
-            var attacker = ContreOps.AttackerOf(c);
-            if (mine == null || attacker == null) return ContreAbilityResult.Failure("Missing invocation for the exchange.");
+            var attacker = ContreOps.AttackerInPlay(c);
+            var automatic = ContreOps.TargetInPlay(c) ?? ContreOps.Strongest(c.OwnerCards);
+            if (attacker == null || !(ContreOps.ChosenOr(c, Choices(c), automatic) is IInGameInvocationCard striker))
+                return ContreAbilityResult.Failure("Missing invocation for the exchange.");
 
-            if (mine.Attack >= attacker.Defense)
-            {
-                c.Board.SendToYellowBin(attacker);
-                ContreOps.CancelAttack(c);
-                return ContreAbilityResult.Success($"{mine.Title} destroyed {attacker.Title}; attack cancelled.");
-            }
+            var strike = c.Board.Strike(striker, attacker);
+            if (!strike.DefenderDied) // the suspended attack goes on
+                return ContreAbilityResult.Success($"{striker.Title} could not destroy {attacker.Title} ({strike.Difference}); the attack goes on.");
 
-            // Attacker survives: the pre-emptive strike still suspends the attack this turn.
-            attacker.BlockAttack();
-            c.Pending?.Cancel();
-            return ContreAbilityResult.Success($"{mine.Title} could not destroy {attacker.Title}; attack suspended.");
+            ContreOps.CancelAttack(c);
+            return ContreAbilityResult.Success($"{striker.Title} destroyed {attacker.Title} ({strike.Difference}); attack cancelled.");
         }
     }
 
@@ -375,27 +369,26 @@ namespace JDG.Application.Abilities.Contre
         }
     }
 
-    /// <summary>"Salut métalleux" - Cancel the attack and take control of the attacking invocation.</summary>
+    /// <summary>"Salut métalleux" - Cancel the attack; the attacker is yours until the end of your next turn if you have a free slot.</summary>
     public sealed class SalutMetalleuxAbility : IContreAbility
     {
         public ContreAbilityName Name => ContreAbilityName.SalutMetalleux;
         public string Description => "Cancel the attack and take control of the attacking invocation.";
 
+        // A full field does not prevent the card: the attack is cancelled all the same
         public bool CanActivate(ContreAbilityContext c)
-            => c.OpponentCards.InvocationCards.Count > 0 && ContreOps.HasFieldRoom(c.OwnerCards)
-               && (!ContreOps.IsDeclaredAttack(c) || !c.Trigger.IsDirect);
+            => ContreOps.AttackerInPlay(c) != null && (!ContreOps.IsDeclaredAttack(c) || !c.Trigger.IsDirect);
 
         public ContreAbilityResult Execute(ContreAbilityContext c)
         {
-            var attacker = ContreOps.AttackerOf(c);
+            var attacker = ContreOps.AttackerInPlay(c);
             if (attacker == null) return ContreAbilityResult.Failure("No opponent invocation to seize.");
-            if (!ContreOps.HasFieldRoom(c.OwnerCards)) return ContreAbilityResult.Failure("Your field is full.");
 
-            c.OpponentCards.RemoveFromField(attacker);
-            attacker.ControlCard();
-            attacker.BlockAttack();
-            c.OwnerCards.AddToField(attacker);
-            c.Pending?.Cancel();
+            ContreOps.CancelAttack(c);
+            if (!ContreOps.HasFieldRoom(c.OwnerCards))
+                return ContreAbilityResult.Success($"Cancelled the attack of {attacker.Title}; no free slot to take it.");
+
+            c.Board.TakeControl(attacker, c.Owner);
             return ContreAbilityResult.Success($"Took control of {attacker.Title}.");
         }
     }
@@ -504,18 +497,21 @@ namespace JDG.Application.Abilities.Contre
     }
 
     /// <summary>"Étouffé sous les jeux de merde" - Discard a card to cancel the attack and destroy the attacker.</summary>
-    public sealed class EtouffeSousLesJeuxDeMerdeAbility : IContreAbility
+    public sealed class EtouffeSousLesJeuxDeMerdeAbility : IContreChoiceAbility
     {
         public ContreAbilityName Name => ContreAbilityName.EtouffeSousLesJeuxDeMerde;
         public string Description => "Discard a card to cancel the attack and send the attacker to the graveyard.";
 
+        public IReadOnlyList<IInGameCard> Choices(ContreAbilityContext c)
+            => c.OwnerCards.HandCards.Where(h => !ReferenceEquals(h, c.ContreCard)).ToList();
+
         public bool CanActivate(ContreAbilityContext c)
-            => ContreOps.DiscardCandidate(c) != null && c.OpponentCards.InvocationCards.Count > 0;
+            => ContreOps.DiscardCandidate(c) != null && ContreOps.AttackerInPlay(c) != null;
 
         public ContreAbilityResult Execute(ContreAbilityContext c)
         {
-            var discard = ContreOps.DiscardCandidate(c);
-            var attacker = ContreOps.AttackerOf(c);
+            var discard = ContreOps.ChosenOr(c, Choices(c), ContreOps.DiscardCandidate(c));
+            var attacker = ContreOps.AttackerInPlay(c);
             if (discard == null || attacker == null) return ContreAbilityResult.Failure("Missing discard or target.");
 
             c.Board.SendToYellowBin(discard);

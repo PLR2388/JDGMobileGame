@@ -155,7 +155,7 @@ namespace JDG.Application.Abilities.Contre
             {
                 var context = new ContreAbilityContext(
                     owner, opponent, ownerCards, opponentCards, _playerService, _reaction, card,
-                    _window != null ? _window.CurrentTrigger : default, _pending, _board);
+                    _window != null ? _window.CurrentTrigger : default, _pending, _board, evt.ChosenCard);
 
                 try
                 {

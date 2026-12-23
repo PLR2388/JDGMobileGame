@@ -36,6 +36,7 @@
     "CHANGE_ORDER_CARTES": "Change l'ordre des cartes (Non si pas voulu)",
     "CHOICE_CARD_FROM_DECK_YELLOW": "Choix de la carte à aller chercher",
     "CHOICE_CONTRE_REACTION": "Choisis une carte Contre à jouer en réaction",
+    "CHOICE_CONTRE_TARGET": "Choisis une carte pour {0}",
     "CHOICE_CONTROLLED_INVOCATION": "Choix de la carte à controller",
     "CHOICE_DESTROY_CARD": "Carte à détruire",
     "CHOICE_DESTROY_FIELD_CARD": "Carte terrain à détruire",

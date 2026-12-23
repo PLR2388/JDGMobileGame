@@ -93,3 +93,25 @@ Layout, in canvas units (2340 wide, scaled by the width, inside the safe area; c
 
 Still to do by hand: a duel on a phone, and both screens on a small phone and a tablet.
 Open rule question: may Cependant or Sauvegarde effacée save a player who reaches 0? Today the game ends.
+
+## Board rules and attack-time cards (2026-12-23)
+Checked by compiling and by reading the paths in the code. No test was written or run, and nothing was played.
+
+- **Moves:** every ability moves cards through `IContreBoard` (`ContreBoardAdapter` in the game). It uses the rules of `EffectCardScreen`, `InvocationCardScreen` and `CombatService`: equipment off first, effects undone, the bin or the hand of the owner, Turbo Cradozaure.
+- **Choice step:** an ability that implements `IContreChoiceAbility` lists its choices. With more than one, the picker shows them in the same panel after the Contre card is tapped; "Retour" goes back to the Contre cards. The deck is listed by title, so its order stays secret.
+
+| Card | What it does on a declared attack |
+|---|---|
+| Canard-signal | direct attack on an empty board: an invocation chosen in the hand or the deck takes the attack; the deck is shuffled when the card comes from it |
+| Assist' ! | the attacked invocation goes back to its owner's hand, the chosen one takes its slot and the attack |
+| Classe de Segpa | attack cancelled, attack phase over |
+| Hitbox buguée | attack cancelled, the opponent loses the ATK of the attacker |
+| Revers du droit | attack cancelled, the opponent loses twice the ATK of the attacker |
+| Étouffé sous les jeux de merde | the chosen hand card is discarded, the attacker is destroyed, attack cancelled |
+| Salut métalleux | attack cancelled; with a free slot the attacker changes side until the end of the next turn of its new holder, who can attack with it |
+| Kenavo ! | the chosen invocation fights the attacker first, life lost as in an attack; the attack is cancelled only if the attacker dies |
+
+Open rule questions:
+- Revers du droit: does "lui est renvoyée" mean the invocation instead of the player? Today the player loses the life.
+- Salut métalleux: where does the invocation go when its owner's board is full at the end of the control? Today, the owner's hand.
+- Kenavo !: may an invocation that a card forbids to attack (Cicatrice maudite, Starlight Unicorn) strike? Today it may.

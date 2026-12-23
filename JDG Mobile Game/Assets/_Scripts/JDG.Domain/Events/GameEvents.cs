@@ -595,6 +595,11 @@ namespace JDG.Domain.Events
         /// </summary>
         public object ContreCard;
         public CardOwner Owner;
+
+        /// <summary>
+        /// The card its player chose for the effect (blocker, discard, striker...), or null. Runtime type: IInGameCard.
+        /// </summary>
+        public object ChosenCard;
     }
 
     /// <summary>

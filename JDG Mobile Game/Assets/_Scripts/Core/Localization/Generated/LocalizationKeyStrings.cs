@@ -129,6 +129,7 @@ namespace JDG.Core
             { LocalizationKeys.CONTRE_HANDOFF_PASS, "CONTRE_HANDOFF_PASS" },
             { LocalizationKeys.CONTRE_HANDOFF_RETURN, "CONTRE_HANDOFF_RETURN" },
             { LocalizationKeys.CONTRE_HANDOFF_CONTINUE, "CONTRE_HANDOFF_CONTINUE" },
+            { LocalizationKeys.CARDS_SELECTOR_TITLE_CHOICE_CONTRE_TARGET, "CARDS_SELECTOR_TITLE.CHOICE_CONTRE_TARGET" },
         };
     }
 }

@@ -41,10 +41,6 @@ namespace JDG.Application.Abilities.Contre
         public static bool HasFieldRoom(IPlayerCardCollection cards)
             => cards.InvocationCards.Count < MaxFieldInvocations;
 
-        /// <summary>First invocation card sitting in a collection's hand, or null.</summary>
-        public static IInGameInvocationCard FirstHandInvocation(IPlayerCardCollection cards)
-            => cards.HandCards.OfType<IInGameInvocationCard>().FirstOrDefault();
-
         /// <summary>Whether a collection holds a Contre card in hand.</summary>
         public static IInGameCard FirstHandContre(IPlayerCardCollection cards)
             => cards.HandCards.FirstOrDefault(c => c.Type == CardType.Contre);
@@ -62,6 +58,28 @@ namespace JDG.Application.Abilities.Contre
             if (c.Pending != null) c.Pending.Cancel();
             else BlockAllAttacks(c.OpponentCards);
         }
+
+        /// <summary>The attacking invocation while it is still on the opponent's board, else null.</summary>
+        public static IInGameInvocationCard AttackerInPlay(ContreAbilityContext c)
+        {
+            var attacker = AttackerOf(c);
+            return c.OpponentCards.InvocationCards.FirstOrDefault(i => ReferenceEquals(i, attacker));
+        }
+
+        /// <summary>The attacked invocation while it is still on its board, else null. Outside an attack, the last summoned.</summary>
+        public static IInGameInvocationCard TargetInPlay(ContreAbilityContext c)
+        {
+            var target = c.Trigger.Target ?? LastSummoned(c.OwnerCards);
+            return c.OwnerCards.InvocationCards.FirstOrDefault(i => ReferenceEquals(i, target));
+        }
+
+        /// <summary>The invocations of a hand.</summary>
+        public static List<IInGameInvocationCard> HandInvocations(IPlayerCardCollection cards)
+            => cards.HandCards.OfType<IInGameInvocationCard>().ToList();
+
+        /// <summary>The card the player chose when it is one of the choices, else the automatic one.</summary>
+        public static IInGameCard ChosenOr(ContreAbilityContext c, IReadOnlyList<IInGameCard> choices, IInGameCard automatic)
+            => choices.FirstOrDefault(card => ReferenceEquals(card, c.ChosenCard)) ?? automatic;
 
         /// <summary>First hand card that is not the Contre card being played.</summary>
         public static IInGameCard DiscardCandidate(ContreAbilityContext c)
