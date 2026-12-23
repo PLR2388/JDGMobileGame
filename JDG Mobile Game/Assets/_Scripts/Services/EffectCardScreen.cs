@@ -296,10 +296,10 @@ public class EffectCardScreen : IEffectCardScreen
                         AddUndo(self, () =>
                         {
                             if (!p.InvocationCards.Contains(invocation)) return; // gone from the board meanwhile
-                            invocation.UnblockAttack();
                             invocation.FreeCard();
                             p.InvocationCards.Remove(invocation);
                             o.InvocationCards.Add(invocation);
+                            invocation.UnblockAttack(); // after the board: coming back is not a summon (Cicatrice maudite)
                             invocation.ResetNewTurn(); // back at its owner on a turn of its owner
                         });
                     });

@@ -529,6 +529,7 @@ namespace Services
                 card.OwnStars = null;
                 card.AttackDivisor = 1f;
                 card.DefenseDivisor = 1f;
+                card.UnblockAttack();
                 if (Has(card, AbilityName.CantBeAttackKill) || Has(card, AbilityName.CantBeAttackIfComics))
                     card.CantBeAttack = false;
                 if (Has(card, AbilityName.CanOnlyAttackItself))

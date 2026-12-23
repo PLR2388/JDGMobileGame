@@ -469,6 +469,7 @@ public class GameLoop : MonoBehaviour
                 if (_combatService.IsAttackPending)
                 {
                     _waitingForDefender = true;
+                    _invocationMenuService.Hide();
                     if (nextPhaseButton != null) nextPhaseButton.SetActive(false);
                     return;
                 }
