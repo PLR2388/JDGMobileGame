@@ -143,6 +143,7 @@ namespace Cards.ContreCards
         private void HideOverlay()
         {
             if (_overlay != null) _overlay.SetActive(false);
+            _eventBus.Publish(new ContreHandoffEndedEvent());
         }
 
         private string Loc(string key) => _localizationService.GetLocalizedValue(key);

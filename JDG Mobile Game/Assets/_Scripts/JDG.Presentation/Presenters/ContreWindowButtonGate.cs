@@ -18,6 +18,15 @@ namespace JDG.Presentation.Presenters
             _button = button;
         }
 
+        /// <summary>
+        /// Shows or hides the button from what the game knows now, with no memory of its previous state: a window
+        /// that opened while the button was already hidden would otherwise hide it for good.
+        /// </summary>
+        public void SetBlocked(bool isBlocked)
+        {
+            if (_button != null) _button.SetActive(!isBlocked);
+        }
+
         public void OnWindowOpened()
         {
             if (_button == null || _isOpen) return;

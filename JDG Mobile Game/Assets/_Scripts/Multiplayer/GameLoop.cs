@@ -92,12 +92,16 @@ public class GameLoop : MonoBehaviour
     private IDisposable _attackExecutedSubscription;
     private IDisposable _reactionWindowOpenedSubscription;
     private IDisposable _reactionWindowClosedSubscription;
+    private IDisposable _handoffEndedSubscription;
+    private IDisposable _contreResolvedSubscription;
 
     // Phase 158: Guard to prevent multiple GameOver() calls causing duplicate scene loads
     private bool _isGameOverTriggered;
 
-    // The touch and the next-phase button are off until the defending player has chosen who takes the attack
-    private bool _waitingForDefender;
+    // What holds the turn, besides an open reaction window (see RefreshTurnFlow)
+    private bool _waitingForDefender; // the defending player is choosing who takes the attack
+    private bool _targetSelectorOpen; // the attacking player is choosing a target
+    private bool _handoffVisible;     // the pass-the-phone overlay covers the board
 
     /// <summary>
     /// VContainer injection point. Called before Start().
@@ -190,6 +194,8 @@ public class GameLoop : MonoBehaviour
         _contreWindowButtonGate = new ContreWindowButtonGate(nextPhaseButton);
         _reactionWindowOpenedSubscription = _eventBus.Subscribe<ContreReactionWindowOpenedEvent>(OnContreReactionWindowOpened);
         _reactionWindowClosedSubscription = _eventBus.Subscribe<ContreReactionWindowClosedEvent>(OnContreReactionWindowClosed);
+        _handoffEndedSubscription = _eventBus.Subscribe<ContreHandoffEndedEvent>(OnContreHandoffEnded);
+        _contreResolvedSubscription = _eventBus.Subscribe<ContreCardResolvedEvent>(OnContreCardResolved);
 
         // Defer Draw() to next frame to ensure all Start() methods complete first.
         // This fixes the race condition where Draw() might run before PlayerCards.Start()
@@ -220,27 +226,49 @@ public class GameLoop : MonoBehaviour
         _attackExecutedSubscription?.Dispose();
         _reactionWindowOpenedSubscription?.Dispose();
         _reactionWindowClosedSubscription?.Dispose();
+        _handoffEndedSubscription?.Dispose();
+        _contreResolvedSubscription?.Dispose();
     }
 
     /// <summary>
-    /// Reactive Contre window opened: block board touch and hide the next-phase button so the
-    /// active player can't advance the turn while the waiting player may still react.
-    /// Mirrors the existing DisplayAvailableOpponent() idiom of disabling touch detection
-    /// during a modal-like interaction.
+    /// The only place that turns the board touch and the next-phase button on or off: both are off while
+    /// anything holds the turn. Call it after each change of one of these states.
+    /// </summary>
+    private void RefreshTurnFlow()
+    {
+        var isHeld = _contreReactionWindowService.IsOpen || _handoffVisible || _waitingForDefender || _targetSelectorOpen;
+
+        if (isHeld) _inputManager.DisableDetectionTouch();
+        else _inputManager.EnableDetectionTouch();
+        _contreWindowButtonGate.SetBlocked(isHeld);
+    }
+
+    /// <summary>
+    /// Reactive Contre window opened: the overlay covers the board from now until the active player has the phone back.
     /// </summary>
     private void OnContreReactionWindowOpened(ContreReactionWindowOpenedEvent evt)
     {
-        _inputManager.DisableDetectionTouch();
-        _contreWindowButtonGate?.OnWindowOpened();
+        _handoffVisible = true;
+        RefreshTurnFlow();
+    }
+
+    private void OnContreReactionWindowClosed(ContreReactionWindowClosedEvent evt)
+    {
+        RefreshTurnFlow();
+    }
+
+    private void OnContreHandoffEnded(ContreHandoffEndedEvent evt)
+    {
+        _handoffVisible = false;
+        RefreshTurnFlow();
     }
 
     /// <summary>
-    /// Reactive Contre window closed: restore normal turn-flow input.
+    /// A Contre card can take the last life points outside an attack.
     /// </summary>
-    private void OnContreReactionWindowClosed(ContreReactionWindowClosedEvent evt)
+    private void OnContreCardResolved(ContreCardResolvedEvent evt)
     {
-        _inputManager.EnableDetectionTouch();
-        _contreWindowButtonGate?.OnWindowClosed();
+        HandlePlayerDeath();
     }
 
     #region UI Interaction
@@ -362,7 +390,13 @@ public class GameLoop : MonoBehaviour
             case JDG.Domain.Phase.End:
                 if (_attackReactionGate != null)
                 {
-                    _attackReactionGate.DeclareEndOfTurn(_gameStateService.CurrentPlayer.ToCardOwner(), EndTurnPhase);
+                    var player = _gameStateService.CurrentPlayer.ToCardOwner();
+                    _attackReactionGate.DeclareEndOfTurn(player, () =>
+                    {
+                        // The turn passes once, and not after the end of the game
+                        if (_isGameOverTriggered || _gameStateService.CurrentPlayer.ToCardOwner() != player) return;
+                        EndTurnPhase();
+                    });
                 }
                 else
                 {
@@ -473,9 +507,9 @@ public class GameLoop : MonoBehaviour
 #if UNITY_EDITOR
         Debug.Log($"GameLoop.DisplayAvailableOpponent: Found {notEmptyOpponent?.Count ?? 0} valid targets");
 #endif
+        _targetSelectorOpen = true;
+        RefreshTurnFlow();
         DisplayOpponentMessageBox(notEmptyOpponent);
-        // Phase 19-20: Use injected InputManager instead of .Instance
-        _inputManager.DisableDetectionTouch();
     }
 
     /// <summary>
@@ -509,23 +543,20 @@ public class GameLoop : MonoBehaviour
 #endif
         void OnCardSelected(IInGameInvocationCard selectedCard)
         {
+            _targetSelectorOpen = false;
             if (selectedCard != null)
             {
                 // Phase 166: Opponent is now IInGameInvocationCard, no cast needed
                 _combatService.Opponent = selectedCard;
                 DeclareAttack(selectedCard);
-
-                // The defending player is choosing who takes the attack: the touch stays off (OnAttackExecuted resumes it)
-                if (_waitingForDefender) return;
             }
-            // Phase 19-20: Use injected InputManager instead of .Instance
-            _inputManager.EnableDetectionTouch();
+            RefreshTurnFlow();
         }
 
         void OnCancelled()
         {
-            // Phase 19-20: Use injected InputManager instead of .Instance
-            _inputManager.EnableDetectionTouch();
+            _targetSelectorOpen = false;
+            RefreshTurnFlow();
         }
 
         // Phase 127: Use CardSelectorPresenter directly with interface types
@@ -547,20 +578,26 @@ public class GameLoop : MonoBehaviour
             IsDirect = isDirect
         };
 
+        var phase = _gameStateService.CurrentPhase;
+
         _attackReactionGate.Declare(info, outcome =>
         {
-            if (outcome.Cancelled)
+            // The window was closed by the end of the phase, of the turn or of the game: there is no attack any more
+            if (_gameStateService.CurrentPhase != phase || _gameStateService.CurrentPlayer.ToCardOwner() != info.Actor)
+                return;
+
+            var finalTarget = outcome.RedirectTarget as IInGameInvocationCard ?? target;
+            if (outcome.Cancelled || !CanStillFight(attacker, finalTarget))
             {
                 // Attack consumed without damage.
                 attacker?.AttackTurnDone();
                 _invocationMenuService.UpdateAttackButton();
                 HandlePlayerDeath();
+                if (outcome.EndAttackPhase && !_isGameOverTriggered) NextRound();
                 return;
             }
 
-            if (outcome.RedirectTarget is IInGameInvocationCard redirected)
-                _combatService.Opponent = redirected;
-
+            _combatService.Opponent = finalTarget;
             ComputeAttack();
 
             // The defending player is choosing who takes the attack: the turn waits (OnAttackExecuted resumes it)
@@ -568,9 +605,20 @@ public class GameLoop : MonoBehaviour
             {
                 _waitingForDefender = true;
                 _invocationMenuService.Hide();
-                if (nextPhaseButton != null) nextPhaseButton.SetActive(false);
+                RefreshTurnFlow();
             }
         });
+    }
+
+    /// <summary>
+    /// A reaction may have moved the two cards of the attack: the attacker must still be on its board, and the target
+    /// on the defending one (or be the player).
+    /// </summary>
+    private bool CanStillFight(IInGameInvocationCard attacker, IInGameInvocationCard target)
+    {
+        return _cardCollectionService.GetCurrentPlayerCards().InvocationCards.Any(card => ReferenceEquals(card, attacker))
+               && (target.Title == CardNameMappings.CardNameMap[CardNames.Player]
+                   || _cardCollectionService.GetOpponentPlayerCards().InvocationCards.Any(card => ReferenceEquals(card, target)));
     }
 
     protected void ComputeAttack()
@@ -587,11 +635,11 @@ public class GameLoop : MonoBehaviour
     /// </summary>
     private void OnAttackExecuted(AttackExecutedEvent evt)
     {
+        // Only then: the tutorial gets this event too, and drives the touch and the button itself
         if (_waitingForDefender)
         {
             _waitingForDefender = false;
-            if (nextPhaseButton != null) nextPhaseButton.SetActive(true);
-            _inputManager.EnableDetectionTouch();
+            RefreshTurnFlow();
         }
 
         HandlePlayerDeath();

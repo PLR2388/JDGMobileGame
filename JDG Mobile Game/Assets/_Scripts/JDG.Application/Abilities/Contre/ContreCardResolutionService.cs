@@ -34,6 +34,7 @@ namespace JDG.Application.Abilities.Contre
 
         private readonly IDisposable _subscription;
         private readonly IDisposable _chainPassedSub;
+        private readonly IDisposable _windowClosedSub;
         private ContreCardPlayRequestedEvent? _deferred;
         private bool _disposed;
 
@@ -64,6 +65,8 @@ namespace JDG.Application.Abilities.Contre
                 _deferred = null;
                 Resolve(held);
             });
+            // A turn or phase change closes the window without an answer: the held card stays in its owner's hand.
+            _windowClosedSub = _eventBus.Subscribe<ContreReactionWindowClosedEvent>(_ => _deferred = null);
         }
 
         private void OnContrePlayRequested(ContreCardPlayRequestedEvent evt)
@@ -209,6 +212,7 @@ namespace JDG.Application.Abilities.Contre
             if (_disposed) return;
             _subscription?.Dispose();
             _chainPassedSub?.Dispose();
+            _windowClosedSub?.Dispose();
             _disposed = true;
         }
     }

@@ -411,10 +411,10 @@ public class CombatService : ICombatService
         {
             case Spared.Held:
                 // F66: the attacker that cannot be destroyed stays, and its player loses the difference
-                currentPlayerStatus.ChangePv(-resultAttack);
+                LoseDifference(playerCards, currentPlayerStatus, resultAttack);
                 return false;
             case Spared.No when HandleCardDeath(attacker, playerCards, opponentCards):
-                currentPlayerStatus.ChangePv(-resultAttack);
+                LoseDifference(playerCards, currentPlayerStatus, resultAttack);
                 return true;
             default:
                 return false;
@@ -465,10 +465,27 @@ public class CombatService : ICombatService
         if (Spare(attackedCard, _attacker, opponentCards, playerCards) == Spared.No &&
             HandleCardDeath(attackedCard, opponentCards, playerCards))
         {
-            opponentPlayerStatus.ChangePv(resultAttack);
+            LoseDifference(opponentCards, opponentPlayerStatus, -resultAttack);
             return true;
         }
         return false;
+    }
+
+    /// <summary>
+    /// The player loses the difference of the fight, announced as the damage of a direct hit is.
+    /// </summary>
+    private void LoseDifference(PlayerCards side, PlayerStatus status, float amount)
+    {
+        status.ChangePv(-amount);
+        var health = status.GetCurrentHealth();
+        _eventBus?.Publish(new PlayerDamagedEvent
+        {
+            PlayerId = side.IsPlayerOne ? JDG.Domain.CardOwner.Player1 : JDG.Domain.CardOwner.Player2,
+            Damage = amount,
+            HealthDamage = amount,
+            CurrentHealth = health,
+            IsDefeated = health <= 0f
+        });
     }
 
     private enum Spared { No, ByEquipment, Held }

@@ -651,6 +651,14 @@ namespace JDG.Domain.Events
     }
 
     /// <summary>
+    /// Published when the active player has the phone back and hides the pass-the-phone overlay:
+    /// from there the board can be played again.
+    /// </summary>
+    public struct ContreHandoffEndedEvent
+    {
+    }
+
+    /// <summary>
     /// Published when the counter player of a Contre chain passes (or closes) without answering,
     /// so the held Contre card can resolve normally.
     /// </summary>
