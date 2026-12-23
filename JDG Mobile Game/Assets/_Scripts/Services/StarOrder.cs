@@ -30,8 +30,8 @@ namespace Services
         /// The stars of the card before its equipment: own (or base) stars, plus the field card, plus the other invocations.
         /// </summary>
         public (float Attack, float Defense) BeforeEquipment(InGameInvocationCard card) =>
-            ((card.OwnStars ?? card.BaseAttack) + card.FieldAttack + card.AuraAttack,
-             (card.OwnStars ?? card.BaseDefense) + card.FieldDefense + card.AuraDefense);
+            ((card.OwnStars ?? card.BaseAttack) / card.AttackDivisor + card.FieldAttack + card.AuraAttack,
+             (card.OwnStars ?? card.BaseDefense) / card.DefenseDivisor + card.FieldDefense + card.AuraDefense);
 
         /// <summary>
         /// Works the Attack and Defense of the card out again, in the order. Changes no flag of the card except
@@ -59,11 +59,8 @@ namespace Services
                     // the abilities that follow the hand are asked at once, with the hand as it is now
                     Execute(equipment, AbilityTrigger.OnHandChange, context);
 
-                    // CardSyncService.SyncCardState always writes AttackBlocked from the linked card, which never copies it
-                    var blocked = card.IsAttackBlocked;
                     _cardSyncService.SyncCardState(linked);
                     _cardSyncService.ClearMapping(linked);
-                    if (blocked) card.BlockAttack();
                 }
 
                 equipment.GivenAttack = card.Attack - a;

@@ -133,6 +133,15 @@ namespace JDG.Infrastructure.Cards
         public float? OwnStars { get; set; }
 
         /// <summary>
+        /// What the card divided its own attack by to destroy a field card (Koaloutre-Ornithambas: 2).
+        /// 1 otherwise, and again when the card leaves the board.
+        /// </summary>
+        public float AttackDivisor { get; set; } = 1f;
+
+        /// <summary>The same for the defence (Lolhitler: 2).</summary>
+        public float DefenseDivisor { get; set; } = 1f;
+
+        /// <summary>
         /// F65: what the effect cards do to the stars of the card, in the order they were played.
         /// Empty at first, cleared when the card leaves the board.
         /// </summary>

@@ -279,7 +279,7 @@ namespace JDG.DI
 
             // SACRIFICE ABILITIES
             registry.Register(JDG.Domain.AbilityName.SacrificeArchibaldVonGrenier, () => sacrificeFactory.CreateSacrificeCard(JDG.Domain.AbilityName.SacrificeArchibaldVonGrenier, "Archibald Von Grenier"));
-            registry.Register(JDG.Domain.AbilityName.SacrificeBenzaieJeune, () => sacrificeFactory.CreateSacrificeCard(JDG.Domain.AbilityName.SacrificeBenzaieJeune, "Benzaie Jeune"));
+            registry.Register(JDG.Domain.AbilityName.SacrificeBenzaieJeune, () => sacrificeFactory.CreateSacrificeCard(JDG.Domain.AbilityName.SacrificeBenzaieJeune, "Benzaie jeune"));
             registry.Register(JDG.Domain.AbilityName.SacrificeJoueurDuGrenier, () => sacrificeFactory.CreateSacrificeCard(JDG.Domain.AbilityName.SacrificeJoueurDuGrenier, "Joueur Du Grenier"));
             registry.Register(JDG.Domain.AbilityName.SacrificeWizard, () => sacrificeFactory.CreateSacrificeCard(JDG.Domain.AbilityName.SacrificeWizard, "Wizard"));
             registry.Register(JDG.Domain.AbilityName.SacrificeSebDuGrenier, () => sacrificeFactory.CreateSacrificeCard(JDG.Domain.AbilityName.SacrificeSebDuGrenier, "Seb Du Grenier"));

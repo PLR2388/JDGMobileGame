@@ -27,6 +27,7 @@ namespace Services
         private const int DeathsBeforeStayingDead = 5;
         private const float BoostedStars = 4.5f;
         private const float AuraStar = 0.5f;
+        private const float HalvedBy = 2f;
 
         private const string BenzaieJeune = "Benzaie jeune";
         private const string StarlightUnicorn = "Starlight Unicorn";
@@ -69,8 +70,35 @@ namespace Services
             AbilityName.GetForetElfesSylvains,
             AbilityName.Draw2Cards,
             AbilityName.Win1Atk1DefDeveloper,
-            AbilityName.Win1ATK1DefJaponWith2ATK2DEFCondition
+            AbilityName.Win1ATK1DefJaponWith2ATK2DEFCondition,
+            // The cards that ask for a sacrifice their player may have to choose, and what they do next
+            AbilityName.SacrificeArchibaldVonGrenier,
+            AbilityName.AddSpatialFromDeck,
+            AbilityName.Sacrifice3Atk3Def,
+            AbilityName.ChangeFieldWithFieldFromDeck,
+            AbilityName.SacrificeDeveloper3Atk3Def,
+            AbilityName.SacrificeHardCorner3Atk3Def,
+            AbilityName.SacrificeWizard,
+            AbilityName.Sacrifice2Japan,
+            AbilityName.DestroyFieldATK,
+            AbilityName.Sacrifice2Incarnation,
+            AbilityName.DestroyFieldDEF,
+            AbilityName.KillOpponentInvocation,
+            AbilityName.SkipOpponentAttackEveryTurn
         };
+
+        /// <summary>The sacrifice a card asks for when it is put down: how many invocations of its side, and which ones.</summary>
+        private static readonly Dictionary<AbilityName, (int Count, Func<InGameInvocationCard, bool> Fits)> Sacrifices =
+            new Dictionary<AbilityName, (int Count, Func<InGameInvocationCard, bool> Fits)>
+            {
+                { AbilityName.SacrificeArchibaldVonGrenier, (1, each => each.Title == "Archibald Von Grenier") },
+                { AbilityName.Sacrifice3Atk3Def, (1, HasThreeStars) },
+                { AbilityName.SacrificeDeveloper3Atk3Def, (2, each => HasThreeStars(each) && InFamily(each, CardFamily.Developer)) },
+                { AbilityName.SacrificeHardCorner3Atk3Def, (2, each => HasThreeStars(each) && InFamily(each, CardFamily.HardCorner)) },
+                { AbilityName.SacrificeWizard, (1, each => InFamily(each, CardFamily.Wizard)) },
+                { AbilityName.Sacrifice2Japan, (2, each => InFamily(each, CardFamily.Japan)) },
+                { AbilityName.Sacrifice2Incarnation, (2, each => InFamily(each, CardFamily.Incarnation)) }
+            };
 
         private readonly IDialogService _dialogs;
         private readonly ILocalizationService _text;
@@ -98,6 +126,12 @@ namespace Services
             if (!(card is InGameInvocationCard c) || !(owner is PlayerCards p) || !(opponent is PlayerCards o)) return;
             if (c.CancelEffect) return;
 
+            // What the card gives waits until its sacrifice is made
+            PaySacrifice(c, p, o, canvas, () => CarryOut(c, p, o, canvas));
+        }
+
+        private void CarryOut(InGameInvocationCard c, PlayerCards p, PlayerCards o, object canvas)
+        {
             foreach (var name in c.AbilityNames.ToList())
             {
                 switch (name)
@@ -153,8 +187,170 @@ namespace Services
                     case AbilityName.Draw2Cards:
                         DrawFromPile(p, 2, canvas);
                         break;
+                    case AbilityName.AddSpatialFromDeck:
+                        GetSpatialFromPile(p, canvas);
+                        break;
+                    case AbilityName.ChangeFieldWithFieldFromDeck:
+                        PutFieldFromPile(p, o, canvas);
+                        break;
+                    case AbilityName.DestroyFieldATK:
+                        DestroyFieldForHalf(c, p, o, true, canvas);
+                        break;
+                    case AbilityName.DestroyFieldDEF:
+                        DestroyFieldForHalf(c, p, o, false, canvas);
+                        break;
+                    case AbilityName.KillOpponentInvocation:
+                        DestroyOpponentInvocation(c, p, o, canvas);
+                        break;
+                    case AbilityName.SkipOpponentAttackEveryTurn:
+                        SkipAttackOfOne(o, canvas);
+                        break;
                 }
             }
+        }
+
+        /// <summary>
+        /// Sends the sacrifice the card asks for to the yellow bin, then goes on. Its player chooses when more
+        /// invocations fit than it needs. A card that asks for none goes on at once.
+        /// </summary>
+        private void PaySacrifice(InGameInvocationCard card, PlayerCards p, PlayerCards o, object canvas, System.Action then)
+        {
+            var name = card.AbilityNames.FirstOrDefault(Sacrifices.ContainsKey);
+            if (!Sacrifices.TryGetValue(name, out var price))
+            {
+                then();
+                return;
+            }
+
+            void Pay(List<InGameInvocationCard> sacrificed)
+            {
+                foreach (var each in sacrificed) SendToYellowBin(p, o, each);
+                then();
+            }
+
+            var candidates = p.InvocationCards.Where(each => !ReferenceEquals(each, card) && price.Fits(each)).ToList();
+            if (candidates.Count <= price.Count)
+            {
+                Pay(candidates);
+                return;
+            }
+
+            var one = price.Count == 1;
+            _dialogs.ShowCardSelector(canvas, new CardSelectorOptions
+            {
+                Title = Text(one ? LocalizationKeys.CARDS_SELECTOR_TITLE_CHOICE_SACRIFICE : LocalizationKeys.CARDS_SELECTOR_TITLE_CHOICE_SACRIFICES),
+                Cards = candidates.Cast<object>().ToList(),
+                ShowOkButton = true,
+                NumberCardSelection = price.Count,
+                // Not enough chosen: the player is told to choose and the window stays
+                OnOkMultiple = chosen =>
+                {
+                    var sacrificed = chosen.OfType<InGameInvocationCard>().ToList();
+                    if (sacrificed.Count == price.Count) Pay(sacrificed);
+                    else _dialogs.ShowMessageBox(canvas, new MessageBoxOptions
+                    {
+                        Title = Text(LocalizationKeys.WARNING_TITLE),
+                        Message = one
+                            ? Text(LocalizationKeys.WARNING_MUST_CHOOSE_SACRIFICE)
+                            : string.Format(Text(LocalizationKeys.WARNING_MUST_CHOOSE_SACRIFICES), price.Count),
+                        ShowOkButton = true
+                    });
+                }
+            });
+        }
+
+        /// <summary>Alpha V De Gelganech: an invocation of the Spatial family from the pile to the hand.</summary>
+        private void GetSpatialFromPile(PlayerCards p, object canvas)
+        {
+            var found = p.Deck.OfType<InGameInvocationCard>().Where(each => InFamily(each, CardFamily.Spatial)).ToList();
+            if (found.Count == 0) return;
+
+            Ask(canvas, string.Format(Text(LocalizationKeys.QUESTION_GET_CARD_FROM_FAMILY_MESSAGE), Text(LocalizationKeys.FAMILY_SPATIAL)), () =>
+                ChooseOrInform(canvas, LocalizationKeys.CARDS_SELECTOR_TITLE_DEFAULT_CHOICE_CARD, found,
+                    LocalizationKeys.INFORMATION_NO_CARD_GET_FROM_DECK_MESSAGE, chosen =>
+                    {
+                        if (p.Deck.Remove(chosen)) p.HandCards.Add(chosen);
+                    }));
+        }
+
+        /// <summary>Dictateur Sympa: a field card of the pile is laid on its side; the one already there leaves first.</summary>
+        private void PutFieldFromPile(PlayerCards p, PlayerCards o, object canvas)
+        {
+            if (!p.Deck.OfType<InGameFieldCard>().Any()) return;
+
+            Ask(canvas, Text(LocalizationKeys.QUESTION_SET_FIELD_CARD_MESSAGE), () =>
+                ChooseOrInform(canvas, LocalizationKeys.CARDS_SELECTOR_TITLE_CHOICE_SET_FIELD, p.Deck.OfType<InGameFieldCard>().ToList(),
+                    LocalizationKeys.INFORMATION_NO_FIELD_CARD_SET_MESSAGE, chosen =>
+                    {
+                        if (!(chosen is InGameFieldCard field) || !p.Deck.Remove(field)) return;
+
+                        if (p.FieldCard != null) SendFieldToYellowBin(p, o);
+                        p.FieldCard = field;
+                    }));
+        }
+
+        /// <summary>
+        /// Koaloutre-Ornithambas and Lolhitler: a field card of either side is destroyed; the card divides its own
+        /// attack (or defence) by 2 and does not attack this turn.
+        /// </summary>
+        private void DestroyFieldForHalf(InGameInvocationCard card, PlayerCards p, PlayerCards o, bool attack, object canvas)
+        {
+            if (p.FieldCard == null && o.FieldCard == null) return;
+
+            void Destroy(InGameCard field)
+            {
+                var side = ReferenceEquals(p.FieldCard, field) ? p : o;
+                if (!ReferenceEquals(side.FieldCard, field) || !p.InvocationCards.Contains(card)) return;
+
+                if (attack) card.AttackDivisor = HalvedBy;
+                else card.DefenseDivisor = HalvedBy;
+                card.SetRemainedAttackThisTurn(0);
+                Recompute(p);
+                SendFieldToYellowBin(side, ReferenceEquals(side, p) ? o : p);
+            }
+
+            var half = Text(attack ? LocalizationKeys.YOUR_ATTACK : LocalizationKeys.YOUR_DEFENSE);
+            Ask(canvas, string.Format(Text(LocalizationKeys.QUESTION_DIVIDE_TO_DESTROY_FIELD_MESSAGE), half, HalvedBy), () =>
+            {
+                var fields = new InGameCard[] { p.FieldCard, o.FieldCard }.Where(each => each != null).ToList();
+                if (fields.Count == 1) Destroy(fields[0]);
+                else if (fields.Count > 1)
+                    ChooseOrInform(canvas, LocalizationKeys.CARDS_SELECTOR_TITLE_CHOICE_DESTROY_FIELD_CARD, fields,
+                        LocalizationKeys.INFORMATION_NO_DESTROY_CARD_MESSAGE, Destroy);
+            });
+        }
+
+        /// <summary>
+        /// La Mort: an invocation of the opponent goes to the yellow bin. A card that no invocation can destroy
+        /// (Jean-Louis La Chaussette, or one that wears Hypno-boobs) is not offered.
+        /// </summary>
+        private void DestroyOpponentInvocation(InGameInvocationCard card, PlayerCards p, PlayerCards o, object canvas)
+        {
+            var targets = o.InvocationCards.Where(each => CanBeDestroyedBy(each, card)
+                && each.EquipmentCard?.ModernEquipmentAbilities?.OfType<CantBeAttackedEquipmentAbility>().Any() != true).ToList();
+            if (targets.Count == 0) return;
+
+            Ask(canvas, Text(LocalizationKeys.QUESTION_DESTROY_OPPONENT_INVOCATION_MESSAGE), () =>
+            {
+                if (targets.Count == 1) Destroy(o, p, targets[0]);
+                else
+                    ChooseOrInform(canvas, LocalizationKeys.CARDS_SELECTOR_TITLE_CHOICE_DESTROY_CARD, targets,
+                        LocalizationKeys.INFORMATION_NO_DESTROY_CARD_MESSAGE, chosen => Destroy(o, p, (InGameInvocationCard)chosen));
+            });
+        }
+
+        /// <summary>Starlight Unicorn: an invocation of the opponent does not attack during its next turn.</summary>
+        private void SkipAttackOfOne(PlayerCards o, object canvas)
+        {
+            if (o.InvocationCards.Count == 0) return;
+
+            Ask(canvas, Text(LocalizationKeys.QUESTION_SKIP_OPPONENT_ATTACK_MESSAGE), () =>
+                ChooseOrInform(canvas, LocalizationKeys.CARDS_SELECTOR_TITLE_CHOICE_SKIP_ATTACK, o.InvocationCards,
+                    LocalizationKeys.INFORMATION_NO_SKIP_ATTACK_MESSAGE, chosen =>
+                    {
+                        ((InGameInvocationCard)chosen).BlockAttack();
+                        Inform(canvas, string.Format(Text(LocalizationKeys.INFORMATION_OPPONENT_CANT_ATTACK_MESSAGE), chosen.Title));
+                    }));
         }
 
         /// <summary>Asks, then moves up to n cards, one at a time, from the top of the pile (its last element) to the hand.</summary>
@@ -331,6 +527,8 @@ namespace Services
                 card.AuraDefense = 0f;
                 card.Receiver = null; // F65: the stars it gave go back to it: nothing is taken off the receiver by hand
                 card.OwnStars = null;
+                card.AttackDivisor = 1f;
+                card.DefenseDivisor = 1f;
                 if (Has(card, AbilityName.CantBeAttackKill) || Has(card, AbilityName.CantBeAttackIfComics))
                     card.CantBeAttack = false;
                 if (Has(card, AbilityName.CanOnlyAttackItself))
@@ -585,6 +783,10 @@ namespace Services
                     SendAllToHands(p, o, c);
                 }
             }
+
+            // Starlight Unicorn: once at each turn of its owner
+            if (p.InvocationCards.Any(c => !c.CancelEffect && Has(c, AbilityName.SkipOpponentAttackEveryTurn)))
+                SkipAttackOfOne(o, canvas);
         }
 
         /// <summary>
@@ -737,6 +939,9 @@ namespace Services
         private static bool InFamily(InGameInvocationCard card, CardFamily family) =>
             card.Families != null && Array.IndexOf(card.Families, family) >= 0;
 
+        /// <summary>At least 3 stars of attack or of defence, with the bonuses of the moment.</summary>
+        private static bool HasThreeStars(InGameInvocationCard card) => card.Attack >= 3f || card.Defense >= 3f;
+
         /// <summary>The base stats of the card (what a bonus never changes) are both 2.</summary>
         private static bool IsBase2By2(InGameInvocationCard card)
         {
@@ -754,6 +959,36 @@ namespace Services
             TakeEquipmentOff(card, side, other);
             side.InvocationCards.Remove(card);
             side.YellowCards.Add(card);
+        }
+
+        /// <summary>An invocation is destroyed, unless Turbo Cradozaure saves it: the equipment then leaves alone.</summary>
+        private void Destroy(PlayerCards side, PlayerCards other, InGameInvocationCard card)
+        {
+            if (!side.InvocationCards.Contains(card)) return;
+
+            if (card.EquipmentCard?.ModernEquipmentAbilities?.OfType<ProtectFromDestructionEquipmentAbility>().Any() == true)
+            {
+                TakeEquipmentOff(card, side, other);
+                Recompute(side);
+                return;
+            }
+
+            SendToYellowBin(side, other, card);
+        }
+
+        /// <summary>
+        /// The field card of a side leaves for the yellow bin of its owner, with the invocations of that side it names,
+        /// as when an effect card destroys it.
+        /// </summary>
+        private void SendFieldToYellowBin(PlayerCards side, PlayerCards other)
+        {
+            var field = side.FieldCard;
+            var taken = EffectCardScreen.InvocationsNamedBy(field, side);
+            side.FieldCard = null;
+            foreach (var leaving in taken) Destroy(side, other, leaving);
+
+            var home = field.CardOwner == ((IPlayerCardCollection)side).Owner ? side : other;
+            home.YellowCards.Add(field);
         }
 
         /// <summary>
@@ -792,12 +1027,14 @@ namespace Services
             });
         }
 
-        private void Inform(object canvas, LocalizationKeys message)
+        private void Inform(object canvas, LocalizationKeys message) => Inform(canvas, Text(message));
+
+        private void Inform(object canvas, string message)
         {
             _dialogs.ShowMessageBox(canvas, new MessageBoxOptions
             {
                 Title = Text(LocalizationKeys.INFORMATION_TITLE),
-                Message = Text(message),
+                Message = message,
                 ShowOkButton = true
             });
         }

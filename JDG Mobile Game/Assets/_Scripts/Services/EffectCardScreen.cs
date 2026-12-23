@@ -729,7 +729,7 @@ public class EffectCardScreen : IEffectCardScreen
     /// A field that names no family (Le grenier: draw bonus only) takes all of them; any other takes those whose
     /// current families hold its own, the ones Convocation au lycée gave included.
     /// </summary>
-    private static List<InGameInvocationCard> InvocationsNamedBy(InGameFieldCard field, PlayerCards side)
+    internal static List<InGameInvocationCard> InvocationsNamedBy(InGameFieldCard field, PlayerCards side)
     {
         var abilities = field.ModernFieldAbilities;
         var namesNoFamily = abilities != null && abilities.Count > 0

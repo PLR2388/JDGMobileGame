@@ -155,15 +155,11 @@ namespace Services
 
         /// <summary>
         /// Syncs the linked domain card back to its invocation and clears the mapping.
-        /// CardSyncService.SyncCardState always writes AttackBlocked from the linked card, which never copies it:
-        /// without this, every sync would unblock a card that Cicatrice maudite blocked.
         /// </summary>
-        private void SyncAndClear(DomainCard linked, InGameInvocationCard card)
+        private void SyncAndClear(DomainCard linked)
         {
-            var blocked = card.IsAttackBlocked;
             _cardSyncService.SyncCardState(linked);
             _cardSyncService.ClearMapping(linked);
-            if (blocked) card.BlockAttack();
         }
 
         #endregion
@@ -213,7 +209,7 @@ namespace Services
             var attackGiven = (context.TargetCard.Stats?.Attack ?? 0f) - attackBefore;
             var defenseGiven = (context.TargetCard.Stats?.Defense ?? 0f) - defenseBefore;
 
-            SyncAndClear(context.TargetCard, card);
+            SyncAndClear(context.TargetCard);
             if (given == 0) return;
 
             card.FieldAttack = attackGiven;
@@ -557,7 +553,7 @@ namespace Services
                 if (context.TargetCard != null)
                 {
                     ExecuteModernAbilities(concreteEquipment.ModernEquipmentAbilities, AbilityTrigger.OnUnequip, context);
-                    SyncAndClear(context.TargetCard, concreteTarget);
+                    SyncAndClear(context.TargetCard);
                 }
 
                 _starOrder.Recompute(concreteTarget);
