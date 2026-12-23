@@ -213,7 +213,7 @@ public class InfiniteScroll : MonoBehaviour
     /// <param name="allCards"></param>
     private void DisplayAvailableCards(List<Card> allCards)
     {
-        foreach (var card in allCards.Where(card => card.Type != CardType.Contre && !removeCardTitles.Contains(card.Title)))
+        foreach (var card in allCards.Where(card => !removeCardTitles.Contains(card.Title)))
         {
             CreateCardDisplay(card);
         }

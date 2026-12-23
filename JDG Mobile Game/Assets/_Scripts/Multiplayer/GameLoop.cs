@@ -3,6 +3,7 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using Cards;
+using JDG.Application.Abilities.Contre;
 using JDG.Application.Cards;
 using JDG.Domain;
 using JDG.Infrastructure.Cards;
@@ -76,6 +77,12 @@ public class GameLoop : MonoBehaviour
     // Phase 141: IAbilityExecutor for equipment ability execution with sync
     protected IAbilityExecutor _abilityExecutor;
 
+    // Reactive Contre window support: pauses turn flow (board touch + next-phase button)
+    // while the waiting player may react with a Contre card.
+    protected IContreReactionWindowService _contreReactionWindowService;
+    private ContreWindowButtonGate _contreWindowButtonGate;
+    private JDG.Application.Abilities.Contre.IAttackReactionGate _attackReactionGate;
+
     // Phase 144: Store subscriptions for proper disposal
     private IDisposable _longTouchSubscription;
     private IDisposable _touchStartedSubscription;
@@ -83,6 +90,8 @@ public class GameLoop : MonoBehaviour
     private IDisposable _backPressedSubscription;
     private IDisposable _gameOverSubscription;
     private IDisposable _attackExecutedSubscription;
+    private IDisposable _reactionWindowOpenedSubscription;
+    private IDisposable _reactionWindowClosedSubscription;
 
     // Phase 158: Guard to prevent multiple GameOver() calls causing duplicate scene loads
     private bool _isGameOverTriggered;
@@ -121,8 +130,11 @@ public class GameLoop : MonoBehaviour
         ISceneLoaderService sceneLoaderService,
         ICardVisualService cardVisualService,
         ICanvasProvider canvasProvider,
-        IAbilityExecutor abilityExecutor)
+        IAbilityExecutor abilityExecutor,
+        IContreReactionWindowService contreReactionWindowService,
+        JDG.Application.Abilities.Contre.IAttackReactionGate attackReactionGate)
     {
+        _attackReactionGate = attackReactionGate;
         _eventBus = eventBus;
         _gameStateService = gameStateService;
         _raycastService = raycastService;
@@ -141,6 +153,7 @@ public class GameLoop : MonoBehaviour
         _cardVisualService = cardVisualService;
         _canvasProvider = canvasProvider;
         _abilityExecutor = abilityExecutor;
+        _contreReactionWindowService = contreReactionWindowService;
     }
 
     // Start is called before the first frame update
@@ -171,6 +184,13 @@ public class GameLoop : MonoBehaviour
         _gameOverSubscription = _eventBus.Subscribe<GameOverEvent>(OnGameOver);
         _attackExecutedSubscription = _eventBus.Subscribe<AttackExecutedEvent>(OnAttackExecuted);
 
+        // Reactive Contre window: pause turn flow (board touch + next-phase button) while a
+        // window is open, so the active player can't advance the turn out from under the
+        // waiting player's reaction.
+        _contreWindowButtonGate = new ContreWindowButtonGate(nextPhaseButton);
+        _reactionWindowOpenedSubscription = _eventBus.Subscribe<ContreReactionWindowOpenedEvent>(OnContreReactionWindowOpened);
+        _reactionWindowClosedSubscription = _eventBus.Subscribe<ContreReactionWindowClosedEvent>(OnContreReactionWindowClosed);
+
         // Defer Draw() to next frame to ensure all Start() methods complete first.
         // This fixes the race condition where Draw() might run before PlayerCards.Start()
         // has finished setting up hand cards and collection change handlers.
@@ -198,6 +218,29 @@ public class GameLoop : MonoBehaviour
         _backPressedSubscription?.Dispose();
         _gameOverSubscription?.Dispose();
         _attackExecutedSubscription?.Dispose();
+        _reactionWindowOpenedSubscription?.Dispose();
+        _reactionWindowClosedSubscription?.Dispose();
+    }
+
+    /// <summary>
+    /// Reactive Contre window opened: block board touch and hide the next-phase button so the
+    /// active player can't advance the turn while the waiting player may still react.
+    /// Mirrors the existing DisplayAvailableOpponent() idiom of disabling touch detection
+    /// during a modal-like interaction.
+    /// </summary>
+    private void OnContreReactionWindowOpened(ContreReactionWindowOpenedEvent evt)
+    {
+        _inputManager.DisableDetectionTouch();
+        _contreWindowButtonGate?.OnWindowOpened();
+    }
+
+    /// <summary>
+    /// Reactive Contre window closed: restore normal turn-flow input.
+    /// </summary>
+    private void OnContreReactionWindowClosed(ContreReactionWindowClosedEvent evt)
+    {
+        _inputManager.EnableDetectionTouch();
+        _contreWindowButtonGate?.OnWindowClosed();
     }
 
     #region UI Interaction
@@ -317,7 +360,14 @@ public class GameLoop : MonoBehaviour
                 PlayAttackMusic();
                 break;
             case JDG.Domain.Phase.End:
-                EndTurnPhase();
+                if (_attackReactionGate != null)
+                {
+                    _attackReactionGate.DeclareEndOfTurn(_gameStateService.CurrentPlayer.ToCardOwner(), EndTurnPhase);
+                }
+                else
+                {
+                    EndTurnPhase();
+                }
                 break;
         }
     }
@@ -463,16 +513,10 @@ public class GameLoop : MonoBehaviour
             {
                 // Phase 166: Opponent is now IInGameInvocationCard, no cast needed
                 _combatService.Opponent = selectedCard;
-                ComputeAttack();
+                DeclareAttack(selectedCard);
 
-                // The defending player is choosing who takes the attack: the turn waits (OnAttackExecuted resumes it)
-                if (_combatService.IsAttackPending)
-                {
-                    _waitingForDefender = true;
-                    _invocationMenuService.Hide();
-                    if (nextPhaseButton != null) nextPhaseButton.SetActive(false);
-                    return;
-                }
+                // The defending player is choosing who takes the attack: the touch stays off (OnAttackExecuted resumes it)
+                if (_waitingForDefender) return;
             }
             // Phase 19-20: Use injected InputManager instead of .Instance
             _inputManager.EnableDetectionTouch();
@@ -491,6 +535,44 @@ public class GameLoop : MonoBehaviour
     /// <summary>
     /// Compute Attack after player chooses an opponent
     /// </summary>
+    private void DeclareAttack(IInGameInvocationCard target)
+    {
+        var attacker = _combatService.Attacker;
+        var isDirect = target.Title == CardNameMappings.CardNameMap[CardNames.Player];
+        var info = new JDG.Domain.Events.ContreTriggerInfo
+        {
+            Actor = _gameStateService.CurrentPlayer.ToCardOwner(),
+            Attacker = attacker,
+            Target = target,
+            IsDirect = isDirect
+        };
+
+        _attackReactionGate.Declare(info, outcome =>
+        {
+            if (outcome.Cancelled)
+            {
+                // Attack consumed without damage.
+                attacker?.AttackTurnDone();
+                _invocationMenuService.UpdateAttackButton();
+                HandlePlayerDeath();
+                return;
+            }
+
+            if (outcome.RedirectTarget is IInGameInvocationCard redirected)
+                _combatService.Opponent = redirected;
+
+            ComputeAttack();
+
+            // The defending player is choosing who takes the attack: the turn waits (OnAttackExecuted resumes it)
+            if (_combatService.IsAttackPending)
+            {
+                _waitingForDefender = true;
+                _invocationMenuService.Hide();
+                if (nextPhaseButton != null) nextPhaseButton.SetActive(false);
+            }
+        });
+    }
+
     protected void ComputeAttack()
     {
         // Phase 17-18: Use ICombatService instead of CardManager.Instance

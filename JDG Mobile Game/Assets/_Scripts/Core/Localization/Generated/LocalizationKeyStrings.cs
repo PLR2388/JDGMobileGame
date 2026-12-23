@@ -124,6 +124,11 @@ namespace JDG.Core
             { LocalizationKeys.BUTTON_OPPONENT_FIELD, "BUTTON.OPPONENT_FIELD" },
             { LocalizationKeys.QUESTION_FIELD_SIDE_MESSAGE, "QUESTION.FIELD_SIDE_MESSAGE" },
             { LocalizationKeys.QUESTION_FIELD_ON_OPPONENT_SIDE_MESSAGE, "QUESTION.FIELD_ON_OPPONENT_SIDE_MESSAGE" },
+            { LocalizationKeys.CONTRE_HANDOFF_REACT, "CONTRE_HANDOFF_REACT" },
+            { LocalizationKeys.CONTRE_HANDOFF_SEE, "CONTRE_HANDOFF_SEE" },
+            { LocalizationKeys.CONTRE_HANDOFF_PASS, "CONTRE_HANDOFF_PASS" },
+            { LocalizationKeys.CONTRE_HANDOFF_RETURN, "CONTRE_HANDOFF_RETURN" },
+            { LocalizationKeys.CONTRE_HANDOFF_CONTINUE, "CONTRE_HANDOFF_CONTINUE" },
         };
     }
 }

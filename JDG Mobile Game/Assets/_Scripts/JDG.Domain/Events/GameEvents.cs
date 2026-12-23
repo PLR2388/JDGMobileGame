@@ -196,6 +196,8 @@ namespace JDG.Domain.Events
         public int Damage;
         public bool DefenderDestroyed;
         public bool AttackerDestroyed;
+        /// <summary>Owner of the attacking invocation.</summary>
+        public CardOwner AttackerOwner;
     }
 
     /// <summary>
@@ -595,6 +597,68 @@ namespace JDG.Domain.Events
         public CardOwner Owner;
     }
 
+    /// <summary>
+    /// Published after a Contre card has been resolved by the ContreCardResolutionService.
+    /// Subscribers (UI, tests, logging) can observe which counter effect ran and its outcome.
+    /// The Contre card has already been discarded to the graveyard when this fires.
+    /// </summary>
+    public struct ContreCardResolvedEvent
+    {
+        /// <summary>The contre card that was played. Runtime type: IInGameCard.</summary>
+        public object ContreCard;
+
+        /// <summary>The player who played the contre card.</summary>
+        public CardOwner Owner;
+
+        /// <summary>The resolved counter effect (None if the card title could not be mapped).</summary>
+        public ContreAbilityName Ability;
+
+        /// <summary>True if the effect activated and executed successfully.</summary>
+        public bool Executed;
+
+        /// <summary>Human-readable result / reason.</summary>
+        public string Message;
+    }
+
+    // ============================================
+    // CONTRE REACTION WINDOW EVENTS
+    // Enables the non-active player to react with a Contre card during the
+    // opponent's turn (post-hoc reaction window, not a true mid-resolution interrupt).
+    // ============================================
+
+    /// <summary>
+    /// Published when a reactive Contre window opens for the non-active (waiting) player,
+    /// in response to a trigger (damage taken, invocation summoned, attack resolved, card died).
+    /// Published by <see cref="JDG.Application.Abilities.Contre.ContreReactionWindowService"/>.
+    /// </summary>
+    public struct ContreReactionWindowOpenedEvent
+    {
+        /// <summary>The non-active player who may now react with a Contre card.</summary>
+        public CardOwner WaitingPlayer;
+
+        /// <summary>Human-readable reason the window opened (which trigger caused it).</summary>
+        public string Reason;
+    }
+
+    /// <summary>
+    /// Published when a reactive Contre window closes, either because the waiting player
+    /// played (or passed on) their reaction, or because a turn/phase boundary forced closure.
+    /// </summary>
+    public struct ContreReactionWindowClosedEvent
+    {
+        /// <summary>The player the window was open for.</summary>
+        public CardOwner WaitingPlayer;
+    }
+
+    /// <summary>
+    /// Published when the counter player of a Contre chain passes (or closes) without answering,
+    /// so the held Contre card can resolve normally.
+    /// </summary>
+    public struct ContreChainPassedEvent
+    {
+        public CardOwner WaitingPlayer;
+    }
+
     // ============================================
     // CARD STATE EVENTS
     // Phase 75: Added for UseCase migration
@@ -686,5 +750,56 @@ namespace JDG.Domain.Events
         public ValueObjects.CardId? OldFieldCardId;
         public ValueObjects.CardId? NewFieldCardId;
         public CardOwner Owner;
+    }
+}
+
+namespace JDG.Domain.Events
+{
+    // ============================================
+    // CONTRE TRIGGERS
+    // The precise moments at which a Contre card may be offered to the waiting player.
+    // ============================================
+
+    public enum ContreTrigger
+    {
+        None = 0,
+        /// <summary>Attack target chosen, before any damage.</summary>
+        AttackDeclared,
+        /// <summary>A card was just played (after placement).</summary>
+        CardPlayed,
+        /// <summary>An invocation-vs-invocation attack resolved.</summary>
+        AttackResolved,
+        /// <summary>An invocation died.</summary>
+        CardDied,
+        /// <summary>A player lost life points.</summary>
+        PlayerDamaged,
+        /// <summary>A Contre card was played (chain: the other player may counter it).</summary>
+        ContrePlayed,
+        /// <summary>The active player is about to end the turn.</summary>
+        EndOfTurn
+    }
+
+    /// <summary>Payload describing why a Contre window is offered. Cards are passed as object (domain is Unity/Application free).</summary>
+    public struct ContreTriggerInfo
+    {
+        public ContreTrigger Kind;
+        /// <summary>Player whose action caused the trigger (the one who is NOT allowed to react).</summary>
+        public CardOwner Actor;
+        public object Attacker;
+        /// <summary>Attacked invocation, or null for a direct attack on life points.</summary>
+        public object Target;
+        public bool IsDirect;
+        public object PlayedCard;
+        public float Damage;
+        public bool TargetDestroyed;
+    }
+
+    /// <summary>Published once the attack target is chosen, before damage.</summary>
+    public struct AttackDeclaredEvent
+    {
+        public CardOwner Owner;
+        public object Attacker;
+        public object Target;
+        public bool IsDirect;
     }
 }

@@ -1,6 +1,7 @@
 ﻿using System;
 using Cards;
 using JDG.Application;
+using JDG.Application.Abilities.Contre;
 using JDG.Application.Services;
 using JDG.Domain.Events;
 using JDG.Infrastructure.Cards;
@@ -39,6 +40,8 @@ public class TutoInGameMenuScript : InGameMenuScript
     /// Phase 133: Renamed from ConstructTutorial to Construct for VContainer compatibility.
     /// Phase 144: Fixed to inject ALL base class dependencies including _eventBus.
     /// Phase 166: Added ICardCollectionProvider for CardHandler migration.
+    /// Reactive window: Added IContreReactionWindowService, IDialogService, ICanvasProvider
+    /// to match the updated InGameMenuScript.Construct so ContreCardHandler gets non-null deps.
     /// </summary>
     [Inject]
     public void Construct(
@@ -46,17 +49,23 @@ public class TutoInGameMenuScript : InGameMenuScript
         ICardCollectionService cardCollectionService,
         ICardCollectionProvider cardCollectionProvider,
         IEventBus eventBus,
-        IPlayerStatusProvider playerStatusProvider,
+        IPlayerStatusProvider playerStatusService,
         ILocalizationService localizationService,
-        GameStateService gameStateService)
+        GameStateService gameStateService,
+        IContreReactionWindowService contreReactionWindowService,
+        IDialogService dialogService,
+        ICanvasProvider canvasProvider)
     {
         _tutorialStateService = tutorialStateService;
         _cardCollectionService = cardCollectionService;
         _cardCollectionProvider = cardCollectionProvider;
         _eventBus = eventBus;
-        _playerStatusProvider = playerStatusProvider;
+        _playerStatusProvider = playerStatusService;
         _localizationService = localizationService;
         _gameStateService = gameStateService;
+        _contreReactionWindowService = contreReactionWindowService;
+        _dialogService = dialogService;
+        _canvasProvider = canvasProvider;
     }
 
     /// <summary>

@@ -1,5 +1,7 @@
 using JDG.Application.Services;
+using JDG.Application;
 using JDG.Domain;
+using JDG.Domain.Events;
 using JDG.Domain.ValueObjects;
 using JDG.Infrastructure.Services;
 using UnityEngine;
@@ -24,6 +26,7 @@ public class PlayerManager : MonoBehaviour, IPlayerStatusProvider
 
     private IPlayerService _playerService;
     private ICombatService _combatService;
+    private IEventBus _eventBus;
 
     /// <summary>
     /// VContainer method injection for dependencies.
@@ -31,8 +34,9 @@ public class PlayerManager : MonoBehaviour, IPlayerStatusProvider
     /// Phase 24-25: Inject GameStateService and IPlayerService instead of ServiceLocator.
     /// </summary>
     [Inject]
-    public void Construct(ICombatService combatService, GameStateService gameStateService, IPlayerService playerService)
+    public void Construct(ICombatService combatService, GameStateService gameStateService, IPlayerService playerService, IEventBus eventBus = null)
     {
+        _eventBus = eventBus;
         _combatService = combatService;
         _gameStateService = gameStateService;
         _playerService = playerService;
@@ -105,6 +109,18 @@ public class PlayerManager : MonoBehaviour, IPlayerStatusProvider
             // Important: Do NOT cast to int - HP values can be decimals (e.g., 27.5)
             var diff = _combatService.ComputeDamageAttack();
             _playerService.ChangeHealth(opponentId, diff);
+            if (diff < 0f)
+            {
+                var health = (float)_playerService.GetPlayerState(opponentId).CurrentHealth;
+                _eventBus?.Publish(new PlayerDamagedEvent
+                {
+                    PlayerId = opponentId,
+                    Damage = -diff,
+                    HealthDamage = -diff,
+                    CurrentHealth = health,
+                    IsDefeated = health <= 0f
+                });
+            }
         }
 
         // Sync legacy PlayerStatus MonoBehaviours with service state

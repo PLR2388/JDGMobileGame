@@ -1,3 +1,5 @@
+using JDG.Domain.Enums;
+
 namespace JDG.Application.Services
 {
     /// <summary>
@@ -28,5 +30,21 @@ namespace JDG.Application.Services
         /// Returns false if the game is over or the current phase does not allow placement.
         /// </summary>
         bool CanPlaceCards();
+
+        /// <summary>
+        /// Card-type-aware variant of <see cref="CanInteractWithCards()"/>. For CardType.Contre,
+        /// also returns true while a reactive Contre window is open (letting the waiting player
+        /// interact with their hand during the opponent's turn). For every other card type,
+        /// behavior is identical to the parameterless overload.
+        /// </summary>
+        bool CanInteractWithCards(CardType cardType);
+
+        /// <summary>
+        /// Card-type-aware variant of <see cref="CanPlaceCards()"/>. For CardType.Contre, also
+        /// returns true while a reactive Contre window is open, bypassing the own-turn/Choose-phase
+        /// gate so a reactive Contre can be played during the opponent's Attack phase. For every
+        /// other card type, behavior is identical to the parameterless overload.
+        /// </summary>
+        bool CanPlaceCards(CardType cardType);
     }
 }

@@ -950,6 +950,10 @@ namespace JDG.CardRules
             public bool CanInteractWithCards() => !_state.IsGameOver;
 
             public bool CanPlaceCards() => !_state.IsGameOver && _state.CurrentPhase == JDG.Domain.Phase.Choose;
+
+            public bool CanInteractWithCards(CardType cardType) => CanInteractWithCards();
+
+            public bool CanPlaceCards(CardType cardType) => CanPlaceCards();
         }
 
         private sealed class RecordingRoundView : IRoundDisplayView

@@ -1,0 +1,50 @@
+using System;
+using JDG.Application.Cards;
+using JDG.Application.Services;
+using JDG.Domain;
+using JDG.Domain.Events;
+
+namespace JDG.Application.Abilities.Contre
+{
+    /// <summary>Eligible = card's catalog trigger matches AND the ability's CanActivate holds for that trigger.</summary>
+    public sealed class ContreEligibility : IContreEligibility
+    {
+        private readonly IContreCardZones _zones;
+        private readonly IPlayerService _playerService;
+        private readonly ContreAbilityRegistry _registry;
+        private readonly ContreAbilityResolver _resolver;
+        private readonly IContreReactionSnapshot _reaction;
+
+        public ContreEligibility(
+            IContreCardZones zones,
+            IPlayerService playerService,
+            ContreAbilityRegistry registry,
+            ContreAbilityResolver resolver,
+            IContreReactionSnapshot reaction)
+        {
+            _zones = zones ?? throw new ArgumentNullException(nameof(zones));
+            _playerService = playerService ?? throw new ArgumentNullException(nameof(playerService));
+            _registry = registry ?? throw new ArgumentNullException(nameof(registry));
+            _resolver = resolver ?? throw new ArgumentNullException(nameof(resolver));
+            _reaction = reaction ?? throw new ArgumentNullException(nameof(reaction));
+        }
+
+        public bool IsEligible(IInGameCard contreCard, CardOwner owner, ContreTriggerInfo trigger)
+        {
+            if (contreCard == null) return false;
+            var name = _resolver.Resolve(contreCard.Title);
+            if (ContreTriggerCatalog.TriggerFor(name) != trigger.Kind) return false;
+            if (!_registry.TryGetAbility(name, out var ability)) return false;
+
+            var ownerCards = _zones.GetCards(owner);
+            var opponent = owner.Opponent();
+            var opponentCards = _zones.GetCards(opponent);
+            if (ownerCards == null || opponentCards == null) return false;
+
+            var ctx = new ContreAbilityContext(owner, opponent, ownerCards, opponentCards,
+                _playerService, _reaction, contreCard, trigger);
+            try { return ability.CanActivate(ctx); }
+            catch (Exception) { return false; }
+        }
+    }
+}

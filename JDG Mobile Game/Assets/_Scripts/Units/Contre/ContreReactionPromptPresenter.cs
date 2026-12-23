@@ -1,0 +1,214 @@
+using System;
+using JDG.Application;
+using JDG.Application.Abilities.Contre;
+using JDG.Application.Services;
+using JDG.Domain;
+using JDG.Domain.Events;
+using TMPro;
+using UnityEngine;
+using UnityEngine.UI;
+using VContainer;
+
+namespace Cards.ContreCards
+{
+    /// <summary>
+    /// Hot-seat handoff for the reactive Contre window. The active player's screen must not leak
+    /// the defender's cards, so on window open an opaque full-screen overlay says only that a
+    /// reaction is possible ("Passe-lui le téléphone"). The defender then taps "Voir mes cartes"
+    /// (opens <see cref="ContreCardPickerPresenter"/> over the overlay) or "Passer". When the
+    /// window closes, a return screen hands the phone back to the active player.
+    /// The overlay is built at runtime; the scene banner fields are kept only for compatibility.
+    /// </summary>
+    public class ContreReactionPromptPresenter : MonoBehaviour
+    {
+        private const int OverlaySortingOrder = 500;
+
+        [SerializeField] private GameObject bannerRoot;
+        [SerializeField] private TextMeshProUGUI bannerText;
+        [SerializeField] private Button passButton;
+        [SerializeField] private Button respondButton;
+        [SerializeField] private ContreCardPickerPresenter cardPicker;
+
+        private ILocalizationService _localizationService;
+        private IContreReactionWindowService _reactionWindowService;
+        private IEventBus _eventBus;
+
+        private IDisposable _windowOpenedSubscription;
+        private IDisposable _windowClosedSubscription;
+
+        private GameObject _overlay;
+        private TextMeshProUGUI _message;
+        private Button _primary;
+        private TextMeshProUGUI _primaryLabel;
+        private Button _secondary;
+        private TextMeshProUGUI _secondaryLabel;
+        private CardOwner? _activePlayer;
+
+        /// <summary>True while the opaque handoff overlay covers the screen.</summary>
+        public bool IsOverlayVisible => _overlay != null && _overlay.activeSelf;
+
+        /// <summary>True while the overlay shows the "a reaction is possible" screen.</summary>
+        public bool IsReactScreen { get; private set; }
+
+        [Inject]
+        public void Construct(
+            ILocalizationService localizationService,
+            IContreReactionWindowService reactionWindowService,
+            IEventBus eventBus)
+        {
+            _localizationService = localizationService;
+            _reactionWindowService = reactionWindowService;
+            _eventBus = eventBus;
+        }
+
+        private void Start()
+        {
+            _windowOpenedSubscription = _eventBus.Subscribe<ContreReactionWindowOpenedEvent>(OnWindowOpened);
+            _windowClosedSubscription = _eventBus.Subscribe<ContreReactionWindowClosedEvent>(OnWindowClosed);
+
+            // Legacy scene banner is superseded by the runtime overlay.
+            if (bannerRoot != null) bannerRoot.SetActive(false);
+            if (passButton != null) passButton.gameObject.SetActive(false);
+            if (respondButton != null) respondButton.gameObject.SetActive(false);
+
+            if (cardPicker != null) cardPicker.Cancelled += OnPickerCancelled;
+        }
+
+        private void OnDestroy()
+        {
+            _windowOpenedSubscription?.Dispose();
+            _windowClosedSubscription?.Dispose();
+            if (cardPicker != null) cardPicker.Cancelled -= OnPickerCancelled;
+            if (_overlay != null) Destroy(_overlay);
+        }
+
+        private void OnWindowOpened(ContreReactionWindowOpenedEvent evt)
+        {
+            // The first open of a window: the active player is the one who is NOT waiting.
+            if (!IsOverlayVisible || _activePlayer == null)
+            {
+                _activePlayer = evt.WaitingPlayer.Opponent();
+            }
+            ShowReactScreen(evt.WaitingPlayer);
+        }
+
+        private void OnWindowClosed(ContreReactionWindowClosedEvent evt)
+        {
+            cardPicker?.Hide();
+            var active = _activePlayer ?? evt.WaitingPlayer.Opponent();
+            _activePlayer = null;
+            ShowReturnScreen(active);
+        }
+
+        private void OnPickerCancelled()
+        {
+            if (_reactionWindowService != null && _reactionWindowService.IsOpen
+                && _reactionWindowService.WaitingPlayer.HasValue)
+            {
+                ShowReactScreen(_reactionWindowService.WaitingPlayer.Value);
+            }
+        }
+
+        private void ShowReactScreen(CardOwner waiting)
+        {
+            EnsureOverlay();
+            IsReactScreen = true;
+            _message.SetText(string.Format(Loc("CONTRE_HANDOFF_REACT"), PlayerNumber(waiting)));
+            Bind(_primary, _primaryLabel, Loc("CONTRE_HANDOFF_SEE"), OnSeeCardsClicked);
+            Bind(_secondary, _secondaryLabel, Loc("CONTRE_HANDOFF_PASS"), OnPassClicked);
+            _secondary.gameObject.SetActive(true);
+            _overlay.SetActive(true);
+        }
+
+        private void ShowReturnScreen(CardOwner active)
+        {
+            EnsureOverlay();
+            IsReactScreen = false;
+            _message.SetText(string.Format(Loc("CONTRE_HANDOFF_RETURN"), PlayerNumber(active)));
+            Bind(_primary, _primaryLabel, Loc("CONTRE_HANDOFF_CONTINUE"), HideOverlay);
+            _secondary.gameObject.SetActive(false);
+            _overlay.SetActive(true);
+        }
+
+        private void OnSeeCardsClicked()
+        {
+            cardPicker?.Show();
+        }
+
+        private void OnPassClicked()
+        {
+            _reactionWindowService?.Close();
+        }
+
+        private void HideOverlay()
+        {
+            if (_overlay != null) _overlay.SetActive(false);
+        }
+
+        private string Loc(string key) => _localizationService.GetLocalizedValue(key);
+
+        private static int PlayerNumber(CardOwner owner) => owner == CardOwner.Player1 ? 1 : 2;
+
+        private static void Bind(Button button, TextMeshProUGUI label, string text, UnityEngine.Events.UnityAction action)
+        {
+            label.SetText(text);
+            button.onClick.RemoveAllListeners();
+            button.onClick.AddListener(action);
+        }
+
+        private void EnsureOverlay()
+        {
+            if (_overlay != null) return;
+
+            _overlay = new GameObject("ContreHandoffOverlay", typeof(RectTransform));
+            var canvas = _overlay.AddComponent<Canvas>();
+            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+            canvas.overrideSorting = true;
+            canvas.sortingOrder = OverlaySortingOrder;
+            var scaler = _overlay.AddComponent<CanvasScaler>();
+            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            scaler.referenceResolution = new Vector2(1080, 1920);
+            scaler.matchWidthOrHeight = 0.5f;
+            _overlay.AddComponent<GraphicRaycaster>();
+
+            var bg = _overlay.AddComponent<Image>();
+            bg.color = new Color(0.06f, 0.06f, 0.09f, 1f); // fully opaque
+            bg.raycastTarget = true;
+
+            _message = CreateText("Message", new Vector2(0.1f, 0.5f), new Vector2(0.9f, 0.8f), 56f);
+            (_primary, _primaryLabel) = CreateButton("Primary", new Vector2(0.2f, 0.28f), new Vector2(0.8f, 0.4f));
+            (_secondary, _secondaryLabel) = CreateButton("Secondary", new Vector2(0.2f, 0.12f), new Vector2(0.8f, 0.24f));
+            _overlay.SetActive(false);
+        }
+
+        private TextMeshProUGUI CreateText(string name, Vector2 min, Vector2 max, float size)
+        {
+            var go = new GameObject(name, typeof(RectTransform));
+            go.transform.SetParent(_overlay.transform, false);
+            var rt = (RectTransform)go.transform;
+            rt.anchorMin = min; rt.anchorMax = max; rt.offsetMin = rt.offsetMax = Vector2.zero;
+            var tmp = go.AddComponent<TextMeshProUGUI>();
+            if (bannerText != null) tmp.font = bannerText.font;
+            tmp.fontSize = size;
+            tmp.alignment = TextAlignmentOptions.Center;
+            tmp.color = Color.white;
+            tmp.raycastTarget = false;
+            return tmp;
+        }
+
+        private (Button, TextMeshProUGUI) CreateButton(string name, Vector2 min, Vector2 max)
+        {
+            var go = new GameObject(name, typeof(RectTransform));
+            go.transform.SetParent(_overlay.transform, false);
+            var rt = (RectTransform)go.transform;
+            rt.anchorMin = min; rt.anchorMax = max; rt.offsetMin = rt.offsetMax = Vector2.zero;
+            var img = go.AddComponent<Image>();
+            img.color = new Color(0.2f, 0.35f, 0.6f, 1f);
+            var button = go.AddComponent<Button>();
+            button.targetGraphic = img;
+            var label = CreateText(name + "Label", Vector2.zero, Vector2.one, 44f);
+            label.transform.SetParent(go.transform, false);
+            return (button, label);
+        }
+    }
+}
