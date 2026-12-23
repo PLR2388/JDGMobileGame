@@ -23,7 +23,7 @@ This document tracks the progress of refactoring the JDG Mobile Game to Clean Ar
   - Handles all card types: Invocation, Equipment, Field, Effect, Contre
   - Uses type aliases to distinguish old/new enums
 
-- ✅ **CardRepositoryInitializer.cs** - Loads all 174 cards from Resources folder
+- ✅ **CardRepositoryInitializer.cs** - Loads all 166 cards from Resources folder
   - Location: `Assets/_Scripts/Bridge/CardRepositoryInitializer.cs`
   - Loads from `Resources/Cards` folder
   - Registers with CardRepository
@@ -117,7 +117,7 @@ This document tracks the progress of refactoring the JDG Mobile Game to Clean Ar
 
 1. **GameBootstrapper** initializes VContainer with GameLifetimeScope
 2. **ServiceLocator** is initialized with VContainer's IObjectResolver
-3. **LegacyCardLoader** loads 174 ScriptableObject cards into CardRepository
+3. **LegacyCardLoader** loads 166 ScriptableObject cards into CardRepository
 4. **GameViewController** gets dependencies from ServiceLocator
 5. **GamePresenter** is created with injected dependencies
 6. **Game runs** using new architecture with event-driven communication
@@ -150,7 +150,7 @@ This document tracks the progress of refactoring the JDG Mobile Game to Clean Ar
 1. **Test in Unity Editor**
    - Verify GameBootstrapper and LegacyCardLoader are on a GameObject
    - Ensure GameLifetimeScope is assigned in GameBootstrapper
-   - Check that 174 cards load successfully
+   - Check that 166 cards load successfully
    - Test game flow with new architecture
 
 2. **Gradual Migration**

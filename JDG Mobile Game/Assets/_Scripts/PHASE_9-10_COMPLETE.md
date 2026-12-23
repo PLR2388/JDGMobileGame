@@ -16,7 +16,7 @@ Phases 9-10 focused on integrating the new Clean Architecture with the existing 
 
 **CardRepository Enhancement**
 - Updated `LoadCardDefinitions()` to load from `Resources/Cards`
-- Uses `Resources.LoadAll<Card>("Cards")` to load all ~174 cards at startup
+- Uses `Resources.LoadAll<Card>("Cards")` to load all ~166 cards at startup
 - Converts each ScriptableObject to domain entity via CardConverter
 - Logs loaded count and conversion errors for debugging
 
@@ -126,7 +126,7 @@ Phases 9-10 focused on integrating the new Clean Architecture with the existing 
 - **New Files Created**: 50+ files across all layers
 - **Lines of Code**: ~5,000 new lines
 - **Test Coverage**: 130+ unit tests + 5 integration tests
-- **ScriptableObjects Loaded**: 174 cards converted successfully
+- **ScriptableObjects Loaded**: 166 cards converted successfully
 - **Abilities**: 2 example implementations (68 total to migrate)
 
 ### Architecture Compliance
@@ -226,7 +226,7 @@ Phases 9-10 focused on integrating the new Clean Architecture with the existing 
 **Phases 9-10 are COMPLETE** ✅
 
 We successfully:
-1. ✅ Integrated 174 ScriptableObject cards with new domain layer
+1. ✅ Integrated 166 ScriptableObject cards with new domain layer
 2. ✅ Created modern, testable ability system (2 examples)
 3. ✅ Added comprehensive integration tests
 4. ✅ Documented all new systems

@@ -22,7 +22,7 @@ The `CardRepository` bridges the old Unity ScriptableObject card system with the
 
 3. **GameBootstrapper** - Initializes the repository at startup
    - Calls `CardRepository.Initialize()` after DI container setup
-   - Loads all ~174 card definitions into memory
+   - Loads all ~166 card definitions into memory
 
 ### Old vs New Card System
 
