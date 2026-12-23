@@ -62,6 +62,8 @@ public class CombatService : ICombatService
         set => _attacker = (InGameInvocationCard)value;
     }
 
+    public bool IsAttackPending { get; private set; }
+
     public IInGameInvocationCard Opponent
     {
         get => _opponent;
@@ -133,24 +135,32 @@ public class CombatService : ICombatService
 
         _attacker.AttackTurnDone();
 
+        // The sides of this attack, taken now: its target may be chosen later
+        var playerCards = _cardCollectionService.GetCurrentPlayerCards();
+        var opponentCards = _cardCollectionService.GetOpponentPlayerCards();
+        var playerStatus = _playerStatusProvider.GetCurrentPlayerStatus();
+        var opponentStatus = _playerStatusProvider.GetOpponentPlayerStatus();
+
         if (_opponent.Title == CardNameMappings.CardNameMap[CardNames.Player])
         {
             _playerStatusProvider.HandleAttackIfOpponentIsPlayer();
         }
         else if (_invocationCardScreen == null)
         {
-            HandleAttackOverInvocation();
+            HandleAttackOverInvocation(playerCards, opponentCards, playerStatus, opponentStatus);
         }
         else
         {
             // F66: the attack may be taken by another card of the defending side (Patate, Granolax); its player may be asked first
             // The board can be touched again while that player chooses, and a touch there sets another attacker
             var attacker = _attacker;
-            _invocationCardScreen.ChooseDefender(attacker, _opponent, _cardCollectionService.GetOpponentPlayerCards(), _canvas, defender =>
+            IsAttackPending = true;
+            _invocationCardScreen.ChooseDefender(attacker, _opponent, opponentCards, _canvas, defender =>
             {
+                IsAttackPending = false;
                 _attacker = attacker;
                 _opponent = defender as InGameInvocationCard ?? _opponent;
-                HandleAttackOverInvocation();
+                HandleAttackOverInvocation(playerCards, opponentCards, playerStatus, opponentStatus);
             });
         }
     }
@@ -274,13 +284,12 @@ public class CombatService : ICombatService
     /// Phase 144: Added AttackExecutedEvent publishing.
     /// Phase 151: Now uses linked domain Cards for proper ability context.
     /// </summary>
-    private void HandleAttackOverInvocation()
+    private void HandleAttackOverInvocation(
+        PlayerCards playerCards,
+        PlayerCards opponentCards,
+        PlayerStatus playerStatus,
+        PlayerStatus opponentStatus)
     {
-        var playerCards = _cardCollectionService.GetCurrentPlayerCards();
-        var opponentCards = _cardCollectionService.GetOpponentPlayerCards();
-        var playerStatus = _playerStatusProvider.GetCurrentPlayerStatus();
-        var opponentStatus = _playerStatusProvider.GetOpponentPlayerStatus();
-
         // Phase 118: Execute modern abilities with OnDefend trigger for defender (F60: not for a screen card)
         // Phase 151: Create linked domain Cards for proper ability context
         var (defenderContext, defenderDomainCard) = CreateAbilityContext(_opponent, opponentCards);

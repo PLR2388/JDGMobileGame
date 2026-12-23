@@ -79,8 +79,12 @@ namespace JDG.Presentation.Presenters
                 ShowNegativeButton = true,
                 OnPositiveSingle = (selectedCard) =>
                 {
-                    onCardSelected?.Invoke(selectedCard as IInGameInvocationCard);
+                    // Nothing chosen: the window stays open, so the turn cannot go on yet
+                    if (selectedCard == null) return;
+
+                    // Before the callback: the attack may hide the button again until its target is chosen
                     EnableNextPhaseButton();
+                    onCardSelected?.Invoke(selectedCard as IInGameInvocationCard);
                 },
                 OnNegative = () =>
                 {

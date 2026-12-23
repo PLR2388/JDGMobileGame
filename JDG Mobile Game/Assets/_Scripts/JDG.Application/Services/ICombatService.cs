@@ -35,6 +35,12 @@ namespace JDG.Application.Services
         void HandleAttack();
 
         /// <summary>
+        /// True from HandleAttack until the defending player has chosen the card that takes the attack.
+        /// False when nobody is asked.
+        /// </summary>
+        bool IsAttackPending { get; }
+
+        /// <summary>
         /// Builds a list of valid target cards for the current attacker.
         /// </summary>
         IReadOnlyList<IInGameCard> BuildValidTargets();

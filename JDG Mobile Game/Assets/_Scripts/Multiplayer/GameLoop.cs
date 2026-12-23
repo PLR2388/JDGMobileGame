@@ -87,6 +87,9 @@ public class GameLoop : MonoBehaviour
     // Phase 158: Guard to prevent multiple GameOver() calls causing duplicate scene loads
     private bool _isGameOverTriggered;
 
+    // The touch and the next-phase button are off until the defending player has chosen who takes the attack
+    private bool _waitingForDefender;
+
     /// <summary>
     /// VContainer injection point. Called before Start().
     /// Phase 17-18: Added Phase 4 services to replace CardManager.Instance.
@@ -461,6 +464,14 @@ public class GameLoop : MonoBehaviour
                 // Phase 166: Opponent is now IInGameInvocationCard, no cast needed
                 _combatService.Opponent = selectedCard;
                 ComputeAttack();
+
+                // The defending player is choosing who takes the attack: the turn waits (OnAttackExecuted resumes it)
+                if (_combatService.IsAttackPending)
+                {
+                    _waitingForDefender = true;
+                    if (nextPhaseButton != null) nextPhaseButton.SetActive(false);
+                    return;
+                }
             }
             // Phase 19-20: Use injected InputManager instead of .Instance
             _inputManager.EnableDetectionTouch();
@@ -491,7 +502,17 @@ public class GameLoop : MonoBehaviour
     /// <summary>
     /// An attack may be resolved after ComputeAttack, once the protector of the target is chosen.
     /// </summary>
-    private void OnAttackExecuted(AttackExecutedEvent evt) => HandlePlayerDeath();
+    private void OnAttackExecuted(AttackExecutedEvent evt)
+    {
+        if (_waitingForDefender)
+        {
+            _waitingForDefender = false;
+            if (nextPhaseButton != null) nextPhaseButton.SetActive(true);
+            _inputManager.EnableDetectionTouch();
+        }
+
+        HandlePlayerDeath();
+    }
 
     /// <summary>
     /// Check if one of the player die
