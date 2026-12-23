@@ -82,6 +82,7 @@ public class GameLoop : MonoBehaviour
     private IDisposable _touchEndedSubscription;
     private IDisposable _backPressedSubscription;
     private IDisposable _gameOverSubscription;
+    private IDisposable _attackExecutedSubscription;
 
     // Phase 158: Guard to prevent multiple GameOver() calls causing duplicate scene loads
     private bool _isGameOverTriggered;
@@ -165,6 +166,7 @@ public class GameLoop : MonoBehaviour
         _backPressedSubscription = _eventBus.Subscribe<BackButtonPressedEvent>(OnBackPressed);
         // Phase 144: Subscribe to GameOverEvent to handle game ending
         _gameOverSubscription = _eventBus.Subscribe<GameOverEvent>(OnGameOver);
+        _attackExecutedSubscription = _eventBus.Subscribe<AttackExecutedEvent>(OnAttackExecuted);
 
         // Defer Draw() to next frame to ensure all Start() methods complete first.
         // This fixes the race condition where Draw() might run before PlayerCards.Start()
@@ -192,6 +194,7 @@ public class GameLoop : MonoBehaviour
         _touchEndedSubscription?.Dispose();
         _backPressedSubscription?.Dispose();
         _gameOverSubscription?.Dispose();
+        _attackExecutedSubscription?.Dispose();
     }
 
     #region UI Interaction
@@ -484,6 +487,11 @@ public class GameLoop : MonoBehaviour
         _invocationMenuService.UpdateAttackButton();
         HandlePlayerDeath();
     }
+
+    /// <summary>
+    /// An attack may be resolved after ComputeAttack, once the protector of the target is chosen.
+    /// </summary>
+    private void OnAttackExecuted(AttackExecutedEvent evt) => HandlePlayerDeath();
 
     /// <summary>
     /// Check if one of the player die

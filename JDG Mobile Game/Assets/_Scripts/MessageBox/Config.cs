@@ -135,6 +135,16 @@ public class CardSelectorConfig : UIConfig
     /// </summary>
     public bool ShowOrder { get; }
 
+    /// <summary>
+    /// The window only shows its cards: none can be chosen, and OK closes it.
+    /// </summary>
+    public bool LookOnly { get; set; }
+
+    /// <summary>
+    /// The window does not give its card objects back to the pool when it closes.
+    /// </summary>
+    public bool KeepCardsOnClose { get; set; }
+
     public CardSelectorConfig(
         string title,
         List<InGameCard> cards,

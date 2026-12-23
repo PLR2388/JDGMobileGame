@@ -86,13 +86,13 @@ public class EffectCardScreen : IEffectCardScreen
         _starOrder = starOrder ?? throw new ArgumentNullException(nameof(starOrder));
     }
 
-    public bool Handles(DomainEffectAbilityName name) => !TutorialScene.IsActive && Handled.Contains(name);
+    public bool Handles(DomainEffectAbilityName name) => Handled.Contains(name);
 
     #region CanUse
 
     public bool CanUse(DomainEffectAbilityName name, IPlayerCardCollection owner, IPlayerCardCollection opponent)
     {
-        if (TutorialScene.IsActive || !(owner is PlayerCards p) || !(opponent is PlayerCards o)) return false;
+        if (!(owner is PlayerCards p) || !(opponent is PlayerCards o)) return false;
 
         switch (name)
         {
@@ -173,7 +173,7 @@ public class EffectCardScreen : IEffectCardScreen
     public void Apply(IInGameEffectCard card, DomainEffectAbilityName name, IPlayerCardCollection owner,
         IPlayerCardCollection opponent, object canvas)
     {
-        if (TutorialScene.IsActive || !(owner is PlayerCards p) || !(opponent is PlayerCards o)) return;
+        if (!(owner is PlayerCards p) || !(opponent is PlayerCards o)) return;
         var self = card as InGameEffectCard;
 
         switch (name)
@@ -195,7 +195,7 @@ public class EffectCardScreen : IEffectCardScreen
                 break;
 
             case DomainEffectAbilityName.DestroyOneCardByRemovingOneHandCard:
-                Choose(canvas, LocalizationKeys.CARDS_SELECTOR_TITLE_CHOICE_REMOVE_CARDS_FROM_HAND, p.HandCards,
+                Choose(canvas, DiscardTitle(p, 1), p.HandCards,
                     discarded =>
                     {
                         Discard(p, discarded);
@@ -392,8 +392,7 @@ public class EffectCardScreen : IEffectCardScreen
         var excess = count - HandLimit;
         _dialogs.ShowCardSelector(canvas, new CardSelectorOptions
         {
-            Title = string.Format(Text(LocalizationKeys.CARDS_SELECTOR_TITLE_CHOICE_REMOVE_CARDS_FROM_HAND),
-                Who(side) == JDG.Domain.CardOwner.Player1 ? "1" : "2", excess),
+            Title = DiscardTitle(side, excess),
             Cards = side.HandCards.Cast<object>().ToList(),
             ShowOkButton = true,
             NumberCardSelection = excess,
@@ -429,7 +428,7 @@ public class EffectCardScreen : IEffectCardScreen
     /// </summary>
     public void OnTurnEnd(IPlayerCardCollection currentPlayer, IPlayerCardCollection opponent, object canvas)
     {
-        if (TutorialScene.IsActive || !(currentPlayer is PlayerCards p) || !(opponent is PlayerCards o)) return;
+        if (!(currentPlayer is PlayerCards p) || !(opponent is PlayerCards o)) return;
 
         foreach (var effect in p.EffectCards.Where(each => Names(each, DomainEffectAbilityName.ApplyFamilyFieldToInvocations)).ToList())
         {
@@ -489,7 +488,7 @@ public class EffectCardScreen : IEffectCardScreen
         Choose(canvas, LocalizationKeys.CARDS_SELECTOR_TITLE_CHOICE_SACRIFICE, p.InvocationCards, sacrificed =>
         {
             SendToYellowBin(p, o, sacrificed);
-            Choose(canvas, LocalizationKeys.CARDS_SELECTOR_TITLE_CHOICE_REMOVE_CARDS_FROM_HAND, p.HandCards, discarded =>
+            Choose(canvas, DiscardTitle(p, 1), p.HandCards, discarded =>
             {
                 Discard(p, discarded);
                 var everything = new List<InGameCard>();
@@ -576,7 +575,7 @@ public class EffectCardScreen : IEffectCardScreen
 
     public void OnTurnStart(IPlayerCardCollection currentPlayer, IPlayerCardCollection opponent)
     {
-        if (TutorialScene.IsActive || !(currentPlayer is PlayerCards current) || !(opponent is PlayerCards other)) return;
+        if (!(currentPlayer is PlayerCards current) || !(opponent is PlayerCards other)) return;
 
         foreach (var side in new[] { current, other })
         {
@@ -799,12 +798,20 @@ public class EffectCardScreen : IEffectCardScreen
 
     private string Text(LocalizationKeys key) => _text.GetLocalizedValue(key);
 
+    /// <summary>« Joueur 1 doit enlever 2 cartes de sa main »: the player and the number of that moment.</summary>
+    private string DiscardTitle(PlayerCards side, int count) =>
+        string.Format(Text(LocalizationKeys.CARDS_SELECTOR_TITLE_CHOICE_REMOVE_CARDS_FROM_HAND),
+            Who(side) == JDG.Domain.CardOwner.Player1 ? "1" : "2", count, count == 1 ? "" : "s");
+
+    private void Choose(object canvas, LocalizationKeys title, IEnumerable<InGameCard> cards, System.Action<InGameCard> chosen) =>
+        Choose(canvas, Text(title), cards, chosen);
+
     /// <summary>A choice window of one card, OK only. Nothing chosen: the player is told to choose and the window stays.</summary>
-    private void Choose(object canvas, LocalizationKeys title, IEnumerable<InGameCard> cards, System.Action<InGameCard> chosen)
+    private void Choose(object canvas, string title, IEnumerable<InGameCard> cards, System.Action<InGameCard> chosen)
     {
         _dialogs.ShowCardSelector(canvas, new CardSelectorOptions
         {
-            Title = Text(title),
+            Title = title,
             Cards = cards.Cast<object>().ToList(),
             ShowOkButton = true,
             NumberCardSelection = 1,
@@ -832,8 +839,8 @@ public class EffectCardScreen : IEffectCardScreen
 }
 
 /// <summary>
-/// The tutorial plays a script written against the release 2.1.1 (its own questions, its own cards): the screens of the
-/// card rules of F58 to F64 leave it alone, and so does the Fistiland question before the draw.
+/// The tutorial plays a script written against the release 2.1.1 (its own questions, its own cards): the screen of the
+/// invocation cards leaves it alone, and so does the Fistiland question before the draw. The effect cards act there as in a game.
 /// shortcut: tests the scene by its name; give the tutorial its own rules if it ever needs them.
 /// </summary>
 public static class TutorialScene

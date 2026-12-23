@@ -64,8 +64,11 @@ namespace JDG.Application.Services
         public Action<object> OnPositiveSingle { get; set; }
         public Action<List<object>> OnPositiveMultiple { get; set; }
         public Action OnNegative { get; set; }
+        /// <summary>The number of cards to choose; 0: the window only shows its cards.</summary>
         public int NumberCardSelection { get; set; } = 1;
         public bool ShowOrder { get; set; }
+        /// <summary>The window does not give its card objects back to the pool when it closes.</summary>
+        public bool KeepCardsOnClose { get; set; }
     }
 
     /// <summary>

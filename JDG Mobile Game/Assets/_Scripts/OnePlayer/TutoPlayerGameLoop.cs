@@ -475,6 +475,8 @@ namespace OnePlayer
                 Title = _localizationService.GetLocalizedValue(LocalizationKeys.CARDS_SELECTOR_TITLE_CHOOSE_OPPONENT),
                 Cards = cardObjects,
                 ShowOkButton = true,
+                // The play-through of the tutorial pins that a card of this window cannot be chosen again
+                KeepCardsOnClose = true,
                 OnOkSingle = (card) =>
                 {
                     PositiveAction(card as IInGameInvocationCard);

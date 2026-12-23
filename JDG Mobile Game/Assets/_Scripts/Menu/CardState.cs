@@ -55,6 +55,9 @@ public class DefaultCardState : CardState
 
     public override void OnClick()
     {
+        // A window that only shows its cards (CardSelectorConfig.LookOnly)
+        if (cardSelectionService?.MultipleSelectionLimit == 0) return;
+
         context.SetState(new SelectedCardState(context, card, cardSelectionService));
     }
 }

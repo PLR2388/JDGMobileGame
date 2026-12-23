@@ -324,7 +324,11 @@ namespace JDG.Infrastructure.Services
                 negativeAction: options.OnNegative != null ? new UnityEngine.Events.UnityAction(options.OnNegative) : null,
                 numberCardSelection: options.NumberCardSelection,
                 showOrder: options.ShowOrder
-            );
+            )
+            {
+                LookOnly = options.NumberCardSelection == 0,
+                KeepCardsOnClose = options.KeepCardsOnClose
+            };
 
             // Phase 134: Add null check for CardSelector
             if (CardSelector == null)

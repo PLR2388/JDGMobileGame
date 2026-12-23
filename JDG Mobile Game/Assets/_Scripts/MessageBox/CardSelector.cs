@@ -142,110 +142,56 @@ public class CardSelector : MonoBehaviour, IMessageBoxBaseComponent
     /// Phase 167: Gives the window's card objects back to the pool, then destroys the window.
     /// Destroying first would destroy the pooled card objects with it.
     /// </summary>
-    private void CloseWindow(GameObject window)
+    private void CloseWindow(GameObject window, CardSelectorConfig config)
     {
-        // The tutorial keeps the window of the release 2.1.1 (its play-through pins the fault that a card of a closed
-        // window cannot be chosen again).
-        if (!TutorialScene.IsActive) GetDisplayCards(window)?.ReleaseCards();
+        if (!config.KeepCardsOnClose) GetDisplayCards(window)?.ReleaseCards();
         Destroy(window);
     }
 
     /// <summary>
-    /// Configures the provided button to invoke the specified action and optionally destroy the provided GameObject.
+    /// Replaces what a click on the button does.
     /// </summary>
-    private void ConfigureButton(Button button, UnityAction action, GameObject gameObjectToDestroy)
+    private void ConfigureButton(Button button, UnityAction action)
     {
         button.onClick.RemoveAllListeners();
-        button.onClick.AddListener(() =>
-        {
-            action?.Invoke();
-            if (gameObjectToDestroy != null)
-                CloseWindow(gameObjectToDestroy);
-        });
+        button.onClick.AddListener(action);
     }
 
     /// <summary>
     /// Configures the OK, Positive, and Negative buttons for the card selector.
-    /// Phase 41: Cast from object to InGameCard for clean interface.
     /// </summary>
-    private void ConfigureButtons(GameObject newGameObject, UIConfig config, CardSelectorConfig cardSelectorConfig)
+    private void ConfigureButtons(GameObject window, CardSelectorConfig config)
     {
-        var okBtn = GetButton(newGameObject, "OkButton");
-        var positiveBtn = GetButton(newGameObject, "PositiveButton");
-        var negativeBtn = GetButton(newGameObject, "NegativeButton");
-
-        UnityAction okAction = () =>
+        ConfigureButton(GetButton(window, "OkButton"), () => Confirm(window, config, config.OkActions));
+        ConfigureButton(GetButton(window, "PositiveButton"), () => Confirm(window, config, config.PositiveActions));
+        ConfigureButton(GetButton(window, "NegativeButton"), () =>
         {
-            var selectedCards = _cardSelectionService.SelectedCards;
-            var singleCard = selectedCards.Count > 0
-                ? selectedCards[0] as InGameCard
-                : null;
-            var multipleCards = selectedCards.OfType<InGameCard>().ToList();
-            cardSelectorConfig?.OkActions.SingleAction?.Invoke(singleCard);
-            cardSelectorConfig?.OkActions.MultipleAction?.Invoke(multipleCards);
-            switch (cardSelectorConfig?.NumberCardSelection)
-            {
-                case 1:
-                {
-                    DestroyGameObjectSingleCard(newGameObject);
-                    break;
-                }
-                case 0:
-                    CloseWindow(newGameObject);
-                    break;
-                default:
-                {
-                    DestroyGameObjectMultipleSelectedCards(newGameObject, cardSelectorConfig);
-                    break;
-                }
-            }
-        };
-        ConfigureButton(okBtn, okAction, null);
-
-        UnityAction positiveAction = () =>
-        {
-            var selectedCards = _cardSelectionService.SelectedCards;
-            var singleCard = selectedCards.Count > 0
-                ? selectedCards[0] as InGameCard
-                : null;
-            var multipleCards = selectedCards.OfType<InGameCard>().ToList();
-            cardSelectorConfig?.PositiveActions.SingleAction?.Invoke(singleCard);
-            cardSelectorConfig?.PositiveActions.MultipleAction?.Invoke(multipleCards);
-            if (cardSelectorConfig?.NumberCardSelection == 1)
-            {
-                DestroyGameObjectSingleCard(newGameObject);
-            }
-            else
-            {
-                DestroyGameObjectMultipleSelectedCards(newGameObject, cardSelectorConfig);
-            }
-        };
-        ConfigureButton(positiveBtn, positiveAction, null);
-        ConfigureButton(negativeBtn, config.NegativeAction, newGameObject);
+            config.NegativeAction?.Invoke();
+            CloseWindow(window, config);
+        });
     }
 
     /// <summary>
-    /// Destroys the provided GameObject if a single card is selected.
+    /// Runs the actions of a button with the selected cards; the window stays when a choice is missing.
+    /// A completed window closes before its actions run: they may open another window, which takes its cards from the same pool.
     /// </summary>
-    private void DestroyGameObjectSingleCard(GameObject newGameObject)
+    private void Confirm(GameObject window, CardSelectorConfig config, CardActions actions)
     {
-        if (_cardSelectionService.SelectedCards.Count > 0)
-        {
-            _cardSelectionService.ClearSelection();
-            CloseWindow(newGameObject);
-        }
-    }
+        // A copy: SelectedCards is a live view, emptied by ClearSelection
+        var selectedCards = _cardSelectionService.SelectedCards.OfType<InGameCard>().ToList();
 
-    /// <summary>
-    /// Destroys the provided GameObject if the count of multiple selected cards matches the specified configuration.
-    /// </summary>
-    private void DestroyGameObjectMultipleSelectedCards(GameObject newGameObject, CardSelectorConfig cardSelectorConfig)
-    {
-        if (_cardSelectionService.SelectedCards.Count == cardSelectorConfig?.NumberCardSelection)
+        var isComplete = config.LookOnly
+            || (config.NumberCardSelection == 1
+                ? selectedCards.Count > 0
+                : selectedCards.Count == config.NumberCardSelection);
+        if (isComplete)
         {
             _cardSelectionService.ClearSelection();
-            CloseWindow(newGameObject);
+            CloseWindow(window, config);
         }
+
+        actions.SingleAction?.Invoke(selectedCards.FirstOrDefault());
+        actions.MultipleAction?.Invoke(selectedCards);
     }
 
     #endregion
@@ -272,10 +218,10 @@ public class CardSelector : MonoBehaviour, IMessageBoxBaseComponent
         displayCardsScript.CardsList = cardSelectorConfig?.Cards;
 
         displayNumberOnCard = cardSelectorConfig?.ShowOrder == true;
-        _cardSelectionService.MultipleSelectionLimit = cardSelectorConfig?.NumberCardSelection ?? 0;
-        _cardSelectionService.MultipleCardSelection = cardSelectorConfig?.NumberCardSelection > 1;
+        _cardSelectionService.MultipleSelectionLimit = cardSelectorConfig.LookOnly ? 0 : cardSelectorConfig.NumberCardSelection;
+        _cardSelectionService.MultipleCardSelection = cardSelectorConfig.NumberCardSelection > 1;
 
-        ConfigureButtons(newGameObject, config, cardSelectorConfig);
+        ConfigureButtons(newGameObject, cardSelectorConfig);
     }
 
     /// <summary>

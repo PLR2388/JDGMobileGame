@@ -41,7 +41,7 @@
     "CHOICE_INVOKE": "Carte à invoquer",
     "CHOICE_PROTECTOR": "Choisis l'invocation qui protège {0}",
     "CHOICE_RECEIVER_CARD": "Choix de la carte récepteur",
-    "CHOICE_REMOVE_CARDS_FROM_HAND": "Joueur {0} doit enlever {1} cartes de sa main",
+    "CHOICE_REMOVE_CARDS_FROM_HAND": "Joueur {0} doit enlever {1} carte{2} de sa main",
     "CHOICE_SACRIFICE": "Carte à sacrifier",
     "CHOICE_SACRIFICES": "Cartes à sacrifier",
     "CHOICE_SET_FIELD": "Carte terrain à poser",

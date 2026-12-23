@@ -144,8 +144,11 @@ public class CombatService : ICombatService
         else
         {
             // F66: the attack may be taken by another card of the defending side (Patate, Granolax); its player may be asked first
-            _invocationCardScreen.ChooseDefender(_attacker, _opponent, _cardCollectionService.GetOpponentPlayerCards(), _canvas, defender =>
+            // The board can be touched again while that player chooses, and a touch there sets another attacker
+            var attacker = _attacker;
+            _invocationCardScreen.ChooseDefender(attacker, _opponent, _cardCollectionService.GetOpponentPlayerCards(), _canvas, defender =>
             {
+                _attacker = attacker;
                 _opponent = defender as InGameInvocationCard ?? _opponent;
                 HandleAttackOverInvocation();
             });

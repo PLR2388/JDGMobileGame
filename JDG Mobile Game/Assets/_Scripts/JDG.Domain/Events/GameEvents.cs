@@ -13,7 +13,6 @@ namespace JDG.Domain.Events
     //
     // EXTENSIBILITY EVENTS (published but no default subscribers):
     // These events are published for future features and custom extensions:
-    // - AttackExecutedEvent: For attack animations, sound effects, analytics
     // - CardDiedEvent: For death animations, sound effects, graveyward UI updates
     // - CardAddedToFieldEvent: For summon animations, ability triggers
     // - CardRemovedFromFieldEvent: For removal animations

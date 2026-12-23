@@ -469,15 +469,23 @@ namespace Services
 
                 if (protectors.Count > 1)
                 {
-                    // Nothing chosen: the greatest defense (the first on a tie)
-                    var greatest = protectors.Aggregate((best, other) => other.Defense > best.Defense ? other : best);
                     _dialogs.ShowCardSelector(canvas, new CardSelectorOptions
                     {
                         Title = string.Format(Text(LocalizationKeys.CARDS_SELECTOR_TITLE_CHOICE_PROTECTOR), t.Title),
                         Cards = protectors.Cast<object>().ToList(),
                         ShowOkButton = true,
                         NumberCardSelection = 1,
-                        OnOkSingle = chosen => onChosen(chosen as IInGameInvocationCard ?? greatest)
+                        // Nothing chosen: the player is told to choose, the window stays and no attack is resolved
+                        OnOkSingle = chosen =>
+                        {
+                            if (chosen is IInGameInvocationCard protector) onChosen(protector);
+                            else _dialogs.ShowMessageBox(canvas, new MessageBoxOptions
+                            {
+                                Title = Text(LocalizationKeys.WARNING_TITLE),
+                                Message = Text(LocalizationKeys.WARNING_MUST_CHOOSE_CARD),
+                                ShowOkButton = true
+                            });
+                        }
                     });
                     return;
                 }
