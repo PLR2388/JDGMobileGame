@@ -340,7 +340,9 @@ namespace JDG.Bridge
                 case Zone.YellowBin:
                     if (origin == Zone.Invocations && card is InGameInvocationCard leaving)
                         Services.InvocationCardScreen.TakeEquipmentOff(leaving, cards, other);
-                    if (!cards.YellowCards.Contains(card)) cards.YellowCards.Add(card);
+                    // The bin of the player the card belongs to: the side may hold it for a turn only
+                    var home = Services.InvocationCardScreen.HomeOf(card, cards, other);
+                    if (!home.YellowCards.Contains(card)) home.YellowCards.Add(card);
                     break;
                 default:
                     Debug.LogWarning($"[ScreenPlayerMirror] {card.Title}: {ZoneNames[(int)origin]} → {ZoneNames[(int)to]} is not shown yet");

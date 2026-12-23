@@ -492,9 +492,11 @@ public class CombatService : ICombatService
             : Spared.No;
     }
 
-    /// <summary>The side of the player the equipment belongs to: the other player may have laid it on the card.</summary>
-    private static PlayerCards HomeOf(InGameEquipmentCard equipment, PlayerCards ownerCards, PlayerCards otherCards) =>
-        ownerCards.IsPlayerOne == (equipment.CardOwner == JDG.Domain.CardOwner.Player1) ? ownerCards : otherCards;
+    /// <summary>
+    /// The side of the player the card belongs to: the other player may have laid the equipment, or taken the invocation.
+    /// </summary>
+    private static PlayerCards HomeOf(InGameCard card, PlayerCards ownerCards, PlayerCards otherCards) =>
+        ownerCards.IsPlayerOne == (card.CardOwner == JDG.Domain.CardOwner.Player1) ? ownerCards : otherCards;
 
     private static bool HasEquipmentAbility<T>(InGameEquipmentCard equipment) =>
         equipment?.ModernEquipmentAbilities != null && equipment.ModernEquipmentAbilities.OfType<T>().Any();
@@ -511,7 +513,8 @@ public class CombatService : ICombatService
         PlayerCards opponentCards)
     {
         // Check if card is in yellow cards (already dead)
-        if (ownerCards.YellowCards.Contains(deadCard))
+        var home = HomeOf(deadCard, ownerCards, opponentCards);
+        if (home.YellowCards.Contains(deadCard))
             return false;
 
         // Handle equipment removal
@@ -533,9 +536,9 @@ public class CombatService : ICombatService
         // Execute death abilities via IAbilityExecutor
         _abilityExecutor.ExecuteOnCardDeath(deadCard, ownerCards, opponentCards);
 
-        // Move card to graveyard
+        // Move card to the graveyard of the player it belongs to
         ownerCards.InvocationCards.Remove(deadCard);
-        ownerCards.YellowCards.Add(deadCard);
+        home.YellowCards.Add(deadCard);
 
         return true;
     }

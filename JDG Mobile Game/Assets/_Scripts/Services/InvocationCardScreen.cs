@@ -467,9 +467,8 @@ namespace Services
                 {
                     TakeEquipmentOff(invocation, p, o);
 
-                    var home = invocation.CardOwner == ((IPlayerCardCollection)p).Owner ? p : o;
                     side.InvocationCards.Remove(invocation);
-                    home.HandCards.Add(invocation);
+                    HomeOf(invocation, p, o).HandCards.Add(invocation);
                 }
             }
         }
@@ -716,15 +715,13 @@ namespace Services
             if (!(attackerSide is PlayerCards attackers) || !(defenderSide is PlayerCards defenders)) return;
 
             // Sandrine destroyed as the defender takes its attacker with it
-            if (Has(d, AbilityName.KillEnemyIfDestroy) && !d.CancelEffect
-                && defenders.YellowCards.Contains(d) && !attackers.YellowCards.Contains(a))
+            if (Has(d, AbilityName.KillEnemyIfDestroy) && !d.CancelEffect && !defenders.InvocationCards.Contains(d))
             {
                 SendToYellowBin(attackers, defenders, a);
             }
 
             // Sandrine destroyed as the attacker takes its defender with it
-            if (Has(a, AbilityName.KillEnemyIfDestroy) && !a.CancelEffect
-                && attackers.YellowCards.Contains(a) && !defenders.YellowCards.Contains(d))
+            if (Has(a, AbilityName.KillEnemyIfDestroy) && !a.CancelEffect && !attackers.InvocationCards.Contains(a))
             {
                 SendToYellowBin(defenders, attackers, d);
             }
@@ -811,7 +808,8 @@ namespace Services
 
                 if (leaving.Count == 0) return;
 
-                foreach (var (side, c) in leaving) SendToYellowBin(side, ReferenceEquals(side, p) ? o : p, c);
+                // An invocation taken from the opponent goes to the bin of the side that holds it here, not of its owner
+                foreach (var (side, c) in leaving) SendToYellowBin(side, ReferenceEquals(side, p) ? o : p, c, side);
             }
         }
 
@@ -953,14 +951,21 @@ namespace Services
             return stats.Attack == 2 && stats.Defense == 2;
         }
 
-        /// <summary>An invocation leaves the board for the yellow bin of its side, its equipment first.</summary>
-        private static void SendToYellowBin(PlayerCards side, PlayerCards other, InGameInvocationCard card)
+        /// <summary>The side of the player the card belongs to.</summary>
+        internal static PlayerCards HomeOf(InGameCard card, PlayerCards a, PlayerCards b) =>
+            card.CardOwner == ((IPlayerCardCollection)a).Owner ? a : b;
+
+        /// <summary>
+        /// An invocation leaves the board for the yellow bin of the player it belongs to (or of the side given),
+        /// its equipment first.
+        /// </summary>
+        private static void SendToYellowBin(PlayerCards side, PlayerCards other, InGameInvocationCard card, PlayerCards bin = null)
         {
             if (!side.InvocationCards.Contains(card)) return;
 
             TakeEquipmentOff(card, side, other);
             side.InvocationCards.Remove(card);
-            side.YellowCards.Add(card);
+            (bin ?? HomeOf(card, side, other)).YellowCards.Add(card);
         }
 
         /// <summary>An invocation is destroyed, unless Turbo Cradozaure saves it: the equipment then leaves alone.</summary>
@@ -989,8 +994,7 @@ namespace Services
             side.FieldCard = null;
             foreach (var leaving in taken) Destroy(side, other, leaving);
 
-            var home = field.CardOwner == ((IPlayerCardCollection)side).Owner ? side : other;
-            home.YellowCards.Add(field);
+            HomeOf(field, side, other).YellowCards.Add(field);
         }
 
         /// <summary>
@@ -1010,8 +1014,7 @@ namespace Services
             equipment.GivenDefense = 0f;
 
             invocation.SetEquipmentCard(null);
-            var home = equipment.CardOwner == ((IPlayerCardCollection)a).Owner ? a : b;
-            home.YellowCards.Add(equipment);
+            HomeOf(equipment, a, b).YellowCards.Add(equipment);
         }
 
         private string Text(LocalizationKeys key) => _text.GetLocalizedValue(key);
