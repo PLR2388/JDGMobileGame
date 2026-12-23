@@ -289,10 +289,10 @@ public class EffectCardScreen : IEffectCardScreen
                     {
                         if (!(chosen is InGameInvocationCard invocation) || p.InvocationCards.Count >= MaxInvocations) return;
                         invocation.ControlCard();
-                        invocation.UnblockAttack();
-                        invocation.ResetNewTurn(); // it can attack this turn
                         o.InvocationCards.Remove(invocation);
                         p.InvocationCards.Add(invocation);
+                        invocation.UnblockAttack(); // after the board: being taken is not a summon (Cicatrice maudite)
+                        invocation.ResetNewTurn(); // it can attack this turn
                         AddUndo(self, () =>
                         {
                             if (!p.InvocationCards.Contains(invocation)) return; // gone from the board meanwhile
