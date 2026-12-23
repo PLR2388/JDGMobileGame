@@ -760,7 +760,7 @@ namespace Services
         /// The invocation gets back what its equipment had changed and lets go of it; the equipment goes to the yellow
         /// bin of the player it belongs to. The stars follow when the invocation leaves the board.
         /// </summary>
-        private static void TakeEquipmentOff(InGameInvocationCard invocation, PlayerCards a, PlayerCards b)
+        internal static void TakeEquipmentOff(InGameInvocationCard invocation, PlayerCards a, PlayerCards b)
         {
             var equipment = invocation.EquipmentCard;
             if (equipment == null) return;

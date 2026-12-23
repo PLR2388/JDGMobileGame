@@ -276,8 +276,9 @@ namespace JDG.Bridge
             if (Math.Abs(player.Health - current) > 0.0001f)
                 _playerService.SetHealth(side.Owner, player.Health);
 
+            var other = ReferenceEquals(side, _one) ? _two : _one;
             foreach (var move in moves)
-                Move(side.Cards, move.Card, move.From, move.To);
+                Move(side.Cards, other.Cards, move.Card, move.From, move.To);
         }
 
         /// <summary>
@@ -324,8 +325,9 @@ namespace JDG.Bridge
         /// <summary>
         /// Moves a card on the screen with the collections of PlayerCards, as PlayerCardManager.DrawFromDeck does:
         /// add to the destination, then remove from the source. The top of the pile is the last element.
+        /// An invocation that leaves the board for the yellow bin lets go of its equipment first.
         /// </summary>
-        private static void Move(PlayerCards cards, InGameCard card, Zone origin, Zone to)
+        private static void Move(PlayerCards cards, PlayerCards other, InGameCard card, Zone origin, Zone to)
         {
             switch (to)
             {
@@ -336,6 +338,8 @@ namespace JDG.Bridge
                     if (!cards.Deck.Contains(card)) cards.Deck.Add(card);
                     break;
                 case Zone.YellowBin:
+                    if (origin == Zone.Invocations && card is InGameInvocationCard leaving)
+                        Services.InvocationCardScreen.TakeEquipmentOff(leaving, cards, other);
                     if (!cards.YellowCards.Contains(card)) cards.YellowCards.Add(card);
                     break;
                 default:
