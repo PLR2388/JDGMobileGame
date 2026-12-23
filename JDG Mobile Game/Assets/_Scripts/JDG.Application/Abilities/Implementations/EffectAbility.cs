@@ -1,5 +1,6 @@
 using JDG.Domain;
 using JDG.Domain.Enums;
+using JDG.Domain.Events;
 using JDG.Application.Repositories;
 using System.Linq;
 
@@ -352,10 +353,12 @@ namespace JDG.Application.Abilities.Implementations
     public class EffectAbilityFactory
     {
         private readonly IPlayerRepository _playerRepository;
+        private readonly IEventBus _eventBus;
 
-        public EffectAbilityFactory(IPlayerRepository playerRepository)
+        public EffectAbilityFactory(IPlayerRepository playerRepository, IEventBus eventBus = null)
         {
             _playerRepository = playerRepository;
+            _eventBus = eventBus;
         }
 
         public SwapStatsEffectAbility CreateSwapStats(bool targetOpponent = false)
@@ -405,7 +408,7 @@ namespace JDG.Application.Abilities.Implementations
 
         public DamageOpponentEffectAbility CreateDamageOpponent(DamageCalculationType calcType, float damagePerUnit)
         {
-            return new DamageOpponentEffectAbility(_playerRepository, calcType, damagePerUnit);
+            return new DamageOpponentEffectAbility(_playerRepository, calcType, damagePerUnit, _eventBus);
         }
 
         public HealPlayerEffectAbility CreateHealPlayer(float healAmount, int minStatRequired = 0)
@@ -468,6 +471,7 @@ namespace JDG.Application.Abilities.Implementations
         private readonly IPlayerRepository _playerRepository;
         private readonly DamageCalculationType _calculationType;
         private readonly float _damagePerUnit;
+        private readonly IEventBus _eventBus;
 
         public AbilityName Name { get; }
         public string Description { get; }
@@ -475,8 +479,10 @@ namespace JDG.Application.Abilities.Implementations
         public DamageOpponentEffectAbility(
             IPlayerRepository playerRepository,
             DamageCalculationType calculationType,
-            float damagePerUnit)
+            float damagePerUnit,
+            IEventBus eventBus = null)
         {
+            _eventBus = eventBus;
             Name = AbilityName.Default;
             _playerRepository = playerRepository;
             _calculationType = calculationType;
@@ -510,8 +516,23 @@ namespace JDG.Application.Abilities.Implementations
             int count = CountFor(player, opponent);
 
             float totalDamage = count * _damagePerUnit;
+            float healthBefore = opponent.Health;
             opponent.TakeDamage(totalDamage);
             _playerRepository.SavePlayer(opponent);
+
+            // Announced as the damage of an attack is: the Contre cards on lost life answer it
+            float lost = healthBefore - opponent.Health;
+            if (lost > 0f)
+            {
+                _eventBus?.Publish(new PlayerDamagedEvent
+                {
+                    PlayerId = context.OpponentPlayerId.ToCardOwner(),
+                    Damage = lost,
+                    HealthDamage = lost,
+                    CurrentHealth = opponent.Health,
+                    IsDefeated = opponent.IsDefeated
+                });
+            }
 
             return AbilityResult.Success($"Dealt {totalDamage} damage to opponent");
         }

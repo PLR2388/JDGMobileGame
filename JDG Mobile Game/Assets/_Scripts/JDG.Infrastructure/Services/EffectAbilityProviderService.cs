@@ -1,3 +1,4 @@
+using JDG.Application;
 using JDG.Application.Services;
 using System.Collections.Generic;
 using JDG.Application.Abilities;
@@ -33,12 +34,12 @@ namespace JDG.Infrastructure.Services
         /// Phase 115: Removed legacy ability initialization.
         /// Phase 153: Added warning log when playerRepository is null.
         /// </summary>
-        public EffectAbilityProviderService(IPlayerRepository playerRepository = null)
+        public EffectAbilityProviderService(IPlayerRepository playerRepository = null, IEventBus eventBus = null)
         {
             // Initialize modern factory if repository provided
             if (playerRepository != null)
             {
-                _factory = new EffectAbilityFactory(playerRepository);
+                _factory = new EffectAbilityFactory(playerRepository, eventBus);
                 InitializeModernAbilities();
             }
             else

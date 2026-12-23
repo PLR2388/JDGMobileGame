@@ -40,6 +40,7 @@ The invocation, effect, equipment and field components announce the card through
 | Attack declared, reaction, not cancelled | window, return screen, then the damage, if the attacker is still on its board and the target (or the redirect target) on the other one; else the attack is spent without damage |
 | Attack cancelled by Classe de Segpa | attack spent, then `NextRound`: Attack to End, with the end-of-turn offer |
 | Life lost in a fight between invocations | `PlayerDamagedEvent` once per loss, as for a direct hit |
+| Life taken by Bolossage gratuit, Musique de Mega Drive or Torture Ninja | `PlayerDamagedEvent` once, for the life really lost; the window opens while the card is put down, and the card is on its board when the other player answers |
 | Card killed in a fight | window for its owner if they are not playing; the fight finishes under the overlay |
 | Contre with no valid target | card kept in hand, window closed, warning on the board after "Continuer" |
 | Contre answered by a Contre | overlay for the other player before the picker goes; passing resolves the held card |
@@ -84,7 +85,7 @@ Cards move through `IContreBoard` (`ContreBoardAdapter` in the game), with the r
 - **Special summons.** An invocation put on the board by another card opens no "card played" window, and does not count for Crotte de nez or Sauvegarde effacée.
 - **The chain has depth 1.** Claquement de doigts and Steelbook vide cannot be answered.
 - **Only the player who is not playing reacts**, in the Choose and Attack phases and at the end of the turn. Le triple dwa cannot be played at the end of your own turn.
-- **Life lost to an effect card** (`EffectCardScreen`) is not announced as damage, so it offers neither Cependant ! nor Sauvegarde effacée.
+- **Life paid for an effect card** (`EffectCardScreen`) is a cost of the player who plays it, not damage: it offers neither Cependant ! nor Sauvegarde effacée.
 - **Danse de la victoire with Sandrine.** If the fight involves Sandrine and an invocation taken from the other player, the card Sandrine takes with her goes to the bin of the side it is on, not of its owner.
 
 ## Open rule questions
