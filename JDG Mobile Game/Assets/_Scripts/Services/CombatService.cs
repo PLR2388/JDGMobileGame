@@ -509,27 +509,10 @@ public class CombatService : ICombatService
         var equipmentCard = deadCard.EquipmentCard;
         if (equipmentCard != null)
         {
-            // Execute OnUnequip abilities
-            // Phase 151: Create linked domain Card for proper ability context
-            var (context, domainCard) = CreateAbilityContext(deadCard, ownerCards);
-
-            // Phase 148: Added null-coalescing to prevent NullReferenceException
-            foreach (var ability in equipmentCard.ModernEquipmentAbilities ?? System.Linq.Enumerable.Empty<IAbility>())
-            {
-                if (ability is IPassiveAbility passiveAbility && passiveAbility.Trigger == AbilityTrigger.OnUnequip)
-                {
-                    if (ability.CanActivate(context))
-                    {
-                        ability.Execute(context);
-                    }
-                }
-            }
-
-            // Phase 151: Sync state changes back to InGameInvocationCard
-            SyncCardStateIfNeeded(domainCard);
-
+            // The dead card gets back what the equipment had changed
+            _abilityExecutor.ExecuteOnEquipmentDetached(equipmentCard, deadCard, ownerCards, opponentCards);
+            deadCard.SetEquipmentCard(null);
             HomeOf(equipmentCard, ownerCards, opponentCards).YellowCards.Add(equipmentCard);
-            deadCard.EquipmentCard = null;
         }
 
         // Increment death counter (F60: with a screen, the yellow bin event counts the death, on every path)
