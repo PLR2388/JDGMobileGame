@@ -25,7 +25,7 @@ The project follows **Clean Architecture** with 4 layers:
 ```
 
 **Key Patterns:**
-- **Dependency Injection**: VContainer 1.15.4
+- **Dependency Injection**: VContainer 1.19.0
 - **Event-Driven**: Custom EventBus (58 domain events)
 - **MVP**: Thin MonoBehaviour views with pure C# presenters
 - **Strangler Fig**: Legacy code coexists with clean architecture during migration
