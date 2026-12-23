@@ -35,6 +35,7 @@ namespace Cards.ContreCards
 
         private IDisposable _windowOpenedSubscription;
         private IDisposable _windowClosedSubscription;
+        private IDisposable _turnChangedSubscription;
 
         private GameObject _overlay;
         private TextMeshProUGUI _message;
@@ -65,6 +66,7 @@ namespace Cards.ContreCards
         {
             _windowOpenedSubscription = _eventBus.Subscribe<ContreReactionWindowOpenedEvent>(OnWindowOpened);
             _windowClosedSubscription = _eventBus.Subscribe<ContreReactionWindowClosedEvent>(OnWindowClosed);
+            _turnChangedSubscription = _eventBus.Subscribe<PlayerTurnChangedEvent>(OnPlayerTurnChanged);
 
             // Legacy scene banner is superseded by the runtime overlay.
             if (bannerRoot != null) bannerRoot.SetActive(false);
@@ -78,6 +80,7 @@ namespace Cards.ContreCards
         {
             _windowOpenedSubscription?.Dispose();
             _windowClosedSubscription?.Dispose();
+            _turnChangedSubscription?.Dispose();
             if (cardPicker != null) cardPicker.Cancelled -= OnPickerCancelled;
             if (_overlay != null) Destroy(_overlay);
         }
@@ -89,15 +92,26 @@ namespace Cards.ContreCards
             {
                 _activePlayer = evt.WaitingPlayer.Opponent();
             }
+            // In a chain the picker of the other player is still open: it goes once this screen is up.
             ShowReactScreen(evt.WaitingPlayer);
+            cardPicker?.Hide();
         }
 
         private void OnWindowClosed(ContreReactionWindowClosedEvent evt)
         {
-            cardPicker?.Hide();
             var active = _activePlayer ?? evt.WaitingPlayer.Opponent();
             _activePlayer = null;
             ShowReturnScreen(active);
+            cardPicker?.Hide();
+        }
+
+        /// <summary>
+        /// The turn may pass as soon as the window closes (end of turn, Classe de Segpa): the phone, and the hand the
+        /// board gives access to, are then for the player whose turn starts.
+        /// </summary>
+        private void OnPlayerTurnChanged(PlayerTurnChangedEvent evt)
+        {
+            if (IsOverlayVisible && !IsReactScreen) ShowReturnScreen(evt.NewPlayer);
         }
 
         private void OnPickerCancelled()
@@ -117,7 +131,7 @@ namespace Cards.ContreCards
             Bind(_primary, _primaryLabel, Loc("CONTRE_HANDOFF_SEE"), OnSeeCardsClicked);
             Bind(_secondary, _secondaryLabel, Loc("CONTRE_HANDOFF_PASS"), OnPassClicked);
             _secondary.gameObject.SetActive(true);
-            _overlay.SetActive(true);
+            ShowOverlay();
         }
 
         private void ShowReturnScreen(CardOwner active)
@@ -127,6 +141,18 @@ namespace Cards.ContreCards
             _message.SetText(string.Format(Loc("CONTRE_HANDOFF_RETURN"), PlayerNumber(active)));
             Bind(_primary, _primaryLabel, Loc("CONTRE_HANDOFF_CONTINUE"), HideOverlay);
             _secondary.gameObject.SetActive(false);
+            ShowOverlay();
+        }
+
+        /// <summary>
+        /// The canvas is 2340 units wide and about 1000 (very long phone) to 1755 (4:3 tablet) high: a button is at
+        /// least 830 x 180 units, more than 48 dp (176 units on a small phone, 640 dp wide).
+        /// </summary>
+        private void ShowOverlay()
+        {
+            SafeAreaAnchors.Place(_message.rectTransform, new Vector2(0.1f, 0.58f), new Vector2(0.9f, 0.95f));
+            SafeAreaAnchors.Place((RectTransform)_primary.transform, new Vector2(0.3f, 0.34f), new Vector2(0.7f, 0.52f));
+            SafeAreaAnchors.Place((RectTransform)_secondary.transform, new Vector2(0.3f, 0.1f), new Vector2(0.7f, 0.28f));
             _overlay.SetActive(true);
         }
 
@@ -168,26 +194,27 @@ namespace Cards.ContreCards
             canvas.sortingOrder = OverlaySortingOrder;
             var scaler = _overlay.AddComponent<CanvasScaler>();
             scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-            scaler.referenceResolution = new Vector2(1080, 1920);
-            scaler.matchWidthOrHeight = 0.5f;
+            // As the canvas of the game scene
+            scaler.referenceResolution = new Vector2(2340, 1080);
+            scaler.matchWidthOrHeight = 0f;
             _overlay.AddComponent<GraphicRaycaster>();
 
             var bg = _overlay.AddComponent<Image>();
             bg.color = new Color(0.06f, 0.06f, 0.09f, 1f); // fully opaque
             bg.raycastTarget = true;
 
-            _message = CreateText("Message", new Vector2(0.1f, 0.5f), new Vector2(0.9f, 0.8f), 56f);
-            (_primary, _primaryLabel) = CreateButton("Primary", new Vector2(0.2f, 0.28f), new Vector2(0.8f, 0.4f));
-            (_secondary, _secondaryLabel) = CreateButton("Secondary", new Vector2(0.2f, 0.12f), new Vector2(0.8f, 0.24f));
+            _message = CreateText("Message", 56f);
+            (_primary, _primaryLabel) = CreateButton("Primary");
+            (_secondary, _secondaryLabel) = CreateButton("Secondary");
             _overlay.SetActive(false);
         }
 
-        private TextMeshProUGUI CreateText(string name, Vector2 min, Vector2 max, float size)
+        private TextMeshProUGUI CreateText(string name, float size)
         {
             var go = new GameObject(name, typeof(RectTransform));
             go.transform.SetParent(_overlay.transform, false);
             var rt = (RectTransform)go.transform;
-            rt.anchorMin = min; rt.anchorMax = max; rt.offsetMin = rt.offsetMax = Vector2.zero;
+            rt.anchorMin = Vector2.zero; rt.anchorMax = Vector2.one; rt.offsetMin = rt.offsetMax = Vector2.zero;
             var tmp = go.AddComponent<TextMeshProUGUI>();
             if (bannerText != null) tmp.font = bannerText.font;
             tmp.fontSize = size;
@@ -197,17 +224,15 @@ namespace Cards.ContreCards
             return tmp;
         }
 
-        private (Button, TextMeshProUGUI) CreateButton(string name, Vector2 min, Vector2 max)
+        private (Button, TextMeshProUGUI) CreateButton(string name)
         {
             var go = new GameObject(name, typeof(RectTransform));
             go.transform.SetParent(_overlay.transform, false);
-            var rt = (RectTransform)go.transform;
-            rt.anchorMin = min; rt.anchorMax = max; rt.offsetMin = rt.offsetMax = Vector2.zero;
             var img = go.AddComponent<Image>();
             img.color = new Color(0.2f, 0.35f, 0.6f, 1f);
             var button = go.AddComponent<Button>();
             button.targetGraphic = img;
-            var label = CreateText(name + "Label", Vector2.zero, Vector2.one, 44f);
+            var label = CreateText(name + "Label", 44f);
             label.transform.SetParent(go.transform, false);
             return (button, label);
         }

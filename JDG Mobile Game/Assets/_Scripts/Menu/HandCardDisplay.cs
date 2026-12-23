@@ -71,18 +71,19 @@ public class HandCardDisplay : MonoBehaviour
     }
 
     /// <summary>
-    /// Displays hand cards if they belong to the current player.
+    /// Displays hand cards if they are the hand of the current player.
     /// </summary>
+    /// <param name="player">The player who holds the cards.</param>
     /// <param name="handCards">Collection of in-game cards.</param>
-    private void DisplayHandCard(ObservableCollection<InGameCard> handCards)
+    private void DisplayHandCard(CardOwner player, ObservableCollection<InGameCard> handCards)
     {
 #if UNITY_EDITOR
         Debug.Log($"HandCardDisplay.DisplayHandCard: Received {handCards.Count} cards, " +
             $"IsP1Turn={IsP1Turn}, " +
-            $"FirstCardOwner={(handCards.Count > 0 ? handCards[0].CardOwner.ToString() : "N/A")}");
+            $"Player={player}");
 #endif
 
-        if (handCards.Count == 0 || IsCurrentPlayerTurn(handCards[0]))
+        if (IsCurrentPlayerTurn(player))
         {
 #if UNITY_EDITOR
             Debug.Log($"HandCardDisplay.DisplayHandCard: Building {handCards.Count} cards");
@@ -98,13 +99,13 @@ public class HandCardDisplay : MonoBehaviour
     }
     
     /// <summary>
-    /// Checks if the provided card belongs to the current player.
+    /// Checks if it is the turn of the player. The owner of a card does not say who holds it: a card can change hands.
     /// </summary>
-    /// <param name="card">In-game card to check.</param>
-    /// <returns>True if card belongs to current player; otherwise, false.</returns>
-    protected bool IsCurrentPlayerTurn(InGameCard card)
+    /// <param name="player">The player who holds the hand.</param>
+    /// <returns>True if it is the turn of that player; otherwise, false.</returns>
+    protected bool IsCurrentPlayerTurn(CardOwner player)
     {
-        return IsP1Turn == (card.CardOwner == CardOwner.Player1);
+        return IsP1Turn == (player == CardOwner.Player1);
     }
     
     /// <summary>
@@ -269,7 +270,7 @@ public class HandCardDisplay : MonoBehaviour
 
         if (evt.HandCards is ObservableCollection<InGameCard> handCards)
         {
-            DisplayHandCard(handCards);
+            DisplayHandCard(evt.Player, handCards);
         }
         else
         {

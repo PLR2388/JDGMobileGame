@@ -60,3 +60,36 @@ Problem: Canard-signal never offered on a direct attack; window opened on any ca
 - **Tests:** `ContreChainTests` (6), `AttackReactionGateTests` (+2 end-of-turn), picker/prompt PlayMode tests rewritten (picker +2, prompt 6). Full EditMode: 1564 total, 1561 passed, 0 failed, 3 skipped (AudioService). `JDG.PlayMode.Tests` 185/185.
 - **Partly run (2026-10-02, MCP):** `_preload` → Play → TEST button → Game.unity loads with the test deck (DI scopes built, 0 console errors, P1 "Phase de pose", 30/30 life). Earlier NRE in `DeckToTest` was a too-early DI check, not a bug. Scripted card placement / attack not driven.
 - **Not run:** live play session of the new flow (direct attack + Canard-signal, Salut métalleux, Mauvaise traduction, Claquement chain, Triple dwa, attacker hand hidden behind overlay) — needs manual/MCP play-test with the menu test deck. Runtime overlay layout unverified on device.
+
+## Turn flow and overlay (2026-12-23)
+Checked by compiling, by reading each path below in the code, and by measuring the layout in the editor. No test was written or run for these changes, and nothing was played on a device.
+
+- **One rule for the board touch and the next-phase button:** `GameLoop.RefreshTurnFlow` turns both off while a window is open, the overlay is up, the target selector is open or the defender chooses a protector (Patate). Nothing else in `GameLoop` toggles them.
+- **Touch comes back with "Continuer":** `ContreReactionPromptPresenter` publishes `ContreHandoffEndedEvent` when it hides the overlay.
+- **Who is offered a reaction:** `ContreTriggerRouter` offers only to the player who is not playing, only in the Choose and Attack phases, and not when the loss ends the game.
+
+| Path | What happens |
+|---|---|
+| Attack declared, reaction, not cancelled | window, return screen, then the damage, if the attacker is still on its board and the target (or the redirect target) on the other one; else the attack is spent without damage |
+| Attack cancelled by Classe de Segpa | attack spent, then `NextRound`: Attack to End, with the end-of-turn offer |
+| Life lost in a fight between invocations | `PlayerDamagedEvent` once per loss, as for a direct hit |
+| Card killed in a fight | window for its owner if they are not playing; the fight finishes under the overlay |
+| Contre with no valid target | card kept in hand, window closed, warning on the board after "Continuer" |
+| Contre answered by a Contre | overlay for the other player before the picker goes; passing resolves the held card |
+| Phase or turn change during a window or a chain | window closed, held card stays in hand; a declared attack is dropped, the turn passes once |
+| Turn passes when the window closes | the return screen names the player whose turn starts |
+| Contre that takes the last life points | the game ends, in an attack or not |
+
+Only one window opens at a time: when a fight kills a card and costs life, the first trigger with a playable card wins (card died, then player damaged, then attack resolved).
+
+Layout, in canvas units (2340 wide, scaled by the width, inside the safe area; cards 460x644, "Retour" 420x176):
+
+| Screen | Canvas height | Card row | Overlay buttons |
+|---|---|---|---|
+| 1280x720, 1920x1080 | 1316 | 960 | 936x237 |
+| 2340x1080 | 1080 | 724 | 936x194 |
+| 2048x1536 | 1755 | 1399 | 936x316 |
+| 2532x1170 with notch | 1023 (safe) | 667 | 832x184 |
+
+Still to do by hand: a duel on a phone, and both screens on a small phone and a tablet.
+Open rule question: may Cependant or Sauvegarde effacée save a player who reaches 0? Today the game ends.

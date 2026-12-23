@@ -40,6 +40,13 @@ namespace Cards.ContreCards
         [SerializeField] private GameObject cardPrefab;
         [SerializeField] private Button cancelButton;
 
+        // Canvas units of the game canvas, 2340 wide and about 1000 high at least: 20 + 100 + 20 + cards + 20 + 176 + 20
+        private const float Margin = 20f;
+        private const float TitleHeight = 100f;
+        private const float BackButtonHeight = 176f; // 48 dp on a small phone, 640 dp wide
+        private const float BackButtonWidth = 420f;
+        private const float BackLabelSize = 44f;
+
         // Enlarged long-press preview overlay, built lazily on first use and reused afterwards.
         private GameObject _zoomOverlay;
         private CardDisplay _zoomCardDisplay;
@@ -129,21 +136,63 @@ namespace Cards.ContreCards
                 titleText.SetText(_localizationService.GetLocalizedValue(LocalizationKeys.CARDS_SELECTOR_TITLE_CHOICE_CONTRE_REACTION));
             }
 
+            LayOutPanel();
             BuildSlots(contreCards);
 
             if (panelRoot != null)
             {
                 // Render above the opaque handoff overlay (sortingOrder 500).
+                // Shown first: a nested canvas ignores overrideSorting while it is inactive.
+                panelRoot.SetActive(true);
                 if (!panelRoot.TryGetComponent<Canvas>(out var canvas)) canvas = panelRoot.AddComponent<Canvas>();
                 canvas.overrideSorting = true;
                 canvas.sortingOrder = 600;
                 if (!panelRoot.TryGetComponent<GraphicRaycaster>(out _)) panelRoot.AddComponent<GraphicRaycaster>();
-                panelRoot.SetActive(true);
+            }
+        }
+
+        /// <summary>
+        /// The panel fills the safe area of the screen: the title at the top, Retour at the bottom, the cards between.
+        /// </summary>
+        private void LayOutPanel()
+        {
+            if (panelRoot == null || !(panelRoot.transform is RectTransform panel)) return;
+            panel.localScale = Vector3.one;
+            SafeAreaAnchors.Place(panel, Vector2.zero, Vector2.one);
+
+            if (titleText != null)
+            {
+                titleText.rectTransform.anchoredPosition = new Vector2(0f, -Margin);
+                titleText.rectTransform.sizeDelta = new Vector2(-2f * Margin, TitleHeight);
+            }
+
+            if (cancelButton != null)
+            {
+                var back = (RectTransform)cancelButton.transform;
+                back.anchoredPosition = new Vector2(0f, Margin);
+                back.sizeDelta = new Vector2(BackButtonWidth, BackButtonHeight);
+                var label = cancelButton.GetComponentInChildren<TextMeshProUGUI>(true);
+                if (label != null)
+                {
+                    label.fontSize = BackLabelSize;
+                    label.SetText(_localizationService.GetLocalizedValue(LocalizationKeys.BUTTON_BACK));
+                }
+            }
+
+            var scroll = cardsContainer != null ? cardsContainer.GetComponentInParent<ScrollRect>(true) : null;
+            if (scroll != null)
+            {
+                var row = (RectTransform)scroll.transform;
+                row.anchorMin = Vector2.zero;
+                row.anchorMax = Vector2.one;
+                row.offsetMin = new Vector2(2f * Margin, BackButtonHeight + 2f * Margin);
+                row.offsetMax = new Vector2(-2f * Margin, -(TitleHeight + 2f * Margin));
             }
         }
 
         public void Hide()
         {
+            HideZoomPreview();
             ClearSlots();
             if (panelRoot != null)
             {
@@ -156,6 +205,12 @@ namespace Cards.ContreCards
             ClearSlots();
             if (cardPrefab == null || cardsContainer == null) return;
 
+            // Sized ~15% larger than the original 400x560 now that the "Choisir" button is
+            // gone and cards are directly tappable - there's no button row to budget height for.
+            // Smaller only on a screen too low for them (very long phone).
+            var cardHeight = Mathf.Min(644f, ((RectTransform)cardsContainer.parent).rect.height);
+            var cardWidth = cardHeight * 460f / 644f;
+
             foreach (var card in cards)
             {
                 var slot = new GameObject("ContreCardSlot", typeof(RectTransform), typeof(LayoutElement), typeof(VerticalLayoutGroup));
@@ -167,11 +222,7 @@ namespace Cards.ContreCards
                 // slot that resolves to a negative/zero width and the card silently vanishes.
                 // Give the slot (and the card within it) an explicit, self-contained size instead
                 // of depending on that stretch behaving well inside an arbitrary parent.
-                // Sized ~15% larger than the original 400x560 now that the "Choisir" button is
-                // gone and cards are directly tappable - there's no button row to budget height for.
-                const float cardWidth = 460f;
-                const float cardHeight = 644f;
-                const float slotHeight = cardHeight;
+                var slotHeight = cardHeight;
 
                 var slotRect = slot.GetComponent<RectTransform>();
                 slotRect.sizeDelta = new Vector2(cardWidth, slotHeight);
@@ -249,9 +300,8 @@ namespace Cards.ContreCards
 
         /// <summary>
         /// Shows an enlarged, non-interactive preview of the given card as a full-screen overlay
-        /// on top of the picker panel. Built lazily on first use and reparented under the picker
-        /// panel's own parent (the scene canvas), sibling-index-last, so it always draws above the
-        /// panel regardless of layout changes there.
+        /// on top of the picker panel. Built lazily on first use as the last child of the panel, whose
+        /// canvas is above the handoff overlay: anywhere else in the scene canvas it would be under it.
         /// </summary>
         private void ShowZoomPreview(IInGameCard card)
         {
@@ -277,9 +327,7 @@ namespace Cards.ContreCards
         {
             if (_zoomOverlay != null || cardPrefab == null) return;
 
-            var overlayParent = panelRoot != null && panelRoot.transform.parent != null
-                ? panelRoot.transform.parent
-                : cardsContainer;
+            var overlayParent = panelRoot != null ? panelRoot.transform : cardsContainer;
 
             _zoomOverlay = new GameObject("ContreCardZoomOverlay", typeof(RectTransform), typeof(Image));
             _zoomOverlay.layer = overlayParent.gameObject.layer;
@@ -293,8 +341,9 @@ namespace Cards.ContreCards
             var backdrop = _zoomOverlay.GetComponent<Image>();
             backdrop.color = new Color(0f, 0f, 0f, 0.75f);
 
-            const float previewWidth = 900f;
-            const float previewHeight = 1260f; // same 5:7 ratio as the picker cards
+            // As high as the panel, same 5:7 ratio as the picker cards
+            var previewHeight = Mathf.Min(1260f, ((RectTransform)overlayParent).rect.height - 2f * Margin);
+            var previewWidth = previewHeight * 5f / 7f;
 
             var previewInstance = Instantiate(cardPrefab, _zoomOverlay.transform);
             previewInstance.name = "ZoomedCard";
