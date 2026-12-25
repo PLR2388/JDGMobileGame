@@ -64,3 +64,8 @@ crashlytics-build.properties
 
 .DS_Store
 .vscode/
+
+# The keystore that signs the builds never goes into the repository
+/JDG Mobile Game/keystore/
+*.keystore
+*.jks
