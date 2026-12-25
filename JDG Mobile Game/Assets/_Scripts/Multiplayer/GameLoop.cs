@@ -350,7 +350,7 @@ public class GameLoop : MonoBehaviour
     /// <param name="cardTouch">Current card touched</param>
     /// <param name="currentOwner">Owner associated to the current player</param>
     /// <param name="isAttackPhase">Is the touch happen during attack phase</param>
-    protected void HandleSingleTouch(IInGameCard cardTouch, CardOwner currentOwner, bool isAttackPhase)
+    protected virtual void HandleSingleTouch(IInGameCard cardTouch, CardOwner currentOwner, bool isAttackPhase)
     {
 
         if (cardTouch is InGameInvocationCard invocationCard)
@@ -385,6 +385,17 @@ public class GameLoop : MonoBehaviour
     /// Note: Attack phase skip for Player 1 on Turn 1 is handled automatically by GameStateService.NextPhase().
     /// </summary>
     protected virtual void NextRound()
+    {
+        // A window is waiting for an answer: the phase does not pass behind it
+        if (OpenDialogWindow.AnyOpen) return;
+
+        GoToNextPhase();
+    }
+
+    /// <summary>
+    /// What the next phase button does. The answer to a window also comes here, while that window is still closing.
+    /// </summary>
+    private void GoToNextPhase()
     {
         // Life paid in a choice window is lost after the card was put down
         HandlePlayerDeath();
@@ -465,11 +476,11 @@ public class GameLoop : MonoBehaviour
     }
 
     /// <summary>
-    /// Redirect player after a Gameover
+    /// Ends the game once and announces the winner
     /// Phase 55: Uses ISceneLoaderService instead of SceneLoaderSystem.
     /// Phase 158: Added guard to prevent duplicate calls from multiple sources.
     /// </summary>
-    private void GameOver()
+    private void GameOver(CardOwner winner)
     {
         // Phase 158: Guard against duplicate GameOver calls (can come from multiple sources:
         // HandlePlayerDeath(), OnNoCards() callback, GameOverEvent, etc.)
@@ -483,8 +494,32 @@ public class GameLoop : MonoBehaviour
         _isGameOverTriggered = true;
 
         _gameStateService.SetPhase(JDG.Domain.Phase.GameOver);
-        _sceneLoaderService.LoadMainScreen();
+        AnnounceWinner(winner);
     }
+
+    /// <summary>
+    /// The board stays until the result is read: Ok is the way back to the menu. NotDefined is a draw.
+    /// </summary>
+    protected virtual void AnnounceWinner(CardOwner winner)
+    {
+        var message = winner == CardOwner.NotDefined
+            ? _localizationService.GetLocalizedValue(LocalizationKeys.GAME_OVER_DRAW_MESSAGE)
+            : string.Format(_localizationService.GetLocalizedValue(LocalizationKeys.GAME_OVER_WINNER_MESSAGE),
+                _localizationService.GetLocalizedValue(winner == CardOwner.Player1
+                    ? LocalizationKeys.PLAYER_ONE
+                    : LocalizationKeys.PLAYER_TWO));
+
+        _dialogService.ShowMessageBox(_canvasProvider.GetGameCanvas(), new MessageBoxOptions
+        {
+            Title = _localizationService.GetLocalizedValue(LocalizationKeys.GAME_OVER_TITLE),
+            Message = message,
+            ShowOkButton = true,
+            OnOk = _sceneLoaderService.LoadMainScreen
+        });
+    }
+
+    private static CardOwner Opponent(CardOwner owner) =>
+        owner == CardOwner.Player1 ? CardOwner.Player2 : CardOwner.Player1;
 
     /// <summary>
     /// Handler for GameOverEvent from EventBus.
@@ -495,7 +530,7 @@ public class GameLoop : MonoBehaviour
 #if UNITY_EDITOR
         Debug.Log($"GameLoop.OnGameOver: Winner = {evt.Winner}, Reason = {evt.Reason}");
 #endif
-        GameOver();
+        GameOver(evt.Winner);
     }
 
     /// <summary>
@@ -514,6 +549,9 @@ public class GameLoop : MonoBehaviour
     /// </summary>
     protected void DisplayAvailableOpponent()
     {
+        // A window is waiting for an answer: "Attaquer" does not open a second one over it
+        if (OpenDialogWindow.AnyOpen) return;
+
         // Defense-in-depth: Block attack if attack phase should be skipped
         if (_gameStateService.ShouldSkipAttackPhase)
         {
@@ -542,6 +580,8 @@ public class GameLoop : MonoBehaviour
     /// </summary>
     public void UseSpecialAction()
     {
+        if (OpenDialogWindow.AnyOpen) return;
+
         _invocationMenuService.Hide();
         _combatService.UseSpecialAction();
     }
@@ -617,7 +657,7 @@ public class GameLoop : MonoBehaviour
                 if (IsAttackerInPlay(attacker)) attacker.AttackTurnDone();
                 _invocationMenuService.UpdateAttackButton();
                 HandlePlayerDeath();
-                if (outcome.EndAttackPhase && !_isGameOverTriggered) NextRound();
+                if (outcome.EndAttackPhase && !_isGameOverTriggered) GoToNextPhase();
                 return;
             }
 
@@ -688,14 +728,13 @@ public class GameLoop : MonoBehaviour
             return;
         }
 
-        if (playerStatus.GetCurrentHealth() <= 0)
-        {
-            GameOver();
-        }
-        else if (opponentPlayerStatus.GetCurrentHealth() <= 0)
-        {
-            GameOver();
-        }
+        var currentIsDead = playerStatus.GetCurrentHealth() <= 0;
+        var opponentIsDead = opponentPlayerStatus.GetCurrentHealth() <= 0;
+        if (!currentIsDead && !opponentIsDead) return;
+
+        var current = _gameStateService.CurrentPlayer.ToCardOwner();
+        GameOver(currentIsDead && opponentIsDead ? CardOwner.NotDefined
+            : currentIsDead ? Opponent(current) : current);
     }
 
     /// <summary>
@@ -704,6 +743,8 @@ public class GameLoop : MonoBehaviour
     protected void Draw()
     {
         DoDraw();
+        // The empty pile ended the game: no turn starts behind the result
+        if (_isGameOverTriggered) return;
         _gameStateService.StartNewTurn();
         _gameStateService.NextPhase();
 
@@ -725,7 +766,7 @@ public class GameLoop : MonoBehaviour
 
         void OnNoCards()
         {
-            GameOver();
+            GameOver(Opponent(_gameStateService.CurrentPlayer.ToCardOwner()));
         }
 
         // Phase 17-18: Use ICardDrawService instead of CardManager.Instance

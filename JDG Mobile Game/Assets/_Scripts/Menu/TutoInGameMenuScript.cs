@@ -97,6 +97,9 @@ public class TutoInGameMenuScript : InGameMenuScript
     /// </summary>
     private void OnTutoCardClicked(InGameCardClickedEvent evt)
     {
+        // A window is waiting for an answer: the cards of the hand behind it do not answer
+        if (OpenDialogWindow.AnyOpen) return;
+
         if (evt.Card is InGameCard card)
         {
             ClickOnCard(card);
@@ -146,6 +149,8 @@ public class TutoInGameMenuScript : InGameMenuScript
     /// </summary>
     public override void ClickPutCard()
     {
+        if (OpenDialogWindow.AnyOpen) return;
+
         if (CardHandlerMap.TryGetValue(CurrentSelectedCard.Type, out var handler))
         {
             handler.HandleCardPut(CurrentSelectedCard);
@@ -171,6 +176,9 @@ public class TutoInGameMenuScript : InGameMenuScript
     /// </summary>
     public new void ClickHandCard()
     {
+        // A window is waiting for an answer: the hand stays as it is behind it
+        if (OpenDialogWindow.AnyOpen) return;
+
         invocationMenu.SetActive(false);
         if (handScreen.activeSelf)
         {

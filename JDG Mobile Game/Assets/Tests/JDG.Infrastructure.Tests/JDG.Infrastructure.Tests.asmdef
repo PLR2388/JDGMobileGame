@@ -9,6 +9,7 @@
         "JDG.Core",
         "JDG.Legacy",
         "JDG.TestUtilities",
+        "JDG.CardRules",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"
     ],

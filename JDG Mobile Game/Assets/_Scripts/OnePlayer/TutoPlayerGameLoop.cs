@@ -133,6 +133,18 @@ namespace OnePlayer
             }
         }
 
+        // The tutorial has its own scripted ending: a game that ends goes back to the menu at once, as before
+        protected override void AnnounceWinner(JDG.Domain.CardOwner winner) => _sceneLoaderService.LoadMainScreen();
+
+        /// <summary>
+        /// The scenario only knows the attack of Tentacules: no other card gets the attack menu.
+        /// </summary>
+        protected override void HandleSingleTouch(IInGameCard cardTouch, JDG.Domain.CardOwner currentOwner, bool isAttackPhase)
+        {
+            if (isAttackPhase && cardTouch.Title != CardNameMappings.CardNameMap[CardNames.Tentacules]) return;
+            base.HandleSingleTouch(cardTouch, currentOwner, isAttackPhase);
+        }
+
         /// <summary>
         /// Highlights the attack button after the menu appears.
         /// Phase 143: Waits one frame for the attack menu to be displayed.
@@ -405,6 +417,9 @@ namespace OnePlayer
         /// </summary>
         public new void DisplayAvailableOpponent()
         {
+            // A window is waiting for an answer: "Attaquer" does not open a second one over it
+            if (OpenDialogWindow.AnyOpen) return;
+
             // Defense-in-depth: Block attack if attack phase should be skipped
             if (_gameStateService.ShouldSkipAttackPhase)
             {
