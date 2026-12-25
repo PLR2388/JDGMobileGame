@@ -92,6 +92,7 @@ public class MessageBox : MonoBehaviour, IMessageBoxBaseComponent
     public void CreateMessageBox(Transform canvas, MessageBoxConfig config)
     {
         var message = Instantiate(prefab);
+        message.AddComponent<OpenDialogWindow>();
         message.SetActive(true);
         message.transform.SetParent(canvas); // Must set parent after removing DDOL to avoid errors
 

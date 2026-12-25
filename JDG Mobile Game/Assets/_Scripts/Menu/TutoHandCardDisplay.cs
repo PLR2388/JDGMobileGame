@@ -132,7 +132,8 @@ public class TutoHandCardDisplay : HandCardDisplay
         if (index > StartHighlightMusiqueDeMegadriveIndex)
         {
             var card = CreatedCards.Find(card => card.GetComponent<CardDisplay>().Card.Title == CardNameMappings.CardNameMap[CardNames.MusiqueDeMegaDrive]);
-            if (card != null)
+            // One pulse per card: a second component would blink out of step with the first
+            if (card != null && card.GetComponent<HighLightCard>() == null)
             {
                 card.AddComponent<HighLightCard>();
             }

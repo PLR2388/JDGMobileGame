@@ -231,6 +231,7 @@ public class CardSelector : MonoBehaviour, IMessageBoxBaseComponent
     public void CreateCardSelection(Transform canvas, CardSelectorConfig config)
     {
         var message = Instantiate(prefab);
+        message.AddComponent<OpenDialogWindow>();
         message.SetActive(true);
         message.transform.SetParent(canvas);
 

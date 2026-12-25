@@ -32,12 +32,12 @@
   "CARDS_SELECTOR_TITLE": {
     "CHANGE_ORDER_CARTES": "Change l'ordre des cartes (Non si pas voulu)",
     "CHOICE_CARD_FROM_DECK_YELLOW": "Choix de la carte à aller chercher",
-    "CHOICE_CONTROLLED_INVOCATION": "Choix de la carte à controller",
+    "CHOICE_CONTROLLED_INVOCATION": "Choix de la carte à contrôler",
     "CHOICE_DESTROY_CARD": "Carte à détruire",
     "CHOICE_DESTROY_FIELD_CARD": "Carte terrain à détruire",
     "CHOICE_FAMILY_CARD": "Choix de la carte {0}",
     "CHOICE_FIELD": "Carte terrain à jouer",
-    "CHOICE_INVOCATION_FOR_EQUIPMENT": "Choisis l'invocation auquelle associée l'équipement",
+    "CHOICE_INVOCATION_FOR_EQUIPMENT": "Choisis l'invocation à équiper",
     "CHOICE_INVOKE": "Carte à invoquer",
     "CHOICE_PROTECTOR": "Choisis l'invocation qui protège {0}",
     "CHOICE_RECEIVER_CARD": "Choix de la carte récepteur",
@@ -65,6 +65,11 @@
     "RPG": "Rpg",
     "SPATIAL": "Spatial",
     "WIZARD": "Sorcier"
+  },
+  "GAME_OVER": {
+    "DRAW_MESSAGE": "Égalité !",
+    "TITLE": "Fin de la partie",
+    "WINNER_MESSAGE": "{0} a gagné !"
   },
   "INFORMATION": {
     "NO_CARD_GET_FROM_DECK_MESSAGE": "Aucune carte n'a été récupéré du deck.",

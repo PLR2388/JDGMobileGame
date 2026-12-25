@@ -199,6 +199,9 @@ public class InGameMenuScript : MonoBehaviour, ICardMenuView
     /// </summary>
     private void OnCardClicked(InGameCardClickedEvent evt)
     {
+        // A window is waiting for an answer: the cards of the hand behind it do not answer
+        if (OpenDialogWindow.AnyOpen) return;
+
         if (evt.Card is InGameCard card)
         {
             ClickOnCard(card);
@@ -274,6 +277,8 @@ public class InGameMenuScript : MonoBehaviour, ICardMenuView
     /// </summary>
     public virtual void ClickPutCard()
     {
+        if (OpenDialogWindow.AnyOpen) return;
+
         // Phase 135: Validate game state before placing card
         if (_gameStateService != null)
         {
@@ -315,6 +320,8 @@ public class InGameMenuScript : MonoBehaviour, ICardMenuView
     /// </summary>
     public void DetailCardClick()
     {
+        if (OpenDialogWindow.AnyOpen) return;
+
         if (detailCardPanel.activeSelf)
         {
             detailButtonText.SetText(_localizationService.GetLocalizedValue(LocalizationKeys.BUTTON_DETAILS));
@@ -351,6 +358,9 @@ public class InGameMenuScript : MonoBehaviour, ICardMenuView
     /// </summary>
     public void ClickHandCard()
     {
+        // A window is waiting for an answer: the hand stays as it is behind it
+        if (OpenDialogWindow.AnyOpen) return;
+
         invocationMenu.SetActive(false);
         if (handScreen.activeSelf)
         {
@@ -379,6 +389,8 @@ public class InGameMenuScript : MonoBehaviour, ICardMenuView
             Player = domainOwner,
             HandCards = playerCards.HandCards
         });
+        // The list keeps its position while closed, which was the other player's: a hand opens at its first card
+        if (handScreen.TryGetComponent<ScrollRect>(out var handList)) handList.horizontalNormalizedPosition = 0f;
     }
 
     /// <summary>
