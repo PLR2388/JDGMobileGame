@@ -3,6 +3,7 @@ using JDG.Application;
 using JDG.Domain.Events;
 using OnePlayer.DialogueBox;
 using UnityEngine;
+using UnityEngine.UI;
 using UnityEngine.Video;
 using VContainer;
 
@@ -48,6 +49,19 @@ public class VideoPlayerObserver : MonoBehaviour
             Debug.LogError("No VideoPlayer component found on this GameObject!", this);
             EndVideo();
         }
+
+        // On a screen wider than the video, the picture keeps its shape; this object stays behind it, black, and hides the board
+        var screen = GetComponent<RawImage>();
+        var picture = new GameObject("Picture", typeof(RawImage)).GetComponent<RawImage>();
+        picture.transform.SetParent(transform, false);
+        picture.transform.SetAsFirstSibling();
+        picture.texture = screen.texture;
+        picture.raycastTarget = false;
+        var fitter = picture.gameObject.AddComponent<AspectRatioFitter>();
+        fitter.aspectRatio = 16f / 9f;
+        fitter.aspectMode = AspectRatioFitter.AspectMode.FitInParent;
+        screen.texture = null;
+        screen.color = Color.black;
     }
     
     /// <summary>

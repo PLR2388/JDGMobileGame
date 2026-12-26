@@ -320,6 +320,27 @@ namespace JDG.Acceptance.PlayMode
             Assert.IsFalse(video.activeSelf, "the tutorial waits forever for the end of the video");
         }
 
+        [UnityTest, Timeout(180000)]
+        public IEnumerator test_Tutorial_Video_KeepsItsShape_OverABlackScreen()
+        {
+            yield return EnterTutorial();
+            var loop = Find("TutoPlayerGameLoop");
+            var video = (GameObject)Get(loop, "TutoPlayerGameLoop", "tutoVideo");
+
+            Invoke(loop, "TriggerScenarioAction", 29);  // the line of the video
+            yield return null;
+            yield return null;
+
+            var screen = video.GetComponent<RawImage>();
+            Assert.IsNull(screen.texture, "the video is stretched over the whole screen");
+            Assert.AreEqual(Color.black, screen.color, "the bars beside the video are not black");
+            Assert.IsTrue(screen.raycastTarget, "the taps go through to the board");
+            var picture = video.transform.GetChild(0).GetComponent<RawImage>();
+            Assert.AreSame(video.GetComponent<VideoPlayer>().targetTexture, picture.texture, "the video is not shown");
+            var size = picture.rectTransform.rect.size;
+            Assert.AreEqual(16f / 9f, size.x / size.y, 0.01f, "the video lost its shape");
+        }
+
         [Test]
         public void test_Volumes_ChosenInTheOptions_ComeBackAtTheNextStart()
         {
