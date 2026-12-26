@@ -20,6 +20,9 @@ public class DialogueUI : MonoBehaviour
     [SerializeField] private TMP_Text textLabel;
     [SerializeField] private DialogueObject testDialogue;
 
+    // The last words of a line that hides for a move, or ends the tutorial, would be gone as soon as they are written
+    private const float SilentReadingSeconds = 1.5f;
+
     // Phase 148: CanvasGroup for hiding dialogue without disabling GameObject (keeps coroutines running)
     [SerializeField] private CanvasGroup dialogueCanvasGroup;
 
@@ -180,6 +183,12 @@ public class DialogueUI : MonoBehaviour
             if (triggers != null && i < triggers.Length)
             {
                 NextDialogueTrigger nextDialogueTrigger = triggers[i];
+                if (nextDialogueTrigger is not (NextDialogueTrigger.Tap or NextDialogueTrigger.EndVideo or NextDialogueTrigger.Automatic))
+                {
+                    // ends with the expected move: a second quick move would replace it and the wait would never end
+                    var until = Time.time + SilentReadingSeconds;
+                    yield return new WaitUntil(() => Time.time >= until || currentTrigger == nextDialogueTrigger);
+                }
                 yield return new WaitUntil(() => IsNextDialogueReady(nextDialogueTrigger));
             }
         }

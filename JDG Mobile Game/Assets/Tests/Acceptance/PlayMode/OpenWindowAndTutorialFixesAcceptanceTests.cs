@@ -341,6 +341,60 @@ namespace JDG.Acceptance.PlayMode
             Assert.AreEqual(16f / 9f, size.x / size.y, 0.01f, "the video lost its shape");
         }
 
+        [UnityTest, Timeout(60000)]
+        public IEnumerator test_Dialogue_LineBeforeAMove_CanBeReadBeforeItHides()
+        {
+            // lines under one voice: the first goes on by itself, each of the others hides until its move is made
+            var triggerType = FindType("OnePlayer.DialogueBox.NextDialogueTrigger");
+            var names = new[] { "Automatic", "PutCard", "NextPhase", "PutEffectCard" };
+            var triggers = Array.CreateInstance(triggerType, names.Length);
+            for (var i = 0; i < names.Length; i++) triggers.SetValue(Enum.Parse(triggerType, names[i]), i);
+            var dialogue = ScriptableObject.CreateInstance(FindType("DialogueObject"));
+            Set(dialogue, "dialogue", new[] { "a", "b", "c", "d" });
+            Set(dialogue, "nextDialogueTriggers", triggers);
+            Set(dialogue, "audioClips", new[] { AudioClip.Create("voice", 4410, 1, 44100, false) });
+            Set(dialogue, "soundDialogueIndex", new[] { 0 });
+
+            var box = new GameObject("dialogue", typeof(RectTransform), typeof(CanvasGroup));
+            box.SetActive(false);
+            var label = new GameObject("label", typeof(RectTransform)).AddComponent(FindType("TMPro.TextMeshProUGUI"));
+            label.transform.SetParent(box.transform, false);
+            box.AddComponent(FindType("TypewriterEffect"));
+            var ui = box.AddComponent(FindType("DialogueUI"));
+            var group = box.GetComponent<CanvasGroup>();
+            Set(ui, "dialogueBox", box);
+            Set(ui, "textLabel", label);
+            Set(ui, "testDialogue", dialogue);
+            Set(ui, "dialogueCanvasGroup", group);
+            string Text() => (string)label.GetType().GetProperty("text").GetValue(label);
+
+            try
+            {
+                box.SetActive(true);
+                var start = Time.time;
+                while (Text() != "b" && Time.time - start < 5f) yield return null;
+                Assert.Less(Time.time - start, 1f, "the line that goes on by itself fell behind the voice");
+
+                yield return new WaitForSeconds(1f);
+                Assert.AreEqual(1f, group.alpha, "the last words were gone as soon as they were written");
+                yield return new WaitForSeconds(1f);
+                Assert.AreEqual(0f, group.alpha, "the dialogue did not hide for the move");
+
+                Invoke(ui, "TriggerReceived", triggers.GetValue(1));
+                start = Time.time;
+                while (Text() != "c" && Time.time - start < 5f) yield return null;
+                Assert.AreEqual("c", Text(), "setup: the move did not bring the next line");
+                Invoke(ui, "TriggerReceived", triggers.GetValue(2));  // a quick player: the line has just been written
+                yield return new WaitForSeconds(0.5f);
+                Assert.AreEqual("d", Text(), "a move made while the line can still be read had to wait");
+            }
+            finally
+            {
+                Object.Destroy(box);
+                Object.Destroy(dialogue);
+            }
+        }
+
         [Test]
         public void test_Volumes_ChosenInTheOptions_ComeBackAtTheNextStart()
         {
@@ -678,6 +732,9 @@ namespace JDG.Acceptance.PlayMode
                 .First(method => method.Name == "Resolve" && method.IsGenericMethodDefinition && method.GetParameters().Length == 1);
             return extension.MakeGenericMethod(type).Invoke(null, new[] { _container });
         }
+
+        private static void Set(object target, string field, object value) =>
+            target.GetType().GetField(field, AnyInstance).SetValue(target, value);
 
         private static object Get(object target, string declaringType, string field) =>
             FindType(declaringType).GetField(field, AnyInstance).GetValue(target);
