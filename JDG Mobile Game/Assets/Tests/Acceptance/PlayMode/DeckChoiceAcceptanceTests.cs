@@ -132,6 +132,43 @@ namespace JDG.Acceptance.PlayMode
             Assert.IsTrue(IsSelected(card), "the card shows an order number instead of being selected");
         }
 
+        [UnityTest, Timeout(180000)]
+        public IEnumerator test_ChosenDecks_AreShuffled_BeforeTheGame()
+        {
+            yield return EnterDeckChoice();
+            var choice = Object.FindFirstObjectByType(FindType("Menu.CardChoice"));
+            var decks = choice.GetType()
+                .GetField("_deckManagementService", BindingFlags.NonPublic | BindingFlags.Instance).GetValue(choice);
+            string Title(object card) => (string)card.GetType().GetProperty("Title").GetValue(card);
+            string[] Dealt(string deck) =>
+                ((IEnumerable)decks.GetType().GetProperty(deck).GetValue(decks)).Cast<object>().Select(Title).ToArray();
+            string[] ChooseThirty()
+            {
+                var cards = Cards().Where(card => !IsCollector(card)).Take(30).ToArray();
+                foreach (var card in cards) Tap(card);
+                return cards.Select(card =>
+                {
+                    var display = card.GetComponent(FindType("CardDisplay"));
+                    return Title(display.GetType().GetProperty("Card").GetValue(display));
+                }).ToArray();
+            }
+
+            UnityEngine.Random.InitState(20261225);
+            var chosenOne = ChooseThirty();
+            ButtonCalling("CheckPlayerCards").onClick.Invoke();
+            var dealtOne = Dealt("Player1DeckCards");
+            yield return Frames(3);
+            var chosenTwo = ChooseThirty();
+            ButtonCalling("CheckPlayerCards").onClick.Invoke();
+            var dealtTwo = Dealt("Player2DeckCards");  // at once: the game then draws from it
+            yield return WaitForScene("Game");
+
+            CollectionAssert.AreEquivalent(chosenOne, dealtOne, "player one does not play the cards chosen");
+            CollectionAssert.AreEquivalent(chosenTwo, dealtTwo, "player two does not play the cards chosen");
+            CollectionAssert.AreNotEqual(chosenOne, dealtOne, "player one's deck is in the order of the list");
+            CollectionAssert.AreNotEqual(chosenTwo, dealtTwo, "player two's deck is in the order of the list");
+        }
+
         private static IEnumerator EnterDeckChoice(string from = "_preload")  // goes to the menu by itself
         {
             yield return SceneManager.LoadSceneAsync(from, LoadSceneMode.Single);

@@ -144,6 +144,7 @@ namespace Menu
                 DeselectAllCards(); // before the change of player, which sets the counters back to 0
                 // Phase 8: Use injected CardChoiceUIManager instead of .Instance
                 _cardChoiceUIManager.UpdateTitleAndButtonTextForPlayer(isPlayerOneCardChosen);
+                deck = deck.OrderBy(_ => Random.value).ToList(); // the list is in name order and a draw takes the last card
                 if (isPlayerOneCardChosen)
                 {
                     // Phase 8: Use IAudioService instead of AudioSystem.Instance
