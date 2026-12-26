@@ -115,14 +115,42 @@ namespace JDG.Acceptance.PlayMode
             Assert.AreEqual(0, Cards().Length, "Retour did not answer once the warning was closed");
         }
 
-        private static IEnumerator EnterDeckChoice()
+        [UnityTest, Timeout(180000)]
+        public IEnumerator test_Cards_CanBeChosen_AfterAGameThatOrderedCards()
         {
-            yield return SceneManager.LoadSceneAsync("_preload", LoadSceneMode.Single);  // goes to the menu by itself
+            yield return SceneManager.LoadSceneAsync("_preload", LoadSceneMode.Single);
+            yield return WaitForScene("MainScreen");
+            yield return Click("Jouer", "Deux joueurs", "Aléatoire");
+            yield return WaitForScene("Game");
+            yield return new WaitForSeconds(3f);  // the cards are dealt
+            yield return OrderTwoCards();
+
+            yield return EnterDeckChoice("MainScreen");  // as the end of a game does
+            var card = Cards().First(each => !IsCollector(each));
+            Tap(card);
+
+            Assert.IsTrue(IsSelected(card), "the card shows an order number instead of being selected");
+        }
+
+        private static IEnumerator EnterDeckChoice(string from = "_preload")  // goes to the menu by itself
+        {
+            yield return SceneManager.LoadSceneAsync(from, LoadSceneMode.Single);
+            yield return WaitForScene("MainScreen");
+            yield return Click("Jouer", "Deux joueurs", "Choix des cartes");
+            Assert.Greater(Cards().Length, 30, "setup: the list of cards is not shown");
+        }
+
+        private static IEnumerator WaitForScene(string name)
+        {
             var until = Time.realtimeSinceStartup + SceneTimeoutSeconds;
-            while (SceneManager.GetActiveScene().name != "MainScreen" && Time.realtimeSinceStartup < until) yield return null;
-            Assert.AreEqual("MainScreen", SceneManager.GetActiveScene().name, "setup: scene did not load");
+            while (SceneManager.GetActiveScene().name != name && Time.realtimeSinceStartup < until) yield return null;
+            Assert.AreEqual(name, SceneManager.GetActiveScene().name, "setup: scene did not load");
             yield return Frames(30);
-            foreach (var label in new[] { "Jouer", "Deux joueurs", "Choix des cartes" })
+        }
+
+        private static IEnumerator Click(params string[] labels)
+        {
+            foreach (var label in labels)
             {
                 var button = Object.FindObjectsByType<Button>(FindObjectsSortMode.None).FirstOrDefault(each =>
                     each.isActiveAndEnabled && each.GetComponentsInChildren<Graphic>()
@@ -131,8 +159,31 @@ namespace JDG.Acceptance.PlayMode
                 button.onClick.Invoke();
                 yield return new WaitForSeconds(1f);
             }
+        }
 
-            Assert.Greater(Cards().Length, 30, "setup: the list of cards is not shown");
+        /// <summary>The window of the game that orders cards, with two cards of a deck: both are chosen, then OK.</summary>
+        private static IEnumerator OrderTwoCards()
+        {
+            var side = Object.FindFirstObjectByType(FindType("PlayerCards"));
+            var deck = (IList)side.GetType().GetField("Deck").GetValue(side);
+            var cards = (IList)Activator.CreateInstance(deck.GetType());
+            cards.Add(deck[0]);
+            cards.Add(deck[1]);
+            var config = FindType("CardSelectorConfig").GetConstructors().Single()
+                .Invoke(new object[] { "Test", cards, true, false, false, null, null, null, null, null, 2, true });
+            var canvas = Object.FindObjectsByType<Canvas>(FindObjectsSortMode.None)
+                .First(each => each.isRootCanvas && each.renderMode == RenderMode.ScreenSpaceOverlay).transform;
+            var selector = Object.FindFirstObjectByType(FindType("CardSelector"));
+            selector.GetType().GetMethod("CreateCardSelection").Invoke(selector, new object[] { canvas, config });
+            yield return Frames(2);
+
+            var window = (Component)Object.FindFirstObjectByType(FindType("OpenDialogWindow"));
+            var shown = window.GetComponentsInChildren(FindType("OnHover"));
+            Assert.AreEqual(2, shown.Length, "setup: the window does not show its two cards");
+            foreach (var card in shown) Tap(card);
+            window.GetComponentsInChildren<Button>().Single().onClick.Invoke();
+            yield return Frames(2);
+            Assert.AreEqual(0, OpenWindowCount(), "setup: the window did not close");
         }
 
         private static IEnumerator Frames(int count)

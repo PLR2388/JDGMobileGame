@@ -26,7 +26,7 @@ public class CardSelector : MonoBehaviour, IMessageBoxBaseComponent
 
     [SerializeField] private GameObject prefab;
 
-    private bool displayNumberOnCard = false;
+    private GameObject numberedWindow; // the open window that shows the order of its cards
 
     // Phase 41: Migrated to clean ICardSelectionService with EventBus
     private ICardSelectionService _cardSelectionService;
@@ -89,7 +89,7 @@ public class CardSelector : MonoBehaviour, IMessageBoxBaseComponent
     /// </summary>
     private void InvokeNumberedEventIfRequired()
     {
-        if (displayNumberOnCard)
+        if (numberedWindow != null)
         {
             var selectedCards = _cardSelectionService.SelectedCards;
             for (var i = 0; i < selectedCards.Count; i++)
@@ -217,7 +217,7 @@ public class CardSelector : MonoBehaviour, IMessageBoxBaseComponent
         var displayCardsScript = GetDisplayCards(newGameObject);
         displayCardsScript.CardsList = cardSelectorConfig?.Cards;
 
-        displayNumberOnCard = cardSelectorConfig?.ShowOrder == true;
+        numberedWindow = cardSelectorConfig?.ShowOrder == true ? newGameObject : null;
         _cardSelectionService.MultipleSelectionLimit = cardSelectorConfig.LookOnly ? 0 : cardSelectorConfig.NumberCardSelection;
         _cardSelectionService.MultipleCardSelection = cardSelectorConfig.NumberCardSelection > 1;
 
