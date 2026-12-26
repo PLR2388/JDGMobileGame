@@ -134,6 +134,8 @@ namespace Menu
         /// </summary>
         public void CheckPlayerCards()
         {
+            if (OpenDialogWindow.AnyOpen) return; // the button stays behind the warning, which needs its answer first
+
             var deck = new List<Card>();
             var numberSelected = CheckCard(deck);
 
@@ -380,6 +382,8 @@ namespace Menu
         /// </summary>
         public void Back()
         {
+            if (OpenDialogWindow.AnyOpen) return;
+
             if (isPlayerOneCardChosen)
             {
                 // Phase 8: Use injected CardChoiceUIManager instead of .Instance

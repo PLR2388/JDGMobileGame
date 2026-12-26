@@ -194,6 +194,8 @@ public class OnHover : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler,
         }
         else
         {
+            // Behind an open window the cards wait for its answer; the cards of a choice window still answer
+            if (OpenDialogWindow.AnyOpen && GetComponentInParent<OpenDialogWindow>() == null) return;
             currentState.OnClick();
         }
     }

@@ -37,7 +37,7 @@ namespace JDG.Acceptance.PlayMode
             }
 
             yield return null;
-            if (SceneManager.GetActiveScene().name == "MainScreen") ButtonCalling("Back").onClick.Invoke();
+            if (SceneManager.GetActiveScene().name == "MainScreen" && Cards().Length > 0) ButtonCalling("Back").onClick.Invoke();
             LogAssert.ignoreFailingMessages = false;
         }
 
@@ -85,6 +85,34 @@ namespace JDG.Acceptance.PlayMode
 
             Assert.AreEqual(1, OpenWindowCount(), "no warning for the 6th collector card");
             Assert.AreEqual(5, SelectedCount(), "the 6th collector card stayed selected");
+        }
+
+        [UnityTest, Timeout(180000)]
+        public IEnumerator test_CardsAndButtonsBehindAWarning_WaitForItsAnswer()
+        {
+            yield return EnterDeckChoice();
+            var card = Cards().First(each => !IsCollector(each));
+            ButtonCalling("CheckPlayerCards").onClick.Invoke();  // no card chosen: the game warns
+            yield return null;
+            Assert.AreEqual(1, OpenWindowCount(), "setup: the warning did not open");
+
+            Tap(card);
+            Assert.IsFalse(IsSelected(card), "a card behind the warning was chosen");
+            ButtonCalling("CheckPlayerCards").onClick.Invoke();
+            yield return null;
+            Assert.AreEqual(1, OpenWindowCount(), "the button behind the warning opened a second one");
+            ButtonCalling("Back").onClick.Invoke();
+            yield return null;
+            Assert.Greater(Cards().Length, 0, "Retour left the screen behind the warning");
+
+            ((Component)Object.FindFirstObjectByType(FindType("OpenDialogWindow"))).GetComponentsInChildren<Button>()
+                .First().onClick.Invoke();
+            yield return null;
+            Tap(card);
+            Assert.IsTrue(IsSelected(card), "the card did not answer once the warning was closed");
+            ButtonCalling("Back").onClick.Invoke();
+            yield return null;
+            Assert.AreEqual(0, Cards().Length, "Retour did not answer once the warning was closed");
         }
 
         private static IEnumerator EnterDeckChoice()
