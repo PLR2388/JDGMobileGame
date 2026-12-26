@@ -677,5 +677,23 @@ namespace JDG.Infrastructure.Tests.Services
             AssertRefused("Aucune carte n'a été invoqué.");
             CollectionAssert.Contains(_game.Invocations(1), "Sheik Point");
         }
+
+        // ---- 10. Convocation au lycée loses its field card --------------------------------------------------------
+
+        [Test]
+        public void ConvocationAuLycee_WhenTheFieldCardIsDestroyed_GivesBackTheOwnFamilies()
+        {
+            const string convocation = "Convocation au lycée";
+            _game.Start(Of("Le Japon", convocation, Seb), Of());
+            Board(1, Seb);
+            var own = _game.FamiliesOf(1, Seb);
+            PutDown("Le Japon");
+            PutDown(convocation);
+            CollectionAssert.AreNotEquivalent(own, _game.FamiliesOf(1, Seb), "the family of the field card was given");
+
+            Cards(1).FieldCard = null;
+
+            CollectionAssert.AreEquivalent(own, _game.FamiliesOf(1, Seb));
+        }
     }
 }
