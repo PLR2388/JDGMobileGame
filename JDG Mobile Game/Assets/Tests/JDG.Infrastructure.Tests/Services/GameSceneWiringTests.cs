@@ -36,24 +36,53 @@ namespace JDG.Infrastructure.Tests.Services
             });
         }
 
+        [Test]
+        public void TheTitleOfAMessageBox_ShrinksInsteadOfWrapping()
+        {
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/MessageBox.prefab");
+            var title = System.Array.Find(prefab.GetComponentsInChildren<Transform>(true), each => each.name == "TitleText");
+            var text = new SerializedObject(title.GetComponent("TMP_Text"));
+            Assert.IsTrue(text.FindProperty("m_enableAutoSizing").boolValue, "the title of a window keeps its size");
+            Assert.AreEqual(36f, text.FindProperty("m_fontSizeMax").floatValue, "the title of a window grows");
+        }
+
+        [Test]
+        public void TheLabelOfTheCardChoiceButton_IsCentredWithAMargin()
+        {
+            InScene("Assets/Scenes/MainScreen.unity", behaviours =>
+            {
+                var label = (RectTransform)System.Array.Find(behaviours, each => each.name == "CardChoiceButton")
+                    .transform.Find("Text");
+                Assert.AreEqual(0f, label.anchoredPosition.x, "the label is off centre");
+                Assert.AreEqual(-60f, label.sizeDelta.x, "the label has no margin in its button");
+            });
+        }
+
         // The check runs while the scene is open: closing it destroys what the field points to
         private static void WithFieldOfTheLoop(string scenePath, string loop, string field, System.Action<Object> check)
+        {
+            InScene(scenePath, behaviours =>
+            {
+                var behaviour = System.Array.Find(behaviours, each => each.GetType().Name == loop);
+                Assert.IsNotNull(behaviour, $"no {loop} in {scenePath}");
+                check(new SerializedObject(behaviour).FindProperty(field).objectReferenceValue);
+            });
+        }
+
+        private static void InScene(string scenePath, System.Action<MonoBehaviour[]> check)
         {
             LogAssert.ignoreFailingMessages = true; // opening a scene logs for what it holds
             var scene = EditorSceneManager.OpenScene(scenePath, OpenSceneMode.Additive);
             try
             {
+                var behaviours = new System.Collections.Generic.List<MonoBehaviour>();
                 foreach (var root in scene.GetRootGameObjects())
                 {
-                    foreach (var behaviour in root.GetComponentsInChildren<MonoBehaviour>(true))
-                    {
-                        if (behaviour == null || behaviour.GetType().Name != loop) continue;
-                        check(new SerializedObject(behaviour).FindProperty(field).objectReferenceValue);
-                        return;
-                    }
+                    behaviours.AddRange(root.GetComponentsInChildren<MonoBehaviour>(true));
                 }
 
-                Assert.Fail($"no {loop} in {scenePath}");
+                behaviours.RemoveAll(each => each == null); // a script the project no longer has
+                check(behaviours.ToArray());
             }
             finally
             {
