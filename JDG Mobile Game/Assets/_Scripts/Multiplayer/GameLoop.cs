@@ -83,6 +83,7 @@ public class GameLoop : MonoBehaviour
     private IDisposable _backPressedSubscription;
     private IDisposable _gameOverSubscription;
     private IDisposable _attackExecutedSubscription;
+    private IDisposable _cardPlayedSubscription;
 
     // Phase 158: Guard to prevent multiple GameOver() calls causing duplicate scene loads
     private bool _isGameOverTriggered;
@@ -171,6 +172,9 @@ public class GameLoop : MonoBehaviour
         _gameOverSubscription = _eventBus.Subscribe<GameOverEvent>(OnGameOver);
         _attackExecutedSubscription = _eventBus.Subscribe<AttackExecutedEvent>(OnAttackExecuted);
 
+        // An effect card can take the last life points outside an attack; this event comes once the card is on the board
+        _cardPlayedSubscription = _eventBus.Subscribe<CardPlayedEvent>(_ => HandlePlayerDeath());
+
         // Defer Draw() to next frame to ensure all Start() methods complete first.
         // This fixes the race condition where Draw() might run before PlayerCards.Start()
         // has finished setting up hand cards and collection change handlers.
@@ -198,6 +202,7 @@ public class GameLoop : MonoBehaviour
         _backPressedSubscription?.Dispose();
         _gameOverSubscription?.Dispose();
         _attackExecutedSubscription?.Dispose();
+        _cardPlayedSubscription?.Dispose();
     }
 
     #region UI Interaction
@@ -300,6 +305,18 @@ public class GameLoop : MonoBehaviour
     {
         // A window is waiting for an answer: the phase does not pass behind it
         if (OpenDialogWindow.AnyOpen) return;
+
+        GoToNextPhase();
+    }
+
+    /// <summary>
+    /// What the next phase button does. The answer to a window also comes here, while that window is still closing.
+    /// </summary>
+    private void GoToNextPhase()
+    {
+        // Life paid in a choice window is lost after the card was put down
+        HandlePlayerDeath();
+        if (_isGameOverTriggered) return;
 
         // Phase 9: Use injected service instead of InvocationMenuManager.Instance
         _invocationMenuService.Hide();

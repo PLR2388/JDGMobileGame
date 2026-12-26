@@ -92,6 +92,41 @@ namespace JDG.Acceptance.PlayMode
         }
 
         [UnityTest, Timeout(180000)]
+        public IEnumerator test_EffectCardThatTakesTheLastLifePoints_EndsTheDuel()
+        {
+            yield return EnterTwoPlayerGame();
+            SpyOnTheSceneLoader();
+            yield return PressNextPhaseUntil(() => PhaseAndPlayer() == ("Choose", "Player1"));
+            var two = Status("Player2");
+            Invoke(two, "ChangePv", -29f);  // Torture Ninja takes one life point for each card of the opponent's hand
+            var opponent = Invoke(Resolve("ICardCollectionService"), "GetOpponentPlayerCards");
+            Assert.Greater(((IList)opponent.GetType().GetField("HandCards").GetValue(opponent)).Count, 0, "setup: player two holds no card");
+
+            PlayEffectCard("Torture Ninja", "Player1");
+            yield return null;
+            Assert.LessOrEqual((float)Invoke(two, "GetCurrentHealth"), 0f, "setup: Torture Ninja did not take the last life point");
+
+            yield return AssertGameOverBox("Joueur 1 a gagné !");
+            Assert.AreEqual("GameOver", PhaseAndPlayer().Item1, "the turn went on behind the end of the game");
+            yield return PressOk();
+        }
+
+        [UnityTest, Timeout(180000)]
+        public IEnumerator test_LastLifePointsPaidInAWindow_EndTheDuelAtTheNextPress()
+        {
+            yield return EnterTwoPlayerGame();
+            SpyOnTheSceneLoader();
+            yield return PressNextPhaseUntil(() => PhaseAndPlayer() == ("Choose", "Player1"));
+            SetHealthToZero("Player1");  // as a window does: no card is played, no attack is carried out
+
+            NextPhaseButton().onClick.Invoke();
+
+            yield return AssertGameOverBox("Joueur 2 a gagné !");
+            Assert.AreEqual(("GameOver", "Player1"), PhaseAndPlayer(), "the phase passed behind the end of the game");
+            yield return PressOk();
+        }
+
+        [UnityTest, Timeout(180000)]
         public IEnumerator test_Hand_OpensAtItsFirstCard_AfterTheOtherPlayerScrolledTheirs()
         {
             yield return EnterTwoPlayerGame();
@@ -145,11 +180,22 @@ namespace JDG.Acceptance.PlayMode
             FindType("GameLoop").GetField("_sceneLoaderService", AnyInstance).SetValue(Find("GameLoop"), loader);
         }
 
-        private void SetHealthToZero(string owner)
-        {
-            var status = Object.FindObjectsByType(FindType("PlayerStatus"), FindObjectsInactive.Include, FindObjectsSortMode.None)
+        private static Object Status(string owner) =>
+            Object.FindObjectsByType(FindType("PlayerStatus"), FindObjectsInactive.Include, FindObjectsSortMode.None)
                 .Single(each => (bool)Get(each, "PlayerStatus", "isP1") == (owner == "Player1"));
-            Invoke(status, "ChangePv", -30f);
+
+        private static void SetHealthToZero(string owner) => Invoke(Status(owner), "ChangePv", -30f);
+
+        /// <summary>Publishes what the hand publishes when an effect card is put down.</summary>
+        private void PlayEffectCard(string name, string owner)
+        {
+            var eventType = FindType("JDG.Domain.Events.EffectCardPlayRequestedEvent");
+            var request = Activator.CreateInstance(eventType);
+            eventType.GetField("EffectCard").SetValue(request, Invoke(Resolve("JDG.Application.Services.ICardFactory"),
+                "CreateEffectCard", Asset(name), Owner(owner)));
+            eventType.GetField("Owner").SetValue(request, Owner(owner));
+            FindType("JDG.Application.IEventBus").GetMethods().First(method => method.Name == "Publish")
+                .MakeGenericMethod(eventType).Invoke(Resolve("JDG.Application.IEventBus"), new[] { request });
         }
 
         private IEnumerator Die(string owner)
