@@ -9,6 +9,7 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
 using UnityEngine.UI;
+using UnityEngine.Video;
 using Object = UnityEngine.Object;
 
 namespace JDG.Acceptance.PlayMode
@@ -292,6 +293,31 @@ namespace JDG.Acceptance.PlayMode
         {
             yield return EnterTutorial();
             Assert.IsNotNull(Get(Find("HealthUI"), "HealthUI", "_localizationService"));
+        }
+
+        [UnityTest, Timeout(180000)]
+        public IEnumerator test_Tutorial_PictureThatIsMissing_ShowsNoWhitePanel()
+        {
+            yield return EnterTutorial();
+            var loop = Find("TutoPlayerGameLoop");
+            var panel = (GameObject)Get(loop, "TutoPlayerGameLoop", "tutoImage");
+
+            Invoke(loop, "TriggerScenarioAction", 26);  // the line that names tuto1.png
+            Assert.IsFalse(panel.activeSelf, "a white panel covers the dialogue");
+        }
+
+        [UnityTest, Timeout(180000)]
+        public IEnumerator test_Tutorial_VideoThatNeverPlays_EndsByItself()
+        {
+            yield return EnterTutorial();
+            var loop = Find("TutoPlayerGameLoop");
+            var video = (GameObject)Get(loop, "TutoPlayerGameLoop", "tutoVideo");
+            video.GetComponent<VideoPlayer>().clip = null;
+
+            Invoke(loop, "TriggerScenarioAction", 29);  // the line of the video
+            Assert.IsTrue(video.activeSelf, "setup: the video was not started");
+            yield return new WaitForSeconds(6f);
+            Assert.IsFalse(video.activeSelf, "the tutorial waits forever for the end of the video");
         }
 
         [Test]

@@ -193,7 +193,8 @@ namespace OnePlayer
 
                 HandleHighlight(highlight);
 
-                tutoImage.SetActive(image != null);
+                // Without a picture the panel is a white rectangle over the whole screen, dialogue included
+                tutoImage.SetActive(image != null && tutoImage.GetComponent<Image>().sprite != null);
                 tutoVideo.SetActive(video != null);
 
                 if (putCard != null)
@@ -427,6 +428,9 @@ namespace OnePlayer
 #endif
                 return;
             }
+
+            // The story needs Cliché Raciste alive for the attack of Fisti: only Tentacules attacks here
+            if (_combatService.Attacker?.Title != CardNameMappings.CardNameMap[CardNames.Tentacules]) return;
 
 #if UNITY_EDITOR
             Debug.Log("TutoPlayerGameLoop.DisplayAvailableOpponent: Called");
