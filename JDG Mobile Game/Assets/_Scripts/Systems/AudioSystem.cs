@@ -132,7 +132,7 @@ namespace Sound
         /// </summary>
         public void PlayBackSound()
         {
-            soundEffectAudioSource.PlayOneShot(soundEffect[IndexSound(SoundEffect.Transition)]);
+            soundEffectAudioSource.PlayOneShot(soundEffect[IndexSound(SoundEffect.Back)]);
         }
     }
 }
