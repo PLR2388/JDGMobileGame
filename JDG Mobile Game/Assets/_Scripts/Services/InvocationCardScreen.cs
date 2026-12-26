@@ -1045,7 +1045,7 @@ namespace Services
             });
         }
 
-        /// <summary>A choice window of one card, confirmed with "Oui" (the OK button of the window does the same). Nothing chosen: the message says so.</summary>
+        /// <summary>A choice window of one card, confirmed with "Oui" (the OK button of the window does the same). Nothing chosen, or nothing left to choose: the message says so.</summary>
         private void ChooseOrInform(object canvas, LocalizationKeys title, IEnumerable<InGameCard> cards,
             LocalizationKeys none, System.Action<InGameCard> chosen)
         {
@@ -1055,10 +1055,18 @@ namespace Services
                 else Inform(canvas, none);
             };
 
+            // No answer could close a window without any card
+            var offered = cards.Cast<object>().ToList();
+            if (offered.Count == 0)
+            {
+                Inform(canvas, none);
+                return;
+            }
+
             _dialogs.ShowCardSelector(canvas, new CardSelectorOptions
             {
                 Title = Text(title),
-                Cards = cards.Cast<object>().ToList(),
+                Cards = offered,
                 ShowPositiveButton = true,
                 NumberCardSelection = 1,
                 OnPositiveSingle = pick,
