@@ -34,6 +34,7 @@ public class CardDisplay : MonoBehaviour
 
     /// <summary>
     /// Public property for accessing and setting the InGameCard. When set, it also initializes the card and updates its material.
+    /// The Card always follows it: some displays are used again for another card.
     /// </summary>
     public InGameCard InGameCard
     {
@@ -41,6 +42,7 @@ public class CardDisplay : MonoBehaviour
         set
         {
             _inGameCard = value;
+            if (value != null) _card = value.BaseCard;
             InitializeCard();
             UpdateCardMaterial();
         }

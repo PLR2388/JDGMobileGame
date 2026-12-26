@@ -571,6 +571,29 @@ namespace JDG.Acceptance.PlayMode
             Assert.AreEqual(wanted.x, menu.position.x, 1f, "the buttons do not follow the scale of the canvas");
         }
 
+        [UnityTest, Timeout(180000)]
+        public IEnumerator test_CardDetail_OfASecondCard_ShowsThatCard()
+        {
+            yield return OpenCardDetail();
+            var menu = Find("InGameMenuScript");
+            Invoke(menu, "DetailCardClick");  // "Retour"
+            yield return null;
+            var second = Invoke(Resolve("JDG.Application.Services.ICardFactory"), "CreateInvocationCard",
+                Asset("Frangipanus"), Owner("Player1"));
+            ClickCard(second);
+            Invoke(menu, "DetailCardClick");
+            yield return null;
+            yield return null;  // the texts are written in Update
+
+            var panel = (GameObject)Get(menu, "InGameMenuScript", "detailCardPanel");
+            var display = panel.GetComponentInChildren(FindType("CardDisplay"), true);
+            var shownCard = Get(display, "CardDisplay", "_card");
+            var title = Get(panel.GetComponentInChildren(FindType("UpdateDescription"), true), "UpdateDescription", "titleCardText");
+            Assert.AreSame(Asset("Frangipanus"), shownCard, "the detail still shows the first card");
+            Assert.AreEqual(shownCard.GetType().GetProperty("Title").GetValue(shownCard),
+                title.GetType().GetProperty("text").GetValue(title), "the panel still names the first card");
+        }
+
         private void PressBack() => Invoke(Find("GameLoop"), "OnBackPressed",
             Activator.CreateInstance(FindType("JDG.Domain.Events.BackButtonPressedEvent")));
 
