@@ -50,9 +50,8 @@ namespace JDG.Presentation.Presenters
         }
 
         /// <summary>
-        /// True: the label names the player whose turn it starts. False: the label of the release 2.1.1, which names
-        /// the other player (the tutorial keeps it: its scripted play-through is written against it).
-        /// shortcut: the tutorial only; drop it when the tutorial labels are corrected.
+        /// True (the default, in every scene): the label names the player whose turn it starts. False: the label of the
+        /// release 2.1.1, which names the other player.
         /// </summary>
         public bool NamesPlayerWhoPlays { get; set; } = true;
 

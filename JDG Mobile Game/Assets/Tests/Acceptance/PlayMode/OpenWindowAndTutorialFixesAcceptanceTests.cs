@@ -289,6 +289,25 @@ namespace JDG.Acceptance.PlayMode
         }
 
         [UnityTest, Timeout(180000)]
+        public IEnumerator test_Tutorial_TurnLabel_NamesThePlayerWhoPlays()
+        {
+            yield return EnterTutorial();
+            var bus = Resolve("JDG.Application.IEventBus");
+            var turn = FindType("JDG.Domain.Events.PlayerTurnChangedEvent");
+            var publish = bus.GetType().GetMethod("Publish").MakeGenericMethod(turn);
+            var label = Get(Find("RoundDisplayManager"), "RoundDisplayManager", "playerText");
+
+            foreach (var (owner, expected) in new[] { ("Player2", "Joueur 2"), ("Player1", "Joueur 1") })
+            {
+                var change = Activator.CreateInstance(turn);
+                turn.GetField("NewPlayer").SetValue(change, Owner(owner));
+                publish.Invoke(bus, new[] { change });
+                Assert.AreEqual(expected, ((string)label.GetType().GetProperty("text").GetValue(label)).Trim(),
+                    $"the label does not name the player whose turn starts ({owner})");
+            }
+        }
+
+        [UnityTest, Timeout(180000)]
         public IEnumerator test_Tutorial_LifeDisplay_ReceivesItsLocalizationService()
         {
             yield return EnterTutorial();
