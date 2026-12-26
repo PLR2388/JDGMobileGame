@@ -180,6 +180,13 @@ public class DialogueUI : MonoBehaviour
                 }
             }
 
+            // The cards and buttons under the text answer while the line asks for a move; the move brings the blocking back
+            if (dialogueCanvasGroup != null && dialogueObject.NextDialogueTriggers?.ElementAtOrDefault(i)
+                    is NextDialogueTrigger.PutCard or NextDialogueTrigger.NextPhase or NextDialogueTrigger.PutEffectCard)
+            {
+                dialogueCanvasGroup.blocksRaycasts = false;
+            }
+
             // Null check for typewriterEffect
             if (typewriterEffect != null)
             {

@@ -508,11 +508,11 @@ namespace JDG.Acceptance.PlayMode
         {
             // lines under one voice: the first goes on by itself, each of the others hides until its move is made
             var triggerType = FindType("OnePlayer.DialogueBox.NextDialogueTrigger");
-            var names = new[] { "Automatic", "PutCard", "NextPhase", "PutEffectCard" };
+            var names = new[] { "Automatic", "PutCard", "NextPhase", "PutEffectCard", "Tap" };
             var triggers = Array.CreateInstance(triggerType, names.Length);
             for (var i = 0; i < names.Length; i++) triggers.SetValue(Enum.Parse(triggerType, names[i]), i);
             var dialogue = ScriptableObject.CreateInstance(FindType("DialogueObject"));
-            Set(dialogue, "dialogue", new[] { "a", "b", "c", "d" });
+            Set(dialogue, "dialogue", new[] { "a", "b", "c", "d", "e" });
             Set(dialogue, "nextDialogueTriggers", triggers);
             Set(dialogue, "audioClips", new[] { AudioClip.Create("voice", 4410, 1, 44100, false) });
             Set(dialogue, "soundDialogueIndex", new[] { 0 });
@@ -539,6 +539,7 @@ namespace JDG.Acceptance.PlayMode
 
                 yield return new WaitForSeconds(1f);
                 Assert.AreEqual(1f, group.alpha, "the last words were gone as soon as they were written");
+                Assert.IsFalse(group.blocksRaycasts, "the text that asks for a move keeps the touches from the cards under it");
                 yield return new WaitForSeconds(1f);
                 Assert.AreEqual(0f, group.alpha, "the dialogue did not hide for the move");
 
@@ -549,11 +550,77 @@ namespace JDG.Acceptance.PlayMode
                 Invoke(ui, "TriggerReceived", triggers.GetValue(2));  // a quick player: the line has just been written
                 yield return new WaitForSeconds(0.5f);
                 Assert.AreEqual("d", Text(), "a move made while the line can still be read had to wait");
+
+                Invoke(ui, "TriggerReceived", triggers.GetValue(3));
+                yield return new WaitForSeconds(0.5f);
+                Assert.AreEqual("e", Text(), "setup: the move did not bring the last line");
+                Assert.IsTrue(group.blocksRaycasts, "a line that asks for no move lets the touches through");
             }
             finally
             {
                 Object.Destroy(box);
                 Object.Destroy(dialogue);
+            }
+        }
+
+        [UnityTest, Timeout(180000)]
+        public IEnumerator test_Tutorial_HandUnderTheDialogue_AnswersWhileTheLineIsWritten()
+        {
+            yield return EnterTutorialWithShortLines();
+            yield return WaitForLine(13);
+            yield return null;
+            Press(HandButton());
+            yield return new WaitForSeconds(0.5f);  // the cards are laid out, the line is still being written
+            Assert.IsTrue(HandIsOpen(), "setup: the hand did not open");
+
+            var box = ((GameObject)Get(Find("DialogueUI"), "DialogueUI", "dialogueBox")).transform;
+            var canvas = box.GetComponentInParent<Canvas>().rootCanvas;
+            var corners = new Vector3[4];
+            ((RectTransform)box).GetWorldCorners(corners);
+            var firstHits = new List<GameObject>();
+            for (var x = 0.05f; x < 1f; x += 0.1f)
+            {
+                var point = Vector3.Lerp(Vector3.Lerp(corners[0], corners[1], 0.5f), Vector3.Lerp(corners[3], corners[2], 0.5f), x);
+                var finger = new PointerEventData(EventSystem.current)
+                {
+                    position = RectTransformUtility.WorldToScreenPoint(canvas.renderMode == RenderMode.ScreenSpaceOverlay ? null : canvas.worldCamera, point)
+                };
+                var hits = new List<RaycastResult>();
+                EventSystem.current.RaycastAll(finger, hits);
+                if (hits.Any(hit => hit.gameObject.GetComponentInParent(FindType("OnHover")) != null)) firstHits.Add(hits[0].gameObject);
+            }
+
+            Assert.AreEqual(13, Line(), "setup: the line is over");
+            Assert.AreEqual(1f, box.GetComponent<CanvasGroup>().alpha, "setup: the text is no longer shown");
+            Assert.IsNotEmpty(firstHits, "setup: no card of the hand is under the text");
+            Assert.IsEmpty(firstHits.Where(hit => hit.transform.IsChildOf(box)).Select(hit => hit.name), "the text takes the touches meant for the cards");
+        }
+
+        [UnityTest, Timeout(60000)]
+        public IEnumerator test_HighLightButton_SwitchedOffDuringItsPulse_NeverTurnsGreenAgain()
+        {
+            var button = new GameObject("button", typeof(RectTransform), typeof(Image), typeof(Button));
+            var highlight = (MonoBehaviour)button.AddComponent(FindType("HighLightButton"));
+            var image = button.GetComponent<Image>();
+            var colours = new List<Color>();
+            image.RegisterDirtyVerticesCallback(() => colours.Add(image.color));  // a green of one frame is seen too
+
+            try
+            {
+                Set(highlight, "isActivated", true);
+                yield return new WaitForSeconds(0.7f);
+                CollectionAssert.Contains(colours, Color.green, "an active button does not pulse");
+
+                yield return new WaitForSeconds(0.5f);  // white again, with a new pulse on its way
+                Assert.AreEqual(Color.white, image.color, "setup: the button is still green");
+                Set(highlight, "isActivated", false);
+                colours.Clear();
+                yield return new WaitForSeconds(1.2f);
+                CollectionAssert.DoesNotContain(colours, Color.green, "the button flashed after its highlight was switched off");
+            }
+            finally
+            {
+                Object.Destroy(button);
             }
         }
 

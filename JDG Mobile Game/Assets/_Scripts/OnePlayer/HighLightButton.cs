@@ -125,7 +125,7 @@ public class HighLightButton : MonoBehaviour
     {
         waitEndTurn = false;
         yield return new WaitForSeconds(pulseDuration);
-        imageComponent.color = pulseColor;
+        if (isActivated) imageComponent.color = pulseColor; // the highlight may have gone off during the wait
         yield return new WaitForSeconds(pulseDuration);
         imageComponent.color = defaultColor;
         waitEndTurn = true;
