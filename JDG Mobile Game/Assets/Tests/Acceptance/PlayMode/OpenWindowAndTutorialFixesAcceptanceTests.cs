@@ -245,6 +245,44 @@ namespace JDG.Acceptance.PlayMode
         }
 
         [UnityTest, Timeout(180000)]
+        public IEnumerator test_Tutorial_WrongTarget_LeavesTheChoiceOpen_UntilJeanMichelIsChosen()
+        {
+            yield return EnterTutorial();
+            var state = Resolve("JDG.Infrastructure.Services.GameStateService");
+            var choose = Enum.Parse(FindType("JDG.Domain.Phase"), "Choose");
+            var loop = Find("TutoPlayerGameLoop");
+            // the cards of the hand: the window shows those of the deck, a copy of them would not be the one attacked
+            Invoke(loop, "PlaceCard", "Fisti;Jean-Michel Bruitages");
+            // the attack is player two's: the turn is handed over, then Tentacules is put down and touched
+            Invoke(state, "HandleEndTurn");
+            Invoke(state, "SetPhase", choose);
+            yield return null;
+            var playerTwo = Owner("Player2");
+            var tentacules = PlaceInvocation("Tentacules", playerTwo);
+            Invoke(loop, "HandleSingleTouch", tentacules, playerTwo, true);
+            Invoke(loop, "DisplayAvailableOpponent");
+            yield return null;  // the cards of the window get their state in Start
+            Assert.AreEqual(1, OpenWindowCount(), "setup: the opponent selector did not open");
+            bool TargetIsOnTheBoard() => ((IEnumerable)Invoke(Resolve("JDG.Application.Services.ICombatService"), "BuildValidTargets"))
+                .Cast<object>().Any(card => (string)card.GetType().GetProperty("Title").GetValue(card) == "Jean-Michel Bruitages");
+
+            yield return PressOk();
+            Assert.AreEqual(1, OpenWindowCount(), "Ok without a card closed the window");
+            Assert.IsNotNull(FindType("DisplayCards").GetProperty("CardToHighlight").GetValue(null), "Ok without a card stopped the pulse");
+
+            ClickWindowCard("Fisti");
+            yield return PressOk();
+            Assert.AreEqual(1, OpenWindowCount(), "the window closed on the wrong target");
+            Assert.AreEqual(2, WindowCards().Length, "the window lost its cards");
+            Assert.IsTrue(TargetIsOnTheBoard(), "setup: Jean-Michel Bruitages is not a target");
+
+            ClickWindowCard("Jean-Michel Bruitages");
+            yield return PressOk();
+            Assert.AreEqual(0, OpenWindowCount(), "the window stayed open on the right target");
+            Assert.IsFalse(TargetIsOnTheBoard(), "Jean-Michel Bruitages was not attacked");
+        }
+
+        [UnityTest, Timeout(180000)]
         public IEnumerator test_Tutorial_HandButton_LeavesTheHandOpen_WhileAWindowIsOpen()
         {
             yield return EnterTutorial();
@@ -727,6 +765,21 @@ namespace JDG.Acceptance.PlayMode
             ((Component)OpenWindows().Single()).GetComponentsInChildren<Button>().Single().onClick.Invoke();
             yield return null;
             Assert.IsFalse(AnyWindowOpen(), "setup: the window did not close");
+        }
+
+        private static Component[] WindowCards() =>
+            ((Component)OpenWindows().Single()).GetComponentsInChildren(FindType("OnHover"));
+
+        private static void ClickWindowCard(string title) => Invoke(WindowCards().Single(card =>
+        {
+            var shown = FindType("CardDisplay").GetProperty("InGameCard").GetValue(card.GetComponent(FindType("CardDisplay")));
+            return (string)shown.GetType().GetProperty("Title").GetValue(shown) == title;
+        }), "OnPointerClick", new object[] { null });
+
+        private static IEnumerator PressOk()
+        {
+            ((Component)OpenWindows().Single()).GetComponentsInChildren<Button>().Single(button => button.name == "OkButton").onClick.Invoke();
+            yield return null;  // a closed window is gone at the end of the frame
         }
 
         private static Canvas OverlayCanvas() => Object.FindObjectsByType<Canvas>(FindObjectsSortMode.None)

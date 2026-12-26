@@ -327,6 +327,7 @@ namespace JDG.Infrastructure.Services
             )
             {
                 LookOnly = options.NumberCardSelection == 0,
+                Accepts = options.Accepts == null ? null : card => options.Accepts(card),
                 KeepCardsOnClose = options.KeepCardsOnClose
             };
 

@@ -466,6 +466,9 @@ namespace OnePlayer
 
             void PositiveAction(IInGameInvocationCard invocationCard)
             {
+                // Ok without a card: the window is still open, its card keeps pulsing and the board keeps waiting
+                if (invocationCard == null) return;
+
                 // Phase 143: Clear the card to highlight
                 DisplayCards.CardToHighlight = null;
 
@@ -494,8 +497,8 @@ namespace OnePlayer
                 Title = _localizationService.GetLocalizedValue(LocalizationKeys.CARDS_SELECTOR_TITLE_CHOOSE_OPPONENT),
                 Cards = cardObjects,
                 ShowOkButton = true,
-                // The play-through of the tutorial pins that a card of this window cannot be chosen again
-                KeepCardsOnClose = true,
+                // The story goes on only with this target: another one is unselected and the window waits
+                Accepts = card => (card as IInGameInvocationCard)?.Title == CardNameMappings.CardNameMap[CardNames.JeanMichelBruitages],
                 OnOkSingle = (card) =>
                 {
                     PositiveAction(card as IInGameInvocationCard);

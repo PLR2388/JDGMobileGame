@@ -67,6 +67,8 @@ namespace JDG.Application.Services
         /// <summary>The number of cards to choose; 0: the window only shows its cards.</summary>
         public int NumberCardSelection { get; set; } = 1;
         public bool ShowOrder { get; set; }
+        /// <summary>When set, Ok with a card it refuses unselects the card and leaves the window open.</summary>
+        public Func<object, bool> Accepts { get; set; }
         /// <summary>The window does not give its card objects back to the pool when it closes.</summary>
         public bool KeepCardsOnClose { get; set; }
     }

@@ -184,6 +184,12 @@ public class CardSelector : MonoBehaviour, IMessageBoxBaseComponent
             || (config.NumberCardSelection == 1
                 ? selectedCards.Count > 0
                 : selectedCards.Count == config.NumberCardSelection);
+        if (isComplete && config.Accepts != null && !config.Accepts(selectedCards.FirstOrDefault()))
+        {
+            _cardSelectionService.ClearSelection();
+            return;
+        }
+
         if (isComplete)
         {
             _cardSelectionService.ClearSelection();
