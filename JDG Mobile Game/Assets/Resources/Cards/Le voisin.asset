@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: Le voisin
   m_EditorClassIdentifier: 
   title: Le voisin
-  description: C'est bizarre, ce type avait la voix de seb avant.
+  description: C'est bizarre, ce type avait la voix de Seb avant.
   detailedDescription: "Invoquer cette carte sur votre terrain vous permet d'y invoquer
     \xE9galement au choix une carte \" Joueur du Grenier \" ou \" Seb du Grenier
     \" depuis votre pioche."

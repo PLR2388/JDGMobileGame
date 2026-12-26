@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: "Filtre d\xE9gueulasse FMV"
   m_EditorClassIdentifier: 
   title: "Filtre d\xE9gueulasse FMV"
-  description: "N'emp\xEAche qu'on trouvait \xE7a plus cool \xE0 l'\xE9poque."
+  description: "N'emp\xEAche qu'on trouvait \xE7a cool \xE0 l'\xE9poque."
   detailedDescription: "Les effets des cartes TERRAIN pr\xE9sentes sur le terrain
     sont annul\xE9s pour le tour en cours ainsi que pour le tour suivant."
   type: 1

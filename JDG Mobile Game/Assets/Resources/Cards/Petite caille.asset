@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: Petite caille
   m_EditorClassIdentifier: 
   title: Petite caille
-  description: Attends mon benzou. Je me fais le maillot !
+  description: Attends mon Benzou. Je me fais le maillot !
   detailedDescription: "\xC7a va peut-\xEAtre t'\xE9tonner, mais m\xEAme ce corps
     d'athl\xE8te ne t'apportera pas d'effet bonus."
   type: 4

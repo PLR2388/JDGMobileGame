@@ -38,7 +38,7 @@
         "abilities": [],
         "conditions": [],
         "field_family": "",
-        "description": "\"N'emp\\xEAche qu'on trouvait \\xE7a plus cool \\xE0 l'\\xE9poque.\"",
+        "description": "\"N'emp\\xEAche qu'on trouvait \\xE7a cool \\xE0 l'\\xE9poque.\"",
         "is_collector": false
       },
       {
@@ -314,7 +314,7 @@
         ],
         "conditions": [],
         "field_family": "",
-        "description": "\"M'sieu grenier ! C'est vous qui avez cass\\xE9 le mur ?!\"",
+        "description": "\"M'sieur Grenier ! C'est vous qui avez cass\\xE9 le mur ?!\"",
         "is_collector": false
       },
       {
@@ -1340,7 +1340,7 @@
         ],
         "conditions": [],
         "field_family": "",
-        "description": "\"L'esprit de no\\xEBl, qui r\\xE9chauffe les coeurs et les pieds.\"",
+        "description": "\"L'esprit de No\\xEBl, qui r\\xE9chauffe les coeurs et les pieds.\"",
         "is_collector": false
       },
       {
@@ -1631,7 +1631,7 @@
         ],
         "conditions": [],
         "field_family": "",
-        "description": "C'est bizarre, ce type avait la voix de seb avant.",
+        "description": "C'est bizarre, ce type avait la voix de Seb avant.",
         "is_collector": false
       },
       {
@@ -1825,7 +1825,7 @@
         ],
         "conditions": [],
         "field_family": "",
-        "description": "Attends mon benzou. Je me fais le maillot !",
+        "description": "Attends mon Benzou. Je me fais le maillot !",
         "is_collector": false
       },
       {
@@ -1933,7 +1933,7 @@
         ],
         "conditions": [],
         "field_family": "",
-        "description": "Oui c'est le comptable de fistiland. Je sais, ce jeu est bizarre.",
+        "description": "Oui c'est le comptable de Fistiland. Je sais, ce jeu est bizarre.",
         "is_collector": false
       },
       {

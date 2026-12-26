@@ -8,7 +8,7 @@
     "alpha-v-de-gelganech": {
       "title": "Alpha V De Gelganech",
       "description": "De la planète Gelganox.",
-      "detailed": "Cette carte ne peut être invoquée directement sur le terrain. Invocable par invocation spéciale, ou en sacrifiant sur votre terrain la carte \" Archibald von Grenier \" sur le terrain \" Zozan Kebab \". Invoquer cette carte vous permet d'ajouter à votre main une autre carte de type \" Spacial \" depuis votre pioche."
+      "detailed": "Cette carte ne peut être invoquée directement sur le terrain. Invocable par invocation spéciale, ou en sacrifiant sur votre terrain la carte \" Archibald von Grenier \" sur le terrain \" Zozan Kebab \". Invoquer cette carte vous permet d'ajouter à votre main une autre carte de type \" Spatial \" depuis votre pioche."
     },
     "amiral-omega-3": {
       "title": "Amiral Oméga 3",
@@ -158,7 +158,7 @@
     "convocation-au-lycee": {
       "title": "Convocation au lycée",
       "description": "N'oubliez votre justificatif de domicile et le chèque de 42€ pour la vie scolaire !",
-      "detailed": "Cette carte vous permet d'attribuer la famille d'INVOCATION affilié à votre TERRAIN à toutes les cartes INVOCATION présentes sur votre terrain tant que cette carte y subsiste. Vous pouvez la conserver pour le tour suivant en sacrifiant 0,5 de vos étoiles de vie à la fin de chaque tour."
+      "detailed": "Cette carte vous permet d'attribuer la famille d'INVOCATION affiliée à votre TERRAIN à toutes les cartes INVOCATION présentes sur votre terrain tant que cette carte y subsiste. Vous pouvez la conserver pour le tour suivant en sacrifiant 0,5 de vos étoiles de vie à la fin de chaque tour."
     },
     "cosplay-pourri": {
       "title": "Cosplay pourri",
@@ -178,7 +178,7 @@
     "daffy": {
       "title": "Daffy",
       "description": "Pro labs gaming, c'est les prix qui te retournent comme une chaussette !",
-      "detailed": "Si cette carte est invoquée sur votre TERRAIN \" Hard Cordner \" et que vous y sacrifiez une carte \" Seb du grenier \", ses statistiques passent à 4,5 d'ATQ et 4,5 de DEF."
+      "detailed": "Si cette carte est invoquée sur votre TERRAIN \" Hard Corner \" et que vous y sacrifiez une carte \" Seb du grenier \", ses statistiques passent à 4,5 d'ATQ et 4,5 de DEF."
     },
     "danse-de-la-victoire": {
       "title": "Danse de la victoire",
@@ -242,7 +242,7 @@
     },
     "filtre-degueulasse-fmv": {
       "title": "Filtre dégueulasse FMV",
-      "description": "N'empêche qu'on trouvait ça plus cool à l'époque.",
+      "description": "N'empêche qu'on trouvait ça cool à l'époque.",
       "detailed": "Les effets des cartes TERRAIN présentes sur le terrain sont annulés pour le tour en cours ainsi que pour le tour suivant."
     },
     "fisti": {
@@ -342,7 +342,7 @@
     },
     "jean-louis-la-chaussette": {
       "title": "Jean-Louis La Chaussette",
-      "description": "L'esprit de noël, qui réchauffe les coeurs et les pieds.",
+      "description": "L'esprit de Noël, qui réchauffe les coeurs et les pieds.",
       "detailed": "Cette carte ne peut pas être attaquée ni détruite par une autre carte INVOCATION."
     },
     "jean-marc-soul": {
@@ -363,7 +363,7 @@
     "jeu-pourri": {
       "title": "Jeu pourri",
       "description": "Bouge avec deux fils de nylon. Parle avec la voix de Seb.",
-      "detailed": "Agrougrou les veilles intrigues !"
+      "detailed": "Agrougrou les vieilles intrigues !"
     },
     "joueur-du-grenier": {
       "title": "Joueur Du Grenier",
@@ -463,7 +463,7 @@
     "le-mot-de-passe": {
       "title": "Le mot de passe",
       "description": "Moi aussi je perds la boule !",
-      "detailed": "Aller chercher n'importe quelle carte dans votre pioche ou votre poubelle jaune pour l'ajouter à votre main."
+      "detailed": "Allez chercher n'importe quelle carte dans votre pioche ou votre poubelle jaune pour l'ajouter à votre main."
     },
     "le-pygargue": {
       "title": "Le Pygargue",
@@ -487,7 +487,7 @@
     },
     "le-voisin": {
       "title": "Le voisin",
-      "description": "C'est bizarre, ce type avait la voix de seb avant.",
+      "description": "C'est bizarre, ce type avait la voix de Seb avant.",
       "detailed": "Invoquer cette carte sur votre terrain vous permet d'y invoquer également au choix une carte \" Joueur du Grenier \" ou \" Seb du Grenier \" depuis votre pioche."
     },
     "lolhitler": {
@@ -508,7 +508,7 @@
     "main-bionique": {
       "title": "Main bionique",
       "description": "Métal jouir ?",
-      "detailed": "L'INVOCATION équipée gagne 3 étoiles d'ATQ et perd 1 étoiles de DEF."
+      "detailed": "L'INVOCATION équipée gagne 3 étoiles d'ATQ et perd 1 étoile de DEF."
     },
     "maman": {
       "title": "Maman",
@@ -602,7 +602,7 @@
     },
     "passage-secret-dans-le-mur-du-voisin": {
       "title": "Passage secret dans le mur du voisin",
-      "description": "M'sieu grenier ! C'est vous qui avez cassé le mur ?!",
+      "description": "M'sieur Grenier ! C'est vous qui avez cassé le mur ?!",
       "detailed": "Vous permet de regarder la main de votre adversaire. Vous pouvez choisir une de ses cartes et lui faire défausser en en défaussant une de votre propre main."
     },
     "patate": {
@@ -617,7 +617,7 @@
     },
     "petite-caille": {
       "title": "Petite caille",
-      "description": "Attends mon benzou. Je me fais le maillot !",
+      "description": "Attends mon Benzou. Je me fais le maillot !",
       "detailed": "Ça va peut-être t'étonner, mais même ce corps d'athlète ne t'apportera pas d'effet bonus."
     },
     "petite-culotte": {
@@ -702,7 +702,7 @@
     },
     "sangoku": {
       "title": "Sangoku",
-      "description": "Oui c'est le comptable de fistiland. Je sais, ce jeu est bizarre.",
+      "description": "Oui c'est le comptable de Fistiland. Je sais, ce jeu est bizarre.",
       "detailed": "Cette carte peut se soustraire de ses étoiles d'ATQ et de DEF pour les additionner sur les mêmes statistiques d'autres cartes INVOCATION de type \" Fistiland \" sur le terrain. Les étoiles distribuées sont annulées si cette carte est détruite."
     },
     "sauvegarde-effacee": {

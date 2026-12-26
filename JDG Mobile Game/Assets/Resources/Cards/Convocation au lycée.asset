@@ -16,7 +16,7 @@ MonoBehaviour:
   description: "N'oubliez votre justificatif de domicile et le ch\xE8que de 42\u20AC
     pour la vie scolaire !"
   detailedDescription: "Cette carte vous permet d'attribuer la famille d'INVOCATION
-    affili\xE9 \xE0 votre TERRAIN \xE0 toutes les cartes INVOCATION pr\xE9sentes
+    affili\xE9e \xE0 votre TERRAIN \xE0 toutes les cartes INVOCATION pr\xE9sentes
     sur votre terrain tant que cette carte y subsiste. Vous pouvez la conserver pour
     le tour suivant en sacrifiant 0,5 de vos \xE9toiles de vie \xE0 la fin de chaque
     tour."

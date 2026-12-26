@@ -263,7 +263,7 @@ This document catalogs all abilities, powers, and synergies in the JDG Trading C
 | Feuille | ChangeFieldCardFromDeck | D\xE9faussez-vous d'une carte de votre main pour d\xE9truire |
 | Incendie | DestroyOneCardByRemovingOneHandCard | Sacrifiez 7,5 de vos \xE9toiles de vie pour d\xE9truire une |
 | Kebab magique | DestroyFieldFor7HalfCost | Sacrifiez une INVOCATION de votre terrain pour r\xE9cup\xE9rer |
-| Le mot de passe | Get7HalfHPFor1Sacrifice | Aller chercher n'importe quelle carte dans votre pioche ou |
+| Le mot de passe | Get7HalfHPFor1Sacrifice | Allez chercher n'importe quelle carte dans votre pioche ou |
 | MJ corrompu | SwitchAtkDef | Vous permet de regarder les cinq premi\xE8res cartes d'une |
 | Mauvais doublage | ManiabilitePourrieSkipAttackForOpponent | Pour la dur\xE9e du tour, les statistiques d'ATQ et de DEF |
 | Musique de Mega Drive | LookAndOrderDeckCards | Votre adversaire perd 2,5 \xE9toiles de vie pour chaque carte |

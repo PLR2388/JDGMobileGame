@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: Sangoku
   m_EditorClassIdentifier: 
   title: Sangoku
-  description: Oui c'est le comptable de fistiland. Je sais, ce jeu est bizarre.
+  description: Oui c'est le comptable de Fistiland. Je sais, ce jeu est bizarre.
   detailedDescription: "Cette carte peut se soustraire de ses \xE9toiles d'ATQ et
     de DEF pour les additionner sur les m\xEAmes statistiques d'autres cartes INVOCATION
     de type \" Fistiland \" sur le terrain. Les \xE9toiles distribu\xE9es sont annul\xE9es
