@@ -694,10 +694,7 @@ namespace JDG.Acceptance.PlayMode
             Assert.AreEqual("Jean-Michel Bruitages", Pulsing(), "setup: the target window did not open");
 
             LogAssert.ignoreFailingMessages = true;  // the window that goes with its scene no longer finds the pool of its cards
-            Publish("BackButtonPressedEvent");
-            yield return null;
-            Press(TopWindow().GetComponentsInChildren<Button>().Single(button => button.name == "PositiveButton"));
-            yield return WaitForScene("MainScreen");
+            yield return LeaveTheTutorial();
             Assert.IsNull(Pulsing(), "the target of the tutorial would pulse in a two-player game");
         }
 
@@ -712,6 +709,64 @@ namespace JDG.Acceptance.PlayMode
             yield return PutCardDown("Musique de Mega Drive");
             Press(HandButton());
             yield return WaitForScene("MainScreen");
+        }
+
+        [UnityTest, Timeout(180000)]
+        public IEnumerator test_Tutorial_LeavesEveryCardToTheTwoPlayers(
+            [Values("left at its first line", "left with the target window open", "played to its last line", "started twice")] string way)
+        {
+            yield return EnterMainScreen();
+            Invoke(Decks(), "ResetDeckPools");  // they outlive the scenes: as at the start of the game, whatever ran before
+            var offered = OfferedCards();
+            LogAssert.ignoreFailingMessages = true;  // the window that goes with its scene no longer finds the pool of its cards
+
+            switch (way)
+            {
+                case "left with the target window open":
+                    yield return EnterTutorialUpToTheAttack();
+                    yield return Touch(BoardCard("Tentacules"));
+                    Press(AttackButton());
+                    yield return null;
+                    yield return LeaveTheTutorial();
+                    break;
+                case "played to its last line":
+                    yield return test_Tutorial_PlayedToItsLastLine_GoesBackToTheMenu();
+                    break;
+                default:
+                    yield return EnterTutorial();
+                    yield return LeaveTheTutorial();
+                    break;
+            }
+
+            if (way == "started twice")
+            {
+                Invoke(Find("SceneLoader"), "GoToTutorial");  // from the menu it came back to, not through _preload
+                yield return WaitForGame("TutoPlayerGame");
+                CollectionAssert.IsSubsetOf(new[] { "Cliché Raciste", "Musique de Mega Drive", "L'Elfette" },
+                    CardsOf("GetOpponentPlayerCards", "HandCards").Select(TitleOf), "the second tutorial deals other cards");
+                yield return LeaveTheTutorial();
+            }
+
+            CollectionAssert.AreEqual(offered, OfferedCards(), "cards are missing from the menu after the tutorial");
+        }
+
+        private IEnumerator LeaveTheTutorial()
+        {
+            Publish("BackButtonPressedEvent");
+            yield return null;
+            Press(TopWindow().GetComponentsInChildren<Button>().Single(button => button.name == "PositiveButton"));
+            yield return WaitForScene("MainScreen");
+        }
+
+        private static object Decks() => Get(Find("SceneLoader"), "SceneLoader", "_deckManagementService");
+
+        /// <summary>The cards the menu offers, those of player one then those of player two.</summary>
+        private static string[] OfferedCards()
+        {
+            var decks = Decks();
+            return new[] { "Deck1AllCards", "Deck2AllCards" }
+                .SelectMany(pool => ((IEnumerable)decks.GetType().GetProperty(pool).GetValue(decks)).Cast<object>().Select(card => pool + ": " + TitleOf(card)))
+                .ToArray();
         }
 
         [Test]

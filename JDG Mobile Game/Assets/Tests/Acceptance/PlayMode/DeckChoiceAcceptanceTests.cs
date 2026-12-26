@@ -1,5 +1,6 @@
 using System;
 using System.Collections;
+using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 using NUnit.Framework;
@@ -133,35 +134,97 @@ namespace JDG.Acceptance.PlayMode
         }
 
         [UnityTest, Timeout(180000)]
+        public IEnumerator test_AfterTheTutorial_BothPlayers_GetTheSameListsAndRandomDecksAsBefore()
+        {
+            var (before, after) = (new List<string>(), new List<string>());
+            yield return SceneManager.LoadSceneAsync("_preload", LoadSceneMode.Single);
+            yield return WaitForScene("MainScreen");
+            var decks = Decks();
+            decks.GetType().GetMethod("ResetDeckPools").Invoke(decks, null);  // they outlive the scenes: as at the start of the game
+            yield return Click("Jouer", "Deux joueurs", "Choix des cartes");
+            yield return ReadBothLists(before);
+            yield return PlayRandomDecks(before);
+
+            yield return SceneManager.LoadSceneAsync("MainScreen", LoadSceneMode.Single);  // as the end of a game does
+            yield return WaitForScene("MainScreen");
+            yield return Click("Jouer", "Un joueur", "Tutoriel");
+            yield return WaitForScene("TutoPlayerGame");
+            yield return new WaitForSeconds(3f);  // the cards are dealt
+            var loop = Object.FindFirstObjectByType(FindType("OnePlayer.TutoPlayerGameLoop"));
+            loop.GetType().GetMethod("OnBackPressed", BindingFlags.NonPublic | BindingFlags.Instance)
+                .Invoke(loop, new[] { Activator.CreateInstance(FindType("JDG.Domain.Events.BackButtonPressedEvent")) });
+            yield return null;
+            yield return Click("Oui");
+            yield return WaitForScene("MainScreen");
+
+            yield return Click("Jouer", "Deux joueurs", "Choix des cartes");
+            yield return ReadBothLists(after);
+            yield return PlayRandomDecks(after);
+            CollectionAssert.AreEqual(before, after);
+        }
+
+        /// <summary>The titles player one can choose among, then those of player two.</summary>
+        private static IEnumerator ReadBothLists(List<string> titles)
+        {
+            titles.AddRange(Cards().Select(card => "list 1: " + ShownTitle(card)));
+            foreach (var card in Cards().Where(card => !IsCollector(card)).Take(30)) Tap(card);
+            ButtonCalling("CheckPlayerCards").onClick.Invoke();
+            yield return Frames(3);
+            titles.AddRange(Cards().Select(card => "list 2: " + ShownTitle(card)));
+        }
+
+        /// <summary>Starts a game with "Aléatoire", always with the same draws, and reads the two decks.</summary>
+        private static IEnumerator PlayRandomDecks(List<string> titles)
+        {
+            yield return SceneManager.LoadSceneAsync("MainScreen", LoadSceneMode.Single);
+            yield return WaitForScene("MainScreen");
+            yield return Click("Jouer", "Deux joueurs");
+            UnityEngine.Random.InitState(20261226);
+            ButtonCalling("RandomDeck").onClick.Invoke();
+            titles.AddRange(DealtTitles("Player1DeckCards").Select(title => "deck 1: " + title));            titles.AddRange(DealtTitles("Player2DeckCards").Select(title => "deck 2: " + title));
+            yield return WaitForScene("Game");
+        }
+
+        private static string Title(object card) => (string)card.GetType().GetProperty("Title").GetValue(card);
+
+        private static string ShownTitle(Component card)
+        {
+            var display = card.GetComponent(FindType("CardDisplay"));
+            return Title(display.GetType().GetProperty("Card").GetValue(display));
+        }
+
+        private static object Decks()
+        {
+            var choice = Object.FindFirstObjectByType(FindType("Menu.CardChoice"), FindObjectsInactive.Include);
+            return choice.GetType()
+                .GetField("_deckManagementService", BindingFlags.NonPublic | BindingFlags.Instance).GetValue(choice);
+        }
+
+        private static string[] DealtTitles(string deck)
+        {
+            var decks = Decks();
+            return ((IEnumerable)decks.GetType().GetProperty(deck).GetValue(decks)).Cast<object>().Select(Title).ToArray();
+        }
+
+        [UnityTest, Timeout(180000)]
         public IEnumerator test_ChosenDecks_AreShuffled_BeforeTheGame()
         {
             yield return EnterDeckChoice();
-            var choice = Object.FindFirstObjectByType(FindType("Menu.CardChoice"));
-            var decks = choice.GetType()
-                .GetField("_deckManagementService", BindingFlags.NonPublic | BindingFlags.Instance).GetValue(choice);
-            string Title(object card) => (string)card.GetType().GetProperty("Title").GetValue(card);
-            string[] Dealt(string deck) =>
-                ((IEnumerable)decks.GetType().GetProperty(deck).GetValue(decks)).Cast<object>().Select(Title).ToArray();
             string[] ChooseThirty()
             {
                 var cards = Cards().Where(card => !IsCollector(card)).Take(30).ToArray();
                 foreach (var card in cards) Tap(card);
-                return cards.Select(card =>
-                {
-                    var display = card.GetComponent(FindType("CardDisplay"));
-                    return Title(display.GetType().GetProperty("Card").GetValue(display));
-                }).ToArray();
+                return cards.Select(ShownTitle).ToArray();
             }
 
             UnityEngine.Random.InitState(20261225);
             var chosenOne = ChooseThirty();
             ButtonCalling("CheckPlayerCards").onClick.Invoke();
-            var dealtOne = Dealt("Player1DeckCards");
+            var dealtOne = DealtTitles("Player1DeckCards");
             yield return Frames(3);
             var chosenTwo = ChooseThirty();
             ButtonCalling("CheckPlayerCards").onClick.Invoke();
-            var dealtTwo = Dealt("Player2DeckCards");  // at once: the game then draws from it
-            yield return WaitForScene("Game");
+            var dealtTwo = DealtTitles("Player2DeckCards");            yield return WaitForScene("Game");
 
             CollectionAssert.AreEquivalent(chosenOne, dealtOne, "player one does not play the cards chosen");
             CollectionAssert.AreEquivalent(chosenTwo, dealtTwo, "player two does not play the cards chosen");
