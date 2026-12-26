@@ -169,6 +169,29 @@ namespace JDG.Acceptance.PlayMode
         }
 
         [UnityTest, Timeout(180000)]
+        public IEnumerator test_AttackMenu_Closes_WhenItsCardHasAttacked()
+        {
+            yield return EnterTwoPlayerGame();
+            // player one does not attack on the first turn: the attack is player two's
+            yield return PressNextPhaseUntil(() => PhaseAndPlayer() == ("Choose", "Player2"));
+            var playerTwo = Owner("Player2");
+            var attacker = PlaceInvocation("Fantôme De Japonaise", playerTwo);
+            yield return PressNextPhaseUntil(() => PhaseAndPlayer() == ("Attack", "Player2"));
+            Invoke(Find("GameLoop"), "HandleSingleTouch", attacker, playerTwo, true);
+            yield return null;
+            var menu = (GameObject)Get(Find("InvocationMenuManager"), "InvocationMenuManager", "invocationMenu");
+            Assert.IsTrue(menu.activeSelf, "setup: the menu of the attacker did not open");
+
+            var combat = Resolve("JDG.Application.Services.ICombatService");
+            var target = ((IEnumerable)Invoke(combat, "BuildValidTargets")).Cast<object>().First();
+            combat.GetType().GetProperty("Opponent").SetValue(combat, target);
+            Invoke(Find("GameLoop"), "ComputeAttack");
+            yield return null;
+
+            Assert.IsFalse(menu.activeSelf, "a greyed \"Attaquer\" stayed over the card that had attacked");
+        }
+
+        [UnityTest, Timeout(180000)]
         public IEnumerator test_SpecialActionButton_CarriesOutNothing_WhileAWindowIsOpen()
         {
             yield return EnterTwoPlayerGame();

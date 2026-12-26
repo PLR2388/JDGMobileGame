@@ -172,6 +172,30 @@ namespace JDG.Presentation.Tests.Presenters
         }
 
         [Test]
+        public void UpdateAttackButton_WithCannotAttack_HidesTheMenu()
+        {
+            _combatService.SetCanAttack(true);
+            _presenter.Display(Vector3.zero, isAttackPhase: true);
+            Assert.IsTrue(_view.IsMenuVisible);
+
+            _combatService.SetCanAttack(false);
+            _presenter.UpdateAttackButton();
+
+            Assert.IsFalse(_view.IsMenuVisible);
+        }
+
+        [Test]
+        public void UpdateAttackButton_WithCanAttack_KeepsTheMenu()
+        {
+            _combatService.SetCanAttack(true);
+            _presenter.Display(Vector3.zero, isAttackPhase: true);
+
+            _presenter.UpdateAttackButton();
+
+            Assert.IsTrue(_view.IsMenuVisible);
+        }
+
+        [Test]
         public void EnableAttackButton_CallsViewMethod()
         {
             // Act
