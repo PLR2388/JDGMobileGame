@@ -253,11 +253,5 @@ public class TutoInGameMenuScript : InGameMenuScript
             // Phase 123: Publish via EventBus instead of static TriggerDoneEvent
             _eventBus?.Publish(new DialogueTriggerCompletedEvent { TriggerType = (int)NextDialogueTrigger.PutEffectCard });
         }
-        // Phase 17-18: Use ICardCollectionService from base class instead of CardManager.Instance
-        if (_cardCollectionService.GetCurrentPlayerCards().InvocationCards.Count == 2)
-        {
-            // Phase 122: Publish via EventBus
-            _eventBus?.Publish(new HighlightRequestedEvent { Element = (int)HighlightElement.NextPhaseButton, IsActivated = true });
-        }
     }
 }

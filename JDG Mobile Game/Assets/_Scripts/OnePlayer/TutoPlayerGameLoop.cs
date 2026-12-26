@@ -70,6 +70,11 @@ namespace OnePlayer
 
         // Phase 143: EventBus subscription for tutorial-specific touch handling
         private IDisposable _touchSubscription;
+        private IDisposable _longTouchSubscription;
+
+        // From the start of the attack phase to the line that asks for the attack, then once it is made: an attack out of its line
+        // replaces the move the dialogue waits for, and Tentacules in the bin would open a choice without its target
+        private bool _attackRefused;
 
         /// <summary>
         /// Awake is called when the script instance is being loaded.
@@ -94,6 +99,7 @@ namespace OnePlayer
             _dialogueIndexSubscription = _eventBus?.Subscribe<DialogueIndexChangedEvent>(OnDialogueIndexChanged);
             // Phase 143: Subscribe to TouchStartedEvent for tutorial attack phase
             _touchSubscription = _eventBus?.Subscribe<TouchStartedEvent>(OnTutoTouch);
+            _longTouchSubscription = _eventBus?.Subscribe<LongTouchEvent>(OnTutoLongTouch);
         }
 
         /// <summary>
@@ -113,7 +119,7 @@ namespace OnePlayer
         private void OnTutoTouch(TouchStartedEvent evt)
         {
             // Only handle during Attack phase
-            if (_gameStateService.CurrentPhase != JDG.Domain.Phase.Attack) return;
+            if (_gameStateService.CurrentPhase != JDG.Domain.Phase.Attack || _attackRefused) return;
 
             var cardTouch = _raycastService.GetTouchedCard();
             if (cardTouch == null) return;
@@ -133,6 +139,17 @@ namespace OnePlayer
             }
         }
 
+        /// <summary>
+        /// A long press hides the attack menu: the attack starts again from Tentacules, which pulses again.
+        /// </summary>
+        private void OnTutoLongTouch(LongTouchEvent evt)
+        {
+            if (_gameStateService.CurrentPhase != JDG.Domain.Phase.Attack || _attackRefused) return;
+
+            _eventBus?.Publish(new HighlightRequestedEvent { Element = (int)HighlightElement.AttackButton, IsActivated = false });
+            _eventBus?.Publish(new HighlightRequestedEvent { Element = (int)HighlightElement.Tentacules, IsActivated = true });
+        }
+
         // The tutorial has its own scripted ending: a game that ends goes back to the menu at once, as before
         protected override void AnnounceWinner(JDG.Domain.CardOwner winner) => _sceneLoaderService.LoadMainScreen();
 
@@ -141,7 +158,7 @@ namespace OnePlayer
         /// </summary>
         protected override void HandleSingleTouch(IInGameCard cardTouch, JDG.Domain.CardOwner currentOwner, bool isAttackPhase)
         {
-            if (isAttackPhase && cardTouch.Title != CardNameMappings.CardNameMap[CardNames.Tentacules]) return;
+            if (isAttackPhase && (_attackRefused || cardTouch.Title != CardNameMappings.CardNameMap[CardNames.Tentacules])) return;
             base.HandleSingleTouch(cardTouch, currentOwner, isAttackPhase);
         }
 
@@ -170,6 +187,9 @@ namespace OnePlayer
             _dialogueIndexSubscription?.Dispose();
             // Phase 143: Dispose touch subscription
             _touchSubscription?.Dispose();
+            _longTouchSubscription?.Dispose();
+            // Left with the target window open: the card would pulse in the next game
+            DisplayCards.CardToHighlight = null;
             // Base class handles EventBus cleanup
             base.OnDestroy();
         }
@@ -192,6 +212,7 @@ namespace OnePlayer
                 var action = actionScenario.Action;
 
                 HandleHighlight(highlight);
+                if (highlight == Highlight.tentacules) _attackRefused = false;
 
                 // Without a picture the panel is a white rectangle over the whole screen, dialogue included
                 tutoImage.SetActive(image != null && tutoImage.GetComponent<Image>().sprite != null);
@@ -402,6 +423,7 @@ namespace OnePlayer
             switch (_gameStateService.CurrentPhase)
             {
                 case JDG.Domain.Phase.Attack:
+                    _attackRefused = true;
                     PlayAttackMusic();
                     break;
                 case JDG.Domain.Phase.End:
@@ -477,6 +499,7 @@ namespace OnePlayer
                     // Phase 166: Opponent is now IInGameInvocationCard, no cast needed
                     _combatService.Opponent = invocationCard;
                     ComputeAttack();
+                    _attackRefused = true;
                     miniCardMenu.SetActive(false);
                     // Phase 143: Highlight next phase button after attack
                     _eventBus?.Publish(new HighlightRequestedEvent { Element = (int)HighlightElement.NextPhaseButton, IsActivated = true });

@@ -6,6 +6,7 @@ using System.Linq;
 using System.Reflection;
 using NUnit.Framework;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
 using UnityEngine.UI;
@@ -31,7 +32,11 @@ namespace JDG.Acceptance.PlayMode
         public void SetUp() => LogAssert.ignoreFailingMessages = true;  // the scenes log errors of their own at start
 
         [TearDown]
-        public void TearDown() => LogAssert.ignoreFailingMessages = false;
+        public void TearDown()
+        {
+            LogAssert.ignoreFailingMessages = false;
+            Time.captureDeltaTime = 0f;
+        }
 
         [UnityTest, Timeout(180000)]
         public IEnumerator test_NextPhaseButton_DoesNotPassThePhase_WhileAWindowIsOpen()
@@ -552,6 +557,163 @@ namespace JDG.Acceptance.PlayMode
             }
         }
 
+        [UnityTest, Timeout(180000)]
+        public IEnumerator test_Tutorial_AnyOrderOfTaps_KeepsTheGameInStepWithTheDialogue(
+            [Values("follows the green button", "attacks at once", "attacks at once, waits for line 16 to press", "presses after line 16")] string player)
+        {
+            yield return EnterTutorialWithShortLines();
+            yield return PutTheFirstCardsDown();
+
+            var attacksAtOnce = player.StartsWith("attacks at once", StringComparison.Ordinal);
+            bool Presses(int line) => player switch
+            {
+                "attacks at once, waits for line 16 to press" => line == 14 || line >= 16,
+                // follows line 16 only when the press of line 14 was not taken
+                "presses after line 16" => line == 14 || line >= 17 || (line == 16 && PhaseAndPlayer().Item1 == "Choose"),
+                "follows the green button" => line >= 14,
+                _ => true
+            };
+            var wrongLights = new List<string>();
+            for (var until = Time.time + 40f; Line() < 20 && Time.time < until;)
+            {
+                wrongLights.AddRange(WrongLights());
+                if (attacksAtOnce || Line() >= 19) yield return AttackIfTheGameLetsIt();
+                if (Line() < 20 && Presses(Line())) Press(NextPhaseButton());
+                yield return null;
+            }
+
+            Assert.AreEqual(20, Line(), "the tutorial is blocked");
+            Assert.AreEqual(("Choose", "Player1"), PhaseAndPlayer(), "the turn of the opponent did not start with its first line");
+            Assert.IsFalse(Board("GetCurrentPlayerCards").Contains("Jean-Michel Bruitages"), "the attack was skipped");
+            Assert.IsEmpty(wrongLights.Distinct(), "a button does not pulse when, and only when, the line waits for it");
+        }
+
+        [UnityTest, Timeout(180000)]
+        public IEnumerator test_Tutorial_CardThatHasAttacked_GetsNoAttackMenuAgain()
+        {
+            yield return EnterTutorialUpToTheAttack();
+            var tentacules = BoardCard("Tentacules");
+            yield return AttackIfTheGameLetsIt();
+            Assert.IsFalse(Board("GetCurrentPlayerCards").Contains("Tentacules"), "setup: Tentacules did not attack");
+
+            yield return Touch(tentacules);  // it lies in the yellow bin
+            Assert.IsFalse(AttackButton().isActiveAndEnabled, "a card of the bin got the attack menu");
+            Assert.IsEmpty(WrongLights());
+        }
+
+        /// <summary>Half of the moves are the asked one, the others any control in reach. A failure lists the moves, to replay the order.</summary>
+        [UnityTest, Timeout(180000)]
+        public IEnumerator test_Tutorial_RandomPlayer_ReachesTheLastLine([NUnit.Framework.Range(1, 40)] int seed)
+        {
+            Time.captureDeltaTime = 1f / 30f;
+            yield return EnterTutorialWithShortLines();
+            var random = new System.Random(seed);
+            var finger = PutAFingerOnTheBoard();
+            var played = new List<string>();
+            var wrong = new List<string>();
+            var (line, lineSince, nextMove, holdSince, unlitFrames) = (0, Time.time, Time.time, -1f, 0);
+
+            while (SceneManager.GetActiveScene().name == "TutoPlayerGame" && Time.time - lineSince < 90f && wrong.Count == 0)
+            {
+                wrong.AddRange(WrongLights());
+                unlitFrames = TentaculesIsAwaited() && !AnyWindowOpen() && !TentaculesIsLit() && !(AttackButton().isActiveAndEnabled && Lit(AttackButton()))
+                    ? unlitFrames + 1 : 0;
+                if (unlitFrames > 3) wrong.Add("nothing pulses at line 19");
+                if (line < 20 && Line() >= 20)
+                {
+                    if (PhaseAndPlayer() != ("Choose", "Player1")) wrong.Add($"line 20 starts at {PhaseAndPlayer()}");
+                    if (!Board("GetCurrentPlayerCards").SequenceEqual(new[] { "Fisti", "Le Pyro-Barbare" }))
+                        wrong.Add("after the attack player one has " + string.Join(", ", Board("GetCurrentPlayerCards")));
+                }
+                if (Line() != line) (line, lineSince) = (Line(), Time.time);
+
+                if (holdSince >= 0f && Time.time - holdSince >= 2f && TouchIsDetected()) Publish("LongTouchEvent");
+                if (holdSince >= 0f && Time.time - holdSince >= 2.1f)
+                {
+                    Publish("TouchEndedEvent");
+                    holdSince = -1f;
+                }
+                if (holdSince < 0f && Time.time >= nextMove)
+                {
+                    var moves = MovesInReach(finger);
+                    if (moves.Count > 1 && random.Next(4) > 0) moves.Remove("back");  // always in reach, it would hide the others
+                    var asked = random.Next(2) == 0 ? AskedMove() : null;
+                    if (asked == null || !moves.ContainsKey(asked))
+                    {
+                        // a kind first, or the many cards would hide the buttons
+                        var kinds = moves.Keys.GroupBy(move => move.Split(':')[0]).ToArray();
+                        var kind = kinds[random.Next(kinds.Length)].ToArray();
+                        asked = kind[random.Next(kind.Length)];
+                    }
+                    played.Add($"{line} {asked}");
+                    if (asked.StartsWith("hold", StringComparison.Ordinal)) holdSince = Time.time;
+                    moves[asked]();
+                    nextMove = Time.time + random.Next(3, 16) / 30f;
+                }
+                yield return null;
+            }
+
+            var order = $"seed {seed}, each move after the line it was made at: {string.Join(" | ", played)}";
+            Assert.IsEmpty(wrong, order);
+            Assert.AreEqual(42, line, "the tutorial is blocked, " + order);
+            yield return WaitForScene("MainScreen");
+        }
+
+        [UnityTest, Timeout(180000)]
+        public IEnumerator test_Tutorial_LongPressBeforeTheAttack_LeavesTheAwaitedMovePulsing()
+        {
+            yield return EnterTutorialUpToTheAttack();
+            var tentacules = BoardCard("Tentacules");
+            yield return Touch(tentacules);
+            yield return new WaitForSeconds(0.2f);  // the pulse of "Attaquer" has started
+
+            Publish("LongTouchEvent");
+            yield return null;
+            Assert.IsFalse(AttackButton().isActiveAndEnabled, "setup: the long press did not hide the attack menu");
+            Assert.IsTrue(TentaculesIsLit(), "nothing pulses any more");
+            Publish("TouchEndedEvent");
+
+            yield return Touch(tentacules);
+            var pulsed = false;
+            for (var until = Time.time + 1.5f; !pulsed && Time.time < until;)
+            {
+                pulsed = AttackButton().GetComponent<Image>().color == Color.green;
+                yield return null;
+            }
+            Assert.IsTrue(pulsed, "\"Attaquer\" does not pulse in the menu that was opened again");
+        }
+
+        [UnityTest, Timeout(180000)]
+        public IEnumerator test_Tutorial_LeftWithTheTargetWindowOpen_LeavesNoPulseToTheNextGame()
+        {
+            yield return EnterTutorialUpToTheAttack();
+            yield return Touch(BoardCard("Tentacules"));
+            Press(AttackButton());
+            yield return null;
+            object Pulsing() => FindType("DisplayCards").GetProperty("CardToHighlight").GetValue(null);
+            Assert.AreEqual("Jean-Michel Bruitages", Pulsing(), "setup: the target window did not open");
+
+            LogAssert.ignoreFailingMessages = true;  // the window that goes with its scene no longer finds the pool of its cards
+            Publish("BackButtonPressedEvent");
+            yield return null;
+            Press(TopWindow().GetComponentsInChildren<Button>().Single(button => button.name == "PositiveButton"));
+            yield return WaitForScene("MainScreen");
+            Assert.IsNull(Pulsing(), "the target of the tutorial would pulse in a two-player game");
+        }
+
+        [UnityTest, Timeout(180000)]
+        public IEnumerator test_Tutorial_PlayedToItsLastLine_GoesBackToTheMenu()
+        {
+            yield return EnterTutorialUpToTheAttack();
+            yield return AttackIfTheGameLetsIt();
+            Press(NextPhaseButton());
+
+            yield return WaitForLine(38);
+            yield return PutCardDown("Musique de Mega Drive");
+            Press(HandButton());
+            yield return WaitForScene("MainScreen");
+        }
+
         [Test]
         public void test_Volumes_ChosenInTheOptions_ComeBackAtTheNextStart()
         {
@@ -849,6 +1011,239 @@ namespace JDG.Acceptance.PlayMode
             yield return WaitForGame("TutoPlayerGame");
         }
 
+        /// <summary>
+        /// The real scene and script, but no line waits for a tap (the space key in the editor). Only the lines that ask for a move
+        /// take two seconds to be written, so that a move can be made before their last letter.
+        /// </summary>
+        private IEnumerator EnterTutorialWithShortLines()
+        {
+            yield return EnterTutorial();
+            var ui = (MonoBehaviour)Find("DialogueUI");
+            var writer = (MonoBehaviour)Find("TypewriterEffect");
+            var dialogue = Object.Instantiate((Object)Get(ui, "DialogueUI", "testDialogue"));
+            var triggers = (Array)Get(dialogue, "DialogueObject", "nextDialogueTriggers");
+            var lines = new string[triggers.Length];
+            for (var line = 0; line < lines.Length; line++)
+            {
+                var trigger = triggers.GetValue(line).ToString();
+                if (trigger == "Tap") triggers.SetValue(Enum.Parse(triggers.GetType().GetElementType(), "Automatic"), line);
+                lines[line] = new string('a', trigger is "PutCard" or "NextPhase" or "PutEffectCard" ? 50 : 10);
+            }
+            Set(dialogue, "dialogue", lines);
+            Set(dialogue, "soundDialogueIndex", Array.Empty<int>());
+
+            ((GameObject)Get(Find("TutoPlayerGameLoop"), "TutoPlayerGameLoop", "tutoVideo")).GetComponent<VideoPlayer>().clip = null;  // ends by itself
+            ui.StopAllCoroutines();
+            writer.StopAllCoroutines();
+            Set(writer, "currentTypewriterSpeed", 25f);
+            Invoke(ui, "ShowDialogue", dialogue);
+        }
+
+        private IEnumerator EnterTutorialUpToTheAttack()
+        {
+            yield return EnterTutorialWithShortLines();
+            yield return PutTheFirstCardsDown();
+            yield return WaitForLine(16);
+            Press(NextPhaseButton());
+            yield return WaitForLine(19);
+        }
+
+        private int Line() =>
+            (int)FindType("JDG.Application.Services.ITutorialStateService").GetProperty("CurrentDialogIndex")
+                .GetValue(Resolve("JDG.Application.Services.ITutorialStateService"));
+
+        private IEnumerator WaitForLine(int line)
+        {
+            for (var until = Time.time + 40f; Line() < line && Time.time < until;) yield return null;
+            Assert.AreEqual(line, Line(), "the tutorial is blocked");
+            yield return null;  // the button the line lights answers from the next frame
+        }
+
+        private IEnumerator PutTheFirstCardsDown()
+        {
+            yield return WaitForLine(13);
+            yield return PutCardDown("Cliché Raciste");
+            yield return PressOk();
+            yield return null;
+            Press(HandButton());
+        }
+
+        private IEnumerator PutCardDown(string title)
+        {
+            yield return null;
+            Press(HandButton());
+            yield return null;
+            ClickCard(CardsOf("GetCurrentPlayerCards", "HandCards").Single(card => TitleOf(card) == title));
+            Press(ButtonNamed("PutCardButton"));
+            yield return null;
+        }
+
+        private IEnumerator AttackIfTheGameLetsIt()
+        {
+            var tentacules = BoardCard("Tentacules");
+            if (tentacules == null) yield break;
+            yield return Touch(tentacules);
+            Press(AttackButton());
+            yield return null;
+            if (!AnyWindowOpen()) yield break;
+            ClickWindowCard("Jean-Michel Bruitages");
+            yield return PressOk();
+        }
+
+        /// <summary>What pulses in green is the move the line waits for, and only until it is made: the buttons that break this.</summary>
+        private IEnumerable<string> WrongLights()
+        {
+            var tentaculesIsReady = TentaculesIsAwaited();
+            var handIsAsked = CardToPutDown() != null && HandIsOpen() != HandHolds(CardToPutDown());
+            var phaseIsAsked = (Line() == 16 && PhaseAndPlayer() == ("Choose", "Player2"))
+                               || (Line() == 19 && PhaseAndPlayer() == ("Attack", "Player2") && !tentaculesIsReady);
+            if (phaseIsAsked != Lit(NextPhaseButton())) yield return $"\"Phase suivante\" at line {Line()}, {PhaseAndPlayer()}";
+            if (Lit(AttackButton()) && !tentaculesIsReady) yield return $"\"Attaquer\" at line {Line()}, {PhaseAndPlayer()}";
+            if (TentaculesIsLit() && !tentaculesIsReady) yield return $"Tentacules at line {Line()}, {PhaseAndPlayer()}";
+            if (Lit(HandButton()) && !handIsAsked) yield return $"the hand button at line {Line()}, {PhaseAndPlayer()}";
+        }
+
+        private static bool Lit(Component button) => (bool)Get(button.GetComponent(FindType("HighLightButton")), "HighLightButton", "isActivated");
+
+        private static bool TentaculesIsLit() => Object.FindObjectsByType(FindType("HighLightPhysicalCard"), FindObjectsSortMode.None)
+            .Any(card => (bool)Get(card, "HighLightPhysicalCard", "isActivated"));
+
+        private bool TentaculesIsAwaited() =>
+            Line() == 19 && PhaseAndPlayer() == ("Attack", "Player2") && BoardCard("Tentacules") != null;
+
+        /// <summary>The card the line asks the player to put down, null at the other lines.</summary>
+        private string CardToPutDown() => PhaseAndPlayer() != ("Choose", "Player2") ? null
+            : Line() == 13 ? "Cliché Raciste"
+            : Line() == 38 ? "Musique de Mega Drive" : null;
+
+        private bool HandHolds(string title) => CardsOf("GetCurrentPlayerCards", "HandCards").Any(card => TitleOf(card) == title);
+
+        private static bool HandIsOpen() => new[] { "handScreen", "detailCardPanel" }
+            .Any(panel => ((GameObject)Get(Find("TutoInGameMenuScript"), "InGameMenuScript", panel)).activeSelf);
+
+        private static bool TouchIsDetected()
+        {
+            var input = Get(Find("TutoPlayerGameLoop"), "GameLoop", "_inputManager");
+            return !(bool)input.GetType().GetField("isTouchDetectionDisabled", AnyInstance).GetValue(input);
+        }
+
+        private static Component TopWindow() =>
+            OpenWindows().Cast<Component>().OrderBy(window => window.transform.GetSiblingIndex()).LastOrDefault();
+
+        /// <summary>Every control that answers now, but the one that leaves the tutorial. What comes before ':' is the kind of the move.</summary>
+        private Dictionary<string, Action> MovesInReach(TouchedCard finger)
+        {
+            string Shown(Component card) =>
+                TitleOf(FindType("CardDisplay").GetProperty("InGameCard").GetValue(card.GetComponent(FindType("CardDisplay"))));
+            var hover = FindType("OnHover");
+            var moves = new Dictionary<string, Action> { ["back"] = () => Publish("BackButtonPressedEvent") };
+
+            foreach (var button in new[] { "InHandButton", "PutCardButton", "DetailCardButton", "NextActionButton", "AttackButton", "SpecialButton" }.Select(ButtonNamed))
+                if (button.isActiveAndEnabled && button.interactable) moves[button.name] = () => Press(button);
+
+            foreach (var card in (List<GameObject>)Get(Find("TutoHandCardDisplay"), "HandCardDisplay", "CreatedCards"))
+                if (card.activeInHierarchy) moves["hand:" + Shown(card.transform)] = () => Invoke(card.GetComponent(hover), "OnPointerClick", new object[] { null });
+
+            if (TopWindow() is { } window)
+            {
+                foreach (var button in window.GetComponentsInChildren<Button>().Where(button => button.name != "PositiveButton"))
+                    moves["window button:" + button.name] = () => Press(button);
+                foreach (var card in window.GetComponentsInChildren(hover))
+                    moves["window card:" + Shown(card)] = () => Invoke(card, "OnPointerClick", new object[] { null });
+            }
+
+            if (!TouchIsDetected()) return moves;
+            foreach (var side in new[] { "GetCurrentPlayerCards", "GetOpponentPlayerCards" })
+            foreach (var pile in new[] { "InvocationCards", "EffectCards", "YellowCards" })
+            foreach (var card in CardsOf(side, pile))
+            {
+                moves["touch:" + TitleOf(card)] = () =>
+                {
+                    finger.Card = card;
+                    Publish("TouchStartedEvent");
+                    Publish("TouchEndedEvent");
+                };
+                moves["hold:" + TitleOf(card)] = () =>
+                {
+                    finger.Card = card;
+                    Publish("TouchStartedEvent");
+                };
+            }
+            return moves;
+        }
+
+        /// <summary>The next move of a player who does what the line asks, null when it asks for nothing.</summary>
+        private string AskedMove()
+        {
+            if (TopWindow() is { } window)
+            {
+                if (window.GetComponentsInChildren<Button>().Any(button => button.name == "NegativeButton")) return "window button:NegativeButton";
+                var target = window.GetComponentsInChildren(FindType("OnHover")).Any(card => !(bool)FindType("OnHover").GetProperty("IsSelected").GetValue(card)
+                    && TitleOf(FindType("CardDisplay").GetProperty("InGameCard").GetValue(card.GetComponent(FindType("CardDisplay")))) == "Jean-Michel Bruitages");
+                return target ? "window card:Jean-Michel Bruitages" : "window button:OkButton";
+            }
+            if (CardToPutDown() is { } title)
+                return !HandIsOpen() || !HandHolds(title) ? "InHandButton" : ButtonNamed("PutCardButton").isActiveAndEnabled ? "PutCardButton" : "hand:" + title;
+            if (Line() == 16) return "NextActionButton";
+            if (Line() != 19) return null;
+            return !TentaculesIsAwaited() ? "NextActionButton" : AttackButton().isActiveAndEnabled ? "AttackButton" : "touch:Tentacules";
+        }
+
+        /// <summary>A finger on the button: a grey or hidden one does not answer.</summary>
+        private static void Press(Button button)
+        {
+            if (button.isActiveAndEnabled)
+                ExecuteEvents.Execute(button.gameObject, new PointerEventData(EventSystem.current), ExecuteEvents.pointerClickHandler);
+        }
+
+        /// <summary>A finger on a card of the board, wherever it is drawn.</summary>
+        private IEnumerator Touch(object card)
+        {
+            PutAFingerOnTheBoard().Card = card;
+            Publish("TouchStartedEvent");
+            yield return null;
+            yield return null;  // "Attaquer" lights up one frame after its menu
+        }
+
+        private TouchedCard PutAFingerOnTheBoard()
+        {
+            var raycast = FindType("IRaycastService");
+            var stub = typeof(DispatchProxy).GetMethods().Single(method => method.Name == "Create" && method.IsGenericMethodDefinition)
+                .MakeGenericMethod(raycast, typeof(TouchedCard)).Invoke(null, null);
+            FindType("GameLoop").GetField("_raycastService", AnyInstance).SetValue(Find("TutoPlayerGameLoop"), stub);
+            return (TouchedCard)stub;
+        }
+
+        private void Publish(string name)
+        {
+            var type = FindType("JDG.Domain.Events." + name);
+            var bus = Resolve("JDG.Application.IEventBus");
+            bus.GetType().GetMethod("Publish").MakeGenericMethod(type).Invoke(bus, new[] { Activator.CreateInstance(type) });
+        }
+
+        public class TouchedCard : DispatchProxy
+        {
+            public object Card;
+
+            protected override object Invoke(MethodInfo method, object[] arguments) => Card;
+        }
+
+        private static Button AttackButton() => ButtonNamed("AttackButton");
+
+        private object BoardCard(string title) =>
+            CardsOf("GetCurrentPlayerCards", "InvocationCards").FirstOrDefault(card => TitleOf(card) == title);
+
+        private string[] Board(string side) => CardsOf(side, "InvocationCards").Select(TitleOf).ToArray();
+
+        private object[] CardsOf(string side, string pile)
+        {
+            var cards = Invoke(Resolve("ICardCollectionService"), side);
+            var type = cards.GetType();
+            return ((IEnumerable)(type.GetProperty(pile)?.GetValue(cards) ?? type.GetField(pile).GetValue(cards))).Cast<object>().ToArray();
+        }
+
+        private static string TitleOf(object card) => (string)card.GetType().GetProperty("Title").GetValue(card);
+
         private static IEnumerator EnterMainScreen()
         {
             yield return SceneManager.LoadSceneAsync("_preload", LoadSceneMode.Single);  // goes to the menu by itself
@@ -956,9 +1351,12 @@ namespace JDG.Acceptance.PlayMode
             throw new MissingMethodException(target.GetType().Name, name);
         }
 
+        private static readonly Dictionary<string, Type> Types = new Dictionary<string, Type>();
+
         private static Type FindType(string name)
         {
-            var type = AppDomain.CurrentDomain.GetAssemblies()
+            if (Types.TryGetValue(name, out var type)) return type;
+            type = AppDomain.CurrentDomain.GetAssemblies()
                 .SelectMany(assembly =>
                 {
                     try { return assembly.GetTypes(); }
@@ -966,6 +1364,7 @@ namespace JDG.Acceptance.PlayMode
                 })
                 .FirstOrDefault(each => each.FullName == name || each.Name == name);
             Assert.IsNotNull(type, $"setup: no type {name}");
+            Types[name] = type;
             return type;
         }
     }
