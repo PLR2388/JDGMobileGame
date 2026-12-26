@@ -23,12 +23,12 @@
     "armure-trop-lourde": {
       "title": "Armure trop lourde",
       "description": "Quoi ?! Game Over ?!!",
-      "detailed": "La DEF de l'INVOCATION équipée est multiplée par deux, mais elle ne peut plus attaquer tant que cette carte lui est équipée."
+      "detailed": "La DEF de l'INVOCATION équipée est multipliée par deux, mais elle ne peut plus attaquer tant que cette carte lui est équipée."
     },
     "assist-": {
       "title": "Assist' !",
       "description": "New challenger !",
-      "detailed": "Vous permet d'échanger par invocation spéciale une carte INVOCATION de votre terrain contrre une autre carte INVOCATION de votre main."
+      "detailed": "Vous permet d'échanger par invocation spéciale une carte INVOCATION de votre terrain contre une autre carte INVOCATION de votre main."
     },
     "attaque-de-la-tour-eiffel": {
       "title": "Attaque de la tour Eiffel",
@@ -83,7 +83,7 @@
     "canarang": {
       "title": "Canarang",
       "description": "Le gadget le plus discret du monde.",
-      "detailed": "Ajoute 1 étoile d'ATQ et soustraint une étoile de DEF à l'INVOCATION équipée, et lui permet d'attaquer directement les étoiles de vie de l'adversaire."
+      "detailed": "Ajoute 1 étoile d'ATQ et soustrait une étoile de DEF à l'INVOCATION équipée, et lui permet d'attaquer directement les étoiles de vie de l'adversaire."
     },
     "canard-signal": {
       "title": "Canard-signal",
@@ -123,7 +123,7 @@
     "cependant-": {
       "title": "Cependant !",
       "description": "20 milliards de points pour Nintendor !",
-      "detailed": "S'utilise dans le cas où votre adversaire inflige des dommages à vos étoiles de vie. Le montant d'abord soustrait est ensuite multiplé par deux pour l'additionner à vos étoiles de vie."
+      "detailed": "S'utilise dans le cas où votre adversaire inflige des dommages à vos étoiles de vie. Le montant d'abord soustrait est ensuite multiplié par deux pour l'additionner à vos étoiles de vie."
     },
     "cicatrice-maudite": {
       "title": "Cicatrice maudite",
@@ -208,7 +208,7 @@
     "dictateur-sympa": {
       "title": "Dictateur Sympa",
       "description": "Pas vraiment pire que nos hommes politiques actuels.",
-      "detailed": "Cette carte ne peut être invoquée directement sur le terrain. Invocable par invocation spéciale, ou en sacrifiant sur votre terrain une autre carte INVOCATION d'au moins 3 étoiles d'ATQ ou de DEF. Cette carte vous permet d'aller chercher et de poser immédiatement uen carte TERRAIN de votre pioche sur votre terrain."
+      "detailed": "Cette carte ne peut être invoquée directement sur le terrain. Invocable par invocation spéciale, ou en sacrifiant sur votre terrain une autre carte INVOCATION d'au moins 3 étoiles d'ATQ ou de DEF. Cette carte vous permet d'aller chercher et de poser immédiatement une carte TERRAIN de votre pioche sur votre terrain."
     },
     "dresseur-de-bidulmon": {
       "title": "Dresseur de Bidulmon",
@@ -243,7 +243,7 @@
     "filtre-degueulasse-fmv": {
       "title": "Filtre dégueulasse FMV",
       "description": "N'empêche qu'on trouvait ça plus cool à l'époque.",
-      "detailed": "Les effets des cartes TERRAIN présentes sur le terrain sont anulés pour le tour en cours ainsi que pour le tour suivant."
+      "detailed": "Les effets des cartes TERRAIN présentes sur le terrain sont annulés pour le tour en cours ainsi que pour le tour suivant."
     },
     "fisti": {
       "title": "Fisti",
@@ -428,7 +428,7 @@
     "la-petite-fille": {
       "title": "La Petite Fille",
       "description": "Putain Putain Putain Putain !!",
-      "detailed": "Cette carte ne peut être invoquéeet subsister sur le terrain que si s'y trouve une carte \" Joueur du grenier \". Tant que cette carte reste sur le terrain, les cartes INVOCATION adverses ne peuvent pas attaquer d'autre carte que celle-ci."
+      "detailed": "Cette carte ne peut être invoquée et subsister sur le terrain que si s'y trouve une carte \" Joueur du grenier \". Tant que cette carte reste sur le terrain, les cartes INVOCATION adverses ne peuvent pas attaquer d'autre carte que celle-ci."
     },
     "le-cancer": {
       "title": "Le cancer",
@@ -667,7 +667,7 @@
     },
     "quart-de-smiley-sur-la-main": {
       "title": "Quart de smiley sur la main",
-      "description": "S'accompagne en général d'un dicours sur l'amitié.",
+      "description": "S'accompagne en général d'un discours sur l'amitié.",
       "detailed": "Les étoiles de DEF des cartes INVOCATION de votre adversaire sont divisées par 2 pour ce tour."
     },
     "repop": {
@@ -682,8 +682,8 @@
     },
     "remi": {
       "title": "Rémi",
-      "description": "Une suite pour LOL ? MDR ",
-      "detailed": "Sa casquette pourrait presque lui donner un malus, alors  estime-toi heureux de ne simplement pas avoir de bonus !"
+      "description": "Une suite pour LOL ? MDR !",
+      "detailed": "Sa casquette pourrait presque lui donner un malus, alors estime-toi heureux de ne simplement pas avoir de bonus !"
     },
     "sailor-justice": {
       "title": "Sailor Justice",
@@ -722,12 +722,12 @@
     },
     "sheik-point": {
       "title": "Sheik Point",
-      "description": "Je dédie cette blague à toute l'équipe d'écriture.. qui n'a pas souhaitée être créditée...",
+      "description": "Je dédie cette blague à toute l'équipe d'écriture... qui n'a pas souhaitée être créditée...",
       "detailed": "Vous pouvez pendant votre phase de pose choisir de sacrifier cette carte pour faire l'invocation spéciale sur votre terrain d'une autre carte INVOCATION non-brillante depuis votre poubelle jaune."
     },
     "slime": {
       "title": "Slime",
-      "description": "Tu peux faire un prélévement ?",
+      "description": "Tu peux faire un prélèvement ?",
       "detailed": "Si votre adversaire joue une carte quelle qu'elle soit, vous pouvez annuler cette action et la renvoyer dans sa main, l'empêchant de la jouer avant le tour suivant."
     },
     "spaghetti": {
@@ -743,7 +743,7 @@
     "starlight-unicorn": {
       "title": "Starlight Unicorn",
       "description": "Pony Pony Pony Pony !!",
-      "detailed": "Cette carte ne peut être invoquée et subsister sur le terrain que si s'y trouve une carte \" Granolax \" ou  \" Mecha-Granolax \". Tant que cette carte reste sur le terrain, vous pouvez chaque tour faire sauter la phase d'attaque d'une carte INVOCATION du terrain de votre adversaire."
+      "detailed": "Cette carte ne peut être invoquée et subsister sur le terrain que si s'y trouve une carte \" Granolax \" ou \" Mecha-Granolax \". Tant que cette carte reste sur le terrain, vous pouvez chaque tour faire sauter la phase d'attaque d'une carte INVOCATION du terrain de votre adversaire."
     },
     "steelbook-vide": {
       "title": "Steelbook vide",
@@ -778,11 +778,11 @@
     "texas-granger": {
       "title": "Texas Granger",
       "description": "La plus belle fille du... Attendez, mais c'est encore Benzaie ?!",
-      "detailed": "Toujours à l'heure et pourtant, deux semaines en retard. D'où l'absence d'effet bonus, sans doute..."
+      "detailed": "Toujours à l'heure et pourtant, deux semaines de retard. D'où l'absence d'effet bonus, sans doute..."
     },
     "theodule": {
       "title": "Théodule",
-      "description": "Adopté ? Mais alors c'est pour ça que j'ai pas l'accent du poitou !",
+      "description": "Adopté ? Mais alors c'est pour ça que j'ai pas l'accent du Poitou !",
       "detailed": "Au moment de l'invocation de cette carte sur votre terrain, vous pouvez piocher deux cartes."
     },
     "torture-ninja": {
@@ -793,7 +793,7 @@
     "turbo-cradozaure": {
       "title": "Turbo Cradozaure",
       "description": "Il détruit tous ses ennemis en leur vomissant dessus !",
-      "detailed": "L'INVOCATION équipée obtient la capacité de pouvoir attaquer directement les étoiles de vie même si d'autres cartes INVOCATION sont présentes sur le terrain, et elle est protégée par cette carte en cas destruction, auquel cas c'est cette carte qui sera détruite à la place de la carte INVOCATION équipée."
+      "detailed": "L'INVOCATION équipée obtient la capacité de pouvoir attaquer directement les étoiles de vie même si d'autres cartes INVOCATION sont présentes sur le terrain, et elle est protégée par cette carte en cas de destruction, auquel cas c'est cette carte qui sera détruite à la place de la carte INVOCATION équipée."
     },
     "un-bon-tuyau": {
       "title": "Un bon tuyau",

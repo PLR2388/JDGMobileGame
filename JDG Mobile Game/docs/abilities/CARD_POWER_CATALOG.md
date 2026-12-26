@@ -211,7 +211,7 @@ This document catalogs all abilities, powers, and synergies in the JDG Trading C
 | "Parachute dor\xE9" | MultiplyAtkBy2AndDefByHalf | L'INVOCATION \xE9quip\xE9e gagne 0,25 \xE9toile de DEF par |
 | "Tatouage gold\xE9" | SwitchEquipmentCard | L'INVOCATION \xE9quip\xE9e perd 2 \xE9toiles d'ATQ. |
 | Armure trop lourde | Default | La DEF de l'INVOCATION \xE9quip\xE9e est multipl\xE9e par |
-| Canarang | MultiplyDefBy2ButPreventAttack, Earn1ATKAndMinus1DEF | Ajoute 1 \xE9toile d'ATQ et soustraint une \xE9toile de DEF |
+| Canarang | MultiplyDefBy2ButPreventAttack, Earn1ATKAndMinus1DEF | Ajoute 1 \xE9toile d'ATQ et soustrait une \xE9toile de DEF |
 | Cassette VHS | DirectAttack | L'INVOCATION \xE9quip\xE9e gagne 0,25 \xE9toile d'ATQ par |
 | Cicatrice maudite | EarnOneQuarterATKPerHandCards | Tant qu'une des cartes INVOCATION pr\xE9sentes sur votre |
 | Cosplay pourri | PreventNewOpponentToAttack | Enl\xE8ve \xE0 une invocation une \xE9toile en ATQ et une |

@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: Slime
   m_EditorClassIdentifier: 
   title: Slime
-  description: "Tu peux faire un pr\xE9l\xE9vement ?"
+  description: "Tu peux faire un pr\xE9l\xE8vement ?"
   detailedDescription: "Si votre adversaire joue une carte quelle qu'elle soit, vous
     pouvez annuler cette action et la renvoyer dans sa main, l'emp\xEAchant de la
     jouer avant le tour suivant."

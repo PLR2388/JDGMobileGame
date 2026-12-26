@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   title: Canarang
   description: Le gadget le plus discret du monde.
-  detailedDescription: "Ajoute 1 \xE9toile d'ATQ et soustraint une \xE9toile de DEF
+  detailedDescription: "Ajoute 1 \xE9toile d'ATQ et soustrait une \xE9toile de DEF
     \xE0 l'INVOCATION \xE9quip\xE9e, et lui permet d'attaquer directement les \xE9toiles
     de vie de l'adversaire."
   type: 2
