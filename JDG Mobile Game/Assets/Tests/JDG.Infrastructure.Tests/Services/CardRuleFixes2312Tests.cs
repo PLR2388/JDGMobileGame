@@ -592,5 +592,90 @@ namespace JDG.Infrastructure.Tests.Services
             Assert.IsFalse(jdg.CanDirectAttack, "direct attack of the lost Canarang");
             CollectionAssert.IsEmpty(_game.Misplaced());
         }
+
+        // ---- 9. a choice window opened by an invocation can be refused --------------------------------------------
+
+        // An empty choice is "Non": the last dialog is then the information message of the window
+        private void AssertRefused(string message) =>
+            StringAssert.EndsWith(": \"" + message + "\"", _game.Shown.Last(), string.Join("\n", _game.Shown));
+
+        [Test]
+        public void DictateurSympa_TheFieldCardChoiceCanBeRefused()
+        {
+            _game.Start(Of("Dictateur Sympa", Seb, Jdg, Karim, BonFlic, JeuPourri, "Le Japon", Zozan), Of());
+            Board(1, Seb, Jdg);
+            _game.Choose(Jdg);
+            _game.Choose();
+
+            PutDown("Dictateur Sympa");
+
+            AssertRefused("Aucune carte terrain n'a été posé.");
+            Assert.IsNull(_game.FieldCard(1));
+        }
+
+        [Test]
+        public void LaMort_TheDestructionCanBeRefused()
+        {
+            _game.Start(Of("La Mort"), Of(Karim, Seb));
+            FillYellowBin(1, 10);
+            Board(2, Karim, Seb);
+            _game.Choose();
+
+            PutDown("La Mort");
+
+            AssertRefused("Aucune carte n'a été détruite.");
+            CollectionAssert.AreEquivalent(Of(Karim, Seb), _game.Invocations(2));
+        }
+
+        [Test]
+        public void StarlightUnicorn_TheSkippedAttackCanBeRefused()
+        {
+            _game.Start(Of("Granolax", "Starlight Unicorn"), Of(Karim, Seb));
+            Board(1, "Granolax");
+            Board(2, Karim, Seb);
+            _game.Choose();
+
+            PutDown("Starlight Unicorn");
+
+            AssertRefused("Aucune carte n'a perdu sa capacité d'attaque.");
+        }
+
+        [Test]
+        public void LeVoisin_TheInvocationChoiceCanBeRefused()
+        {
+            _game.Start(Of("Le voisin", Karim, BonFlic, JeuPourri, Patate, Texas, Jdg, Seb), Of());
+            _game.Choose();
+
+            PutDown("Le voisin");
+
+            AssertRefused("Aucune carte n'a été invoqué.");
+            CollectionAssert.AreEquivalent(Of("Le voisin"), _game.Invocations(1));
+        }
+
+        [Test]
+        public void ManuelFerrara_TheEquipmentChoiceCanBeRefused()
+        {
+            _game.Start(Of("Manuel Ferrara", Karim, BonFlic, JeuPourri, Patate, Texas, Bionique), Of());
+            _game.Choose();
+
+            PutDown("Manuel Ferrara");
+
+            AssertRefused("Aucune carte n'a été récupéré du deck.");
+            CollectionAssert.Contains(_game.Pile(1), Bionique);
+        }
+
+        [Test]
+        public void SheikPoint_TheReturnFromTheYellowBinCanBeRefused()
+        {
+            _game.Start(Of("Sheik Point"), Of());
+            Board(1, "Sheik Point");
+            FillYellowBin(1, 3);
+            _game.Choose();
+
+            Assert.IsTrue(_game.UseAction("Sheik Point"), "the action of Sheik Point");
+
+            AssertRefused("Aucune carte n'a été invoqué.");
+            CollectionAssert.Contains(_game.Invocations(1), "Sheik Point");
+        }
     }
 }

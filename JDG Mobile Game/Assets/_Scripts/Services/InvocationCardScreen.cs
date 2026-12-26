@@ -286,7 +286,7 @@ namespace Services
 
                         if (p.FieldCard != null) SendFieldToYellowBin(p, o);
                         p.FieldCard = field;
-                    }));
+                    }, canRefuse: true));
         }
 
         /// <summary>
@@ -316,7 +316,7 @@ namespace Services
                 if (fields.Count == 1) Destroy(fields[0]);
                 else if (fields.Count > 1)
                     ChooseOrInform(canvas, LocalizationKeys.CARDS_SELECTOR_TITLE_CHOICE_DESTROY_FIELD_CARD, fields,
-                        LocalizationKeys.INFORMATION_NO_DESTROY_CARD_MESSAGE, Destroy);
+                        LocalizationKeys.INFORMATION_NO_DESTROY_CARD_MESSAGE, Destroy, canRefuse: true);
             });
         }
 
@@ -335,7 +335,7 @@ namespace Services
                 if (targets.Count == 1) Destroy(o, p, targets[0]);
                 else
                     ChooseOrInform(canvas, LocalizationKeys.CARDS_SELECTOR_TITLE_CHOICE_DESTROY_CARD, targets,
-                        LocalizationKeys.INFORMATION_NO_DESTROY_CARD_MESSAGE, chosen => Destroy(o, p, (InGameInvocationCard)chosen));
+                        LocalizationKeys.INFORMATION_NO_DESTROY_CARD_MESSAGE, chosen => Destroy(o, p, (InGameInvocationCard)chosen), canRefuse: true);
             });
         }
 
@@ -350,7 +350,7 @@ namespace Services
                     {
                         ((InGameInvocationCard)chosen).BlockAttack();
                         Inform(canvas, string.Format(Text(LocalizationKeys.INFORMATION_OPPONENT_CANT_ATTACK_MESSAGE), chosen.Title));
-                    }));
+                    }, canRefuse: true));
         }
 
         /// <summary>Asks, then moves up to n cards, one at a time, from the top of the pile (its last element) to the hand.</summary>
@@ -442,7 +442,7 @@ namespace Services
                     .Cast<InGameCard>()
                     .ToList();
                 ChooseOrInform(canvas, LocalizationKeys.CARDS_SELECTOR_TITLE_CHOICE_INVOKE, candidates,
-                    LocalizationKeys.INFORMATION_NO_INVOKED_CARD_MESSAGE, chosen => Invoke(p, chosen as InGameInvocationCard));
+                    LocalizationKeys.INFORMATION_NO_INVOKED_CARD_MESSAGE, chosen => Invoke(p, chosen as InGameInvocationCard), canRefuse: true);
             });
         }
 
@@ -506,7 +506,7 @@ namespace Services
                         p.Deck.Remove(chosen);
                         p.HandCards.Add(chosen);
                         card.SetRemainedAttackThisTurn(0);
-                    }));
+                    }, canRefuse: true));
         }
 
         #endregion
@@ -926,7 +926,7 @@ namespace Services
                         SendToYellowBin(p, o, card);
                         p.YellowCards.Remove(invocation);
                         p.InvocationCards.Add(invocation);
-                    }));
+                    }, canRefuse: true));
         }
 
         #endregion
@@ -1045,9 +1045,9 @@ namespace Services
             });
         }
 
-        /// <summary>A choice window of one card, confirmed with "Oui" (the OK button of the window does the same). Nothing chosen, or nothing left to choose: the message says so.</summary>
+        /// <summary>A choice window of one card, confirmed with "Oui" (the OK button of the window does the same). Nothing chosen, or nothing left to choose: the message says so. <paramref name="canRefuse"/> adds a "Non" that does nothing but show this message.</summary>
         private void ChooseOrInform(object canvas, LocalizationKeys title, IEnumerable<InGameCard> cards,
-            LocalizationKeys none, System.Action<InGameCard> chosen)
+            LocalizationKeys none, System.Action<InGameCard> chosen, bool canRefuse = false)
         {
             System.Action<object> pick = card =>
             {
@@ -1068,9 +1068,11 @@ namespace Services
                 Title = Text(title),
                 Cards = offered,
                 ShowPositiveButton = true,
+                ShowNegativeButton = canRefuse,
                 NumberCardSelection = 1,
                 OnPositiveSingle = pick,
-                OnOkSingle = pick
+                OnOkSingle = pick,
+                OnNegative = () => Inform(canvas, none),
             });
         }
 
