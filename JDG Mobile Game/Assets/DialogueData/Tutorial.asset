@@ -13,10 +13,10 @@ MonoBehaviour:
   m_Name: Tutorial
   m_EditorClassIdentifier: 
   dialogue:
-  - Laisse moi t'expliquer les bases de ce jeu fantastique et facile !
+  - Laisse-moi t'expliquer les bases de ce jeu fantastique et facile !
   - "Devant toi, c'est ton espace de jeu. Il se divise de la mani\xE8re suivante
     :"
-  - "Il y a tout d'abord ta pioche. Evidemment, ce sont les cartes que tu dois bien
+  - "Il y a tout d'abord ta pioche. \xC9videmment, ce sont les cartes que tu dois bien
     s\xFBr m\xE9langer et les poser face cach\xE9es,"
   - "ta poubelle jaune, c'est l\xE0 o\xF9 tu vas mettre les cartes qui seront mortes
     pendant la bataille"

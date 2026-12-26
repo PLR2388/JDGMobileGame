@@ -188,7 +188,7 @@ Execute actions: Highlight, PutCard, Attack, Image, Video, Action
 ### Indices 0-10: Introduction
 | Idx | Trigger | Scenario | Notes |
 |-----|---------|----------|-------|
-| 0 | Tap | - | "Laisse moi t'expliquer..." |
+| 0 | Tap | - | "Laisse-moi t'expliquer..." |
 | 1 | Tap | highlight: space | |
 | 2 | Tap | highlight: deck | |
 | 3 | Tap | highlight: yellow_trash | |
