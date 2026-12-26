@@ -250,7 +250,7 @@ This document catalogs all abilities, powers, and synergies in the JDG Trading C
 | "Filtre d\xE9gueulasse FMV" | None | Les effets des cartes TERRAIN pr\xE9sentes sur le terrain |
 | "Maniabilit\xE9 pourrie" | GetCardFromYellowDeck | Fait sauter la phase d'attaque des cartes INVOCATION adverses |
 | "Pains aux raisins \xE0 la place des mains" | LoseHPBasedOnNumberInvocation | D\xE9truit une carte EQUIPEMENT pr\xE9sente sur le terrain. |
-| "Petite portions de \xAB riz \xBB" | LookOpponentHandCardsAndChangeIt | Vos cartes INVOCATION peuvent attaquer 2 fois chacune pendant |
+| "Petite portion de \xAB riz \xBB" | LookOpponentHandCardsAndChangeIt | Vos cartes INVOCATION peuvent attaquer 2 fois chacune pendant |
 | "Plume de ph\xE9nix" | DoubleAttackPerTurn | Permet au joueur de ramener par invocation sp\xE9ciale une |
 | "Un d\xE9licieux risotto" | Lose1HPPerOpponentHandCards | Sacrifiez une INVOCATION de votre terrain ayant au moins |
 | Attaque de la tour Eiffel | None | Cette carte vous permet ce tour de combiner ensemble 2 cartes |
@@ -459,7 +459,7 @@ This document catalogs all abilities, powers, and synergies in the JDG Trading C
 - **LookAndOrderDeckCards**: Musique de Mega Drive
 - **LoseHPBasedOnNumberInvocation**: "Pains aux raisins \xE0 la place des mains"
 - **DestroyEquipmentCard**: Passage secret dans le mur du voisin
-- **LookOpponentHandCardsAndChangeIt**: "Petite portions de \xAB riz \xBB"
+- **LookOpponentHandCardsAndChangeIt**: "Petite portion de \xAB riz \xBB"
 - **DoubleAttackPerTurn**: "Plume de ph\xE9nix"
 - **InvokeCardFromYellowTrash**: Quart de smiley sur la main
 - **DivideDEFOpponentBy2**: Sceaux magiques

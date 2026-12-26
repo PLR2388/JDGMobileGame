@@ -70,7 +70,7 @@
         "is_collector": false
       },
       {
-        "name": "\"Petite portions de \\xAB riz \\xBB\"",
+        "name": "\"Petite portion de \\xAB riz \\xBB\"",
         "type": "Effect",
         "attack": 0,
         "defense": 0,

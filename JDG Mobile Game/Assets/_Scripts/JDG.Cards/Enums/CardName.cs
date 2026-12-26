@@ -556,7 +556,7 @@ public static class CardNameMappings
             CardNames.PetiteCulotte, "Petite culotte"
         },
         {
-            CardNames.PetitePortionsDeRiz, "Petite portions de « riz »"
+            CardNames.PetitePortionsDeRiz, "Petite portion de « riz »"
         },
         {
             CardNames.Player, "Player"

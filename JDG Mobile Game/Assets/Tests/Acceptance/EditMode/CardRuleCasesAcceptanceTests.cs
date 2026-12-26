@@ -423,7 +423,7 @@ namespace JDG.Acceptance.EditMode
         // ---- cards that bring another card ------------------------------------------------------------------------
 
         [Test] public void card_benzaie_jeune_fetch() { Fetch("card_benzaie_jeune_fetch", "Benzaie jeune", "Nounours"); }
-        [Test] public void card_carole_du_service_marketing_fetch() { Fetch("card_carole_du_service_marketing_fetch", "Carole du service marketing", "Petite portions de « riz »"); }
+        [Test] public void card_carole_du_service_marketing_fetch() { Fetch("card_carole_du_service_marketing_fetch", "Carole du service marketing", "Petite portion de « riz »"); }
         [Test] public void card_clodo_du_coin_fetch() { Fetch("card_clodo_du_coin_fetch", "Clodo du coin", "Lycée magique Georges Pompidou"); }
         [Test] public void card_frangipanus_fetch() { Fetch("card_frangipanus_fetch", "Frangipanus", "Zozan Kebab"); }
         [Test] public void card_gerard_choixpeau_fetch() { Fetch("card_gerard_choixpeau_fetch", "Gérard Choixpeau", "Convocation au lycée"); }
@@ -546,7 +546,7 @@ namespace JDG.Acceptance.EditMode
             g.At("passing to the second turn");
             g.PassTurns(2);
             g.At("second turn");
-            g.Put("Petite portions de « riz »");
+            g.Put("Petite portion de « riz »");
             g.ToAttack();
             g.At("first attack");
             g.Attack(Fantome, Player);

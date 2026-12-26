@@ -140,7 +140,7 @@ namespace Services
                         GetFromPile(p, "Nounours", canvas);
                         break;
                     case AbilityName.GetPetitePortionDeRizFromDeck:
-                        GetFromPile(p, "Petite portions de « riz »", canvas);
+                        GetFromPile(p, "Petite portion de « riz »", canvas);
                         break;
                     case AbilityName.GetLycéeMagiqueGeorgesPompidouFromDeck:
                         GetFromPile(p, "Lycée magique Georges Pompidou", canvas);
