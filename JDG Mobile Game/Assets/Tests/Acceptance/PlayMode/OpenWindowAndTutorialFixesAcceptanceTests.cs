@@ -269,7 +269,6 @@ namespace JDG.Acceptance.PlayMode
             Assert.AreEqual(1, shown.GetComponents(FindType("HighLightCard")).Length, "Musique de Mega Drive got more than one pulse");
         }
 
-        /// <summary>Two players, laying phase, the hand open, one invocation on the board and an equipment being played.</summary>
         [UnityTest, Timeout(180000)]
         public IEnumerator test_Tutorial_LifeDisplay_ReceivesItsLocalizationService()
         {
@@ -277,6 +276,59 @@ namespace JDG.Acceptance.PlayMode
             Assert.IsNotNull(Get(Find("HealthUI"), "HealthUI", "_localizationService"));
         }
 
+        [Test]
+        public void test_Volumes_ChosenInTheOptions_ComeBackAtTheNextStart()
+        {
+            var keys = new[] { "JDG_MusicVolume", "JDG_SoundEffectVolume" };
+            var saved = keys.Where(PlayerPrefs.HasKey).ToDictionary(key => key, key => PlayerPrefs.GetFloat(key));
+            var audioSystem = FindType("Sound.AudioSystem");
+            var instance = audioSystem.BaseType.BaseType.BaseType.GetProperty("Instance");
+            var running = instance.GetValue(null);
+            var objects = new List<GameObject>();
+
+            // What a start of the game does: a new audio system, with the volumes of the preload scene
+            (Component system, AudioSource music, AudioSource effects) Start()
+            {
+                instance.GetSetMethod(true).Invoke(null, new object[] { null });
+                var root = new GameObject("audio");
+                objects.Add(root);
+                root.SetActive(false);
+                var system = root.AddComponent(audioSystem);
+                var music = root.AddComponent<AudioSource>();
+                var effects = root.AddComponent<AudioSource>();
+                music.volume = 0.277f;
+                effects.volume = 0.114f;
+                audioSystem.GetField("musicAudioSource", AnyInstance).SetValue(system, music);
+                audioSystem.GetField("soundEffectAudioSource", AnyInstance).SetValue(system, effects);
+                root.SetActive(true);
+                return (system, music, effects);
+            }
+
+            try
+            {
+                foreach (var key in keys) PlayerPrefs.DeleteKey(key);
+                var first = Start();
+                Assert.AreEqual(0.277f, first.music.volume, 0.001f, "music without a saved volume");
+                Assert.AreEqual(0.114f, first.effects.volume, 0.001f, "sound effects without a saved volume");
+
+                Invoke(first.system, "ChangeMusicVolume", 0f);
+                Invoke(first.system, "ChangeSoundEffectVolume", 0.6f);
+                var next = Start();
+
+                Assert.AreEqual(0f, next.music.volume, 0.001f, "the music was muted");
+                Assert.AreEqual(0.6f, next.effects.volume, 0.001f, "the sound effects were raised");
+            }
+            finally
+            {
+                objects.ForEach(Object.DestroyImmediate);
+                instance.GetSetMethod(true).Invoke(null, new[] { running });
+                foreach (var key in keys) PlayerPrefs.DeleteKey(key);
+                foreach (var pair in saved) PlayerPrefs.SetFloat(pair.Key, pair.Value);
+                PlayerPrefs.Save();
+            }
+        }
+
+        /// <summary>Two players, laying phase, the hand open, one invocation on the board and an equipment being played.</summary>
         private IEnumerator OpenEquipmentSelector()
         {
             yield return EnterTwoPlayerGame();

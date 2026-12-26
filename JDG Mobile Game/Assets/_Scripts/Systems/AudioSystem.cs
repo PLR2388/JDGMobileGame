@@ -23,6 +23,25 @@ namespace Sound
         [SerializeField] private AudioSource musicAudioSource;
         [SerializeField] private AudioSource soundEffectAudioSource;
 
+        private const string MusicVolumeKey = "JDG_MusicVolume";
+        private const string SoundEffectVolumeKey = "JDG_SoundEffectVolume";
+
+        /// <summary>
+        /// Gives back the volumes chosen in the options. Without a saved one, the volume of the scene stays.
+        /// </summary>
+        protected override void Awake()
+        {
+            base.Awake();
+            musicAudioSource.volume = PlayerPrefs.GetFloat(MusicVolumeKey, musicAudioSource.volume);
+            soundEffectAudioSource.volume = PlayerPrefs.GetFloat(SoundEffectVolumeKey, soundEffectAudioSource.volume);
+        }
+
+        // Android can end a paused game without a quit: the saved volumes are written to the disk here
+        private void OnApplicationPause(bool paused)
+        {
+            if (paused) PlayerPrefs.Save();
+        }
+
         /// <summary>
         /// Gets the volume level for the currently playing music.
         /// </summary>
@@ -108,6 +127,7 @@ namespace Sound
         public void ChangeSoundEffectVolume(float value)
         {
             soundEffectAudioSource.volume = value;
+            PlayerPrefs.SetFloat(SoundEffectVolumeKey, value);
         }
 
         /// <summary>
@@ -117,6 +137,7 @@ namespace Sound
         public void ChangeMusicVolume(float value)
         {
             musicAudioSource.volume = value;
+            PlayerPrefs.SetFloat(MusicVolumeKey, value);
         }
 
         /// <summary>
