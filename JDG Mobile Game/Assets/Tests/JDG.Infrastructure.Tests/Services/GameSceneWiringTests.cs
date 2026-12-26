@@ -36,6 +36,20 @@ namespace JDG.Infrastructure.Tests.Services
             });
         }
 
+        [TestCase("Assets/Scenes/Game.unity")]
+        [TestCase("Assets/Scenes/TutoPlayerGame.unity")]
+        public void TheDetailOfACard_IsDarkEnoughForItsWhiteTexts(string scenePath)
+        {
+            InScene(scenePath, behaviours =>
+            {
+                var background = (UnityEngine.UI.Image)System.Array.Find(behaviours,
+                    each => each.name == "DetailCardPanel" && each is UnityEngine.UI.Image);
+                Assert.IsNotNull(background, $"no background on DetailCardPanel in {scenePath}");
+                Assert.LessOrEqual(background.color.maxColorComponent, 0.3f, "white texts on a light panel");
+                Assert.GreaterOrEqual(background.color.a, 0.6f, "the board shows through the panel");
+            });
+        }
+
         [Test]
         public void TheTitleOfAMessageBox_ShrinksInsteadOfWrapping()
         {
