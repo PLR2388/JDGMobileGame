@@ -463,6 +463,8 @@ namespace JDG.DI
                 InjectAllOfType<HightLightText>(container);
                 InjectAllOfType<TutoInGameMenuScript>(container);
 
+                ForAllOfType<InGameMenuScript>(menu => ForAllOfType<GameLoop>(loop => loop.SetCardMenu(menu)));
+
                 // Phase 155: Log summary of any injection failures
                 LogInjectionSummary();
 
@@ -475,6 +477,11 @@ namespace JDG.DI
         // Phase 155: Track injection failures for summary logging
         private int _injectionFailureCount = 0;
         private readonly System.Collections.Generic.List<string> _failedInjections = new System.Collections.Generic.List<string>();
+
+        private static void ForAllOfType<T>(System.Action<T> action) where T : Component
+        {
+            foreach (var component in FindObjectsByType<T>(FindObjectsInactive.Include, FindObjectsSortMode.None)) action(component);
+        }
 
         private void InjectAllOfType<T>(IObjectResolver container) where T : Component
         {

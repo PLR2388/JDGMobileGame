@@ -159,11 +159,7 @@ public class TutoInGameMenuScript : InGameMenuScript
             _eventBus?.Publish(new HighlightRequestedEvent { Element = (int)HighlightElement.InHandButton, IsActivated = true });
         }
 
-        if (!detailCardPanel.activeSelf) return;
-        // The detail panel is visible. One must go back to card display
-        detailCardPanel.SetActive(false);
-        handScreen.SetActive(true);
-        inHandButton.SetActive(true);
+        CloseDetailCard();
     }
     
     /// <summary>

@@ -88,6 +88,14 @@ public class GameLoop : MonoBehaviour
     // Phase 158: Guard to prevent multiple GameOver() calls causing duplicate scene loads
     private bool _isGameOverTriggered;
 
+    // Stays true once the player chose to leave: the scene is still there while the menu loads
+    private bool _pauseMenuOpen;
+
+    private InGameMenuScript _cardMenu;
+
+    /// <summary>Set by GameSceneScope once the scene is injected.</summary>
+    public void SetCardMenu(InGameMenuScript cardMenu) => _cardMenu = cardMenu;
+
     // The touch and the next-phase button are off until the defending player has chosen who takes the attack
     private bool _waitingForDefender;
 
@@ -209,12 +217,12 @@ public class GameLoop : MonoBehaviour
     private float _nextPressAllowedAt;
 
     /// <summary>
-    /// Action when back is pressed
+    /// Action when back is pressed: closes the detail of a card, else asks to leave the game, once
     /// </summary>
     protected void OnBackPressed(BackButtonPressedEvent evt)
     {
-        // The pause menu also leads to the menu: the result window is the only way out once the game is over
-        if (_isGameOverTriggered) return;
+        if (_pauseMenuOpen || _isGameOverTriggered) return;
+        if (_cardMenu != null && _cardMenu.CloseDetailCard()) return;
 
         void PositiveAction()
         {
@@ -223,7 +231,8 @@ public class GameLoop : MonoBehaviour
         }
 
         // Phase 127: Use DialogPresenter directly instead of UIManager
-        _dialogPresenter.ShowPauseMenu(PositiveAction);
+        _pauseMenuOpen = true;
+        _dialogPresenter.ShowPauseMenu(PositiveAction, () => _pauseMenuOpen = false);
     }
 
     /// <summary>

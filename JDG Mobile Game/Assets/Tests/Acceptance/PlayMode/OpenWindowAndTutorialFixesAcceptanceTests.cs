@@ -346,6 +346,105 @@ namespace JDG.Acceptance.PlayMode
             }
         }
 
+        [UnityTest, Timeout(180000)]
+        public IEnumerator test_Back_PressedTwice_OpensOnePauseWindow_AndAsksAgainAfterNon()
+        {
+            yield return EnterTwoPlayerGame();
+
+            PressBack();
+            PressBack();
+            yield return null;
+            PressBack();
+            yield return null;
+            Assert.AreEqual(1, OpenWindowCount(), "Back opened a pause window over the first one");
+
+            yield return CloseWindow();
+            PressBack();
+            yield return null;
+            Assert.AreEqual(1, OpenWindowCount(), "Back did not ask again after \"Non\"");
+            yield return CloseWindow();  // a window left open logs an error when the next test unloads the scene
+        }
+
+        [UnityTest, Timeout(180000)]
+        public IEnumerator test_Back_ClosesTheDetailOfACard_BeforeItAsksToLeave()
+        {
+            yield return OpenCardDetail();
+
+            PressBack();
+            yield return null;
+            Assert.AreEqual(0, OpenWindowCount(), "Back asked to leave the game over the detail of a card");
+            AssertTheHandIsBack();
+
+            PressBack();
+            yield return null;
+            Assert.AreEqual(1, OpenWindowCount(), "Back did not ask to leave once the detail was closed");
+            yield return CloseWindow();
+        }
+
+        [UnityTest, Timeout(180000)]
+        public IEnumerator test_CardPutDownFromItsDetail_ShowsTheHandAgain_NotAnEmptyOne()
+        {
+            yield return OpenCardDetail();
+
+            Invoke(Find("InGameMenuScript"), "ClickPutCard");
+            yield return null;
+            yield return null;
+            AssertTheHandIsBack();
+        }
+
+        [UnityTest, Timeout(180000)]
+        public IEnumerator test_CardDetail_HasItsButtonsInsideTheScreen_AtTheScaleOfTheCanvas()
+        {
+            yield return OpenCardDetail();
+            var menu = ((GameObject)Get(Find("InGameMenuScript"), "InGameMenuScript", "miniMenuCard")).transform;
+            var canvas = menu.GetComponentInParent<Canvas>().rootCanvas;
+            var corners = new Vector3[4];
+
+            foreach (RectTransform button in menu)
+            {
+                button.GetWorldCorners(corners);
+                Assert.GreaterOrEqual(corners[0].x, Screen.safeArea.xMin - 1f, $"{button.name} is out on the left");
+                Assert.GreaterOrEqual(corners[0].y, Screen.safeArea.yMin - 1f, $"{button.name} is out at the bottom");
+                Assert.LessOrEqual(corners[2].x, Screen.safeArea.xMax + 1f, $"{button.name} is out on the right");
+                Assert.LessOrEqual(corners[2].y, Screen.safeArea.yMax + 1f, $"{button.name} is out at the top");
+            }
+
+            var wanted = (Vector3)Get(Find("InGameMenuScript"), "InGameMenuScript", "buttonGroupPosition") * canvas.scaleFactor;
+            Debug.Log($"card detail: screen {Screen.width}x{Screen.height}, scale {canvas.scaleFactor}, menu {menu.position}, wanted {wanted}");
+            Assert.AreEqual(wanted.x, menu.position.x, 1f, "the buttons do not follow the scale of the canvas");
+        }
+
+        private void PressBack() => Invoke(Find("GameLoop"), "OnBackPressed",
+            Activator.CreateInstance(FindType("JDG.Domain.Events.BackButtonPressedEvent")));
+
+        /// <summary>Two players, laying phase, an invocation clicked in the hand and its detail shown.</summary>
+        private IEnumerator OpenCardDetail()
+        {
+            yield return EnterTwoPlayerGame();
+            yield return PressNextPhaseUntil(() => PhaseAndPlayer().Item1 == "Choose");
+            var card = Invoke(Resolve("JDG.Application.Services.ICardFactory"), "CreateInvocationCard",
+                Asset("Fantôme De Japonaise"), Owner("Player1"));
+            var menu = Find("InGameMenuScript");
+            Invoke(menu, "ClickHandCard");
+            yield return null;
+            ClickCard(card);
+            Invoke(menu, "DetailCardClick");
+            yield return null;
+            Assert.IsTrue(((GameObject)Get(menu, "InGameMenuScript", "detailCardPanel")).activeSelf, "setup: the detail did not open");
+        }
+
+        private void AssertTheHandIsBack()
+        {
+            var menu = Find("InGameMenuScript");
+            Assert.IsFalse(((GameObject)Get(menu, "InGameMenuScript", "detailCardPanel")).activeSelf, "the detail stayed open");
+            Assert.IsTrue(((GameObject)Get(menu, "InGameMenuScript", "handScreen")).activeSelf, "the hand did not come back");
+            var cards = Invoke(Resolve("ICardCollectionService"), "GetCurrentPlayerCards");
+            var held = ((IList)cards.GetType().GetField("HandCards").GetValue(cards)).Count;
+            Assert.Greater(held, 0, "setup: the player holds no card");
+            var shown = (List<GameObject>)Get(Find("HandCardDisplay"), "HandCardDisplay", "CreatedCards");
+            Assert.AreEqual(held, shown.Count, "the hand came back without its cards");
+        }
+
         /// <summary>Two players, laying phase, the hand open, one invocation on the board and an equipment being played.</summary>
         private IEnumerator OpenEquipmentSelector()
         {
