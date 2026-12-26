@@ -43,7 +43,7 @@ public class InputManager : MonoBehaviour
         {
 #if UNITY_EDITOR
             return Input.GetKeyDown(KeyCode.Space);
-#elif UNITY_ANDROID
+#elif UNITY_ANDROID || UNITY_IOS
         return Input.touchCount > 0;
 #else
         return false;
