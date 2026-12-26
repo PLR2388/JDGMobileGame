@@ -270,6 +270,13 @@ namespace JDG.Acceptance.PlayMode
         }
 
         /// <summary>Two players, laying phase, the hand open, one invocation on the board and an equipment being played.</summary>
+        [UnityTest, Timeout(180000)]
+        public IEnumerator test_Tutorial_LifeDisplay_ReceivesItsLocalizationService()
+        {
+            yield return EnterTutorial();
+            Assert.IsNotNull(Get(Find("HealthUI"), "HealthUI", "_localizationService"));
+        }
+
         private IEnumerator OpenEquipmentSelector()
         {
             yield return EnterTwoPlayerGame();

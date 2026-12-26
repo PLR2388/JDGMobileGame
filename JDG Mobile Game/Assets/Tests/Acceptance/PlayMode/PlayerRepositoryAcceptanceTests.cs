@@ -80,6 +80,37 @@ namespace JDG.Acceptance.PlayMode
             LogAssert.ignoreFailingMessages = false;
         }
 
+        [UnityTest, Timeout(180000)]
+        public IEnumerator test_LifeText_HasTheCommaOfTheGame_OnAnEnglishPhone()
+        {
+            var failures = new List<string>();
+
+            yield return EnterGame(failures);
+            if (_game != null)
+            {
+                var service = Service(_game, "JDG.Application.Services.IPlayerService", failures);
+                var serviceType = FindType("JDG.Application.Services.IPlayerService");
+                if (Member(Object.FindFirstObjectByType(FindType("HealthUI")), "_localizationService") == null)
+                    failures.Add("HealthUI did not receive its localization service");
+
+                var culture = CultureInfo.CurrentCulture;
+                try
+                {
+                    CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("en-US");
+                    Call(failures, serviceType, service, "SetHealth", _game.Two.Owner, 27.5f);
+                    var text = HealthText(_game.Two);
+                    if (text != "27,5 / 30") failures.Add($"life text of player two: \"{text}\", expected \"27,5 / 30\"");
+                }
+                finally
+                {
+                    CultureInfo.CurrentCulture = culture;
+                    Call(failures, serviceType, service, "SetHealth", _game.Two.Owner, FullLife);
+                }
+            }
+
+            Finish(failures);
+        }
+
         // F57.1: R1, R2, R3 and the start of R5.
         [UnityTest, Timeout(180000)]
         public IEnumerator test_f57_1_GameStart_RepositoryHoldsBothPlayersAsTheScreenShows()
@@ -436,8 +467,8 @@ namespace JDG.Acceptance.PlayMode
             return label == null ? "(no HealthUI text)" : label.GetType().GetProperty("text")?.GetValue(label) as string;
         }
 
-        /// <summary>The life text the game writes for a number of life points: "30 / 30".</summary>
-        private static string LifeText(float life) => string.Format(CultureInfo.CurrentCulture, "{0} / {1}", life, FullLife);
+        /// <summary>The life text the game writes for a number of life points, in French: "27,5 / 30".</summary>
+        private static string LifeText(float life) => string.Format(CultureInfo.GetCultureInfo("fr-FR"), "{0} / {1}", life, FullLife);
 
         // ---- Comparing the repository with the screen --------------------------------------------------------
 

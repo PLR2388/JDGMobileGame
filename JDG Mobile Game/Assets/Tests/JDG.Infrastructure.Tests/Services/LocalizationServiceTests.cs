@@ -1,6 +1,11 @@
+using System.Globalization;
+using System.Linq;
+using System.Reflection;
+using Cards.InvocationCards;
 using NUnit.Framework;
 using JDG.Application.Services;
 using JDG.Infrastructure.Services;
+using UnityEngine;
 
 namespace JDG.Infrastructure.Tests.Services
 {
@@ -19,6 +24,50 @@ namespace JDG.Infrastructure.Tests.Services
             // Note: LocalizationService currently depends on LocalizationSystem.Instance
             // These tests will only run if LocalizationSystem singleton exists in scene
             // TODO: Refactor LocalizationService to accept dependencies for better testability
+        }
+
+        private const BindingFlags Private = BindingFlags.NonPublic | BindingFlags.Instance;
+
+        [Test]
+        public void CardDetail_WritesAttackAndDefense_WithAComma_InFrench()
+        {
+            var card = Resources.LoadAll<InvocationCard>("Cards")
+                .First(each => each.BaseInvocationCardStats.Attack % 1 != 0);
+            var root = new GameObject();
+            var families = global::Cards.CardFamilyExtensions.LocalizationService;
+            try
+            {
+                var description = root.AddComponent<UpdateDescription>();
+                Component Label(string name)
+                {
+                    var field = typeof(UpdateDescription).GetField(name, Private);
+                    var label = new GameObject(name).AddComponent(field.FieldType);
+                    label.transform.SetParent(root.transform);
+                    field.SetValue(description, label);
+                    return label;
+                }
+                Label("cardTypeText");
+                Label("familyText");
+                var attack = Label("attackText");
+                var defense = Label("defenseText");
+                typeof(UpdateDescription).GetField("allInvocationOptions", Private).SetValue(description, root);
+                typeof(UpdateDescription).GetField("card", Private).SetValue(description, card);
+                var service = new LocalizationService();
+                global::Cards.CardFamilyExtensions.LocalizationService = service;
+                description.Construct(service);
+
+                typeof(UpdateDescription).GetMethod("UpdateInvocationCardDetails", Private).Invoke(description, null);
+
+                string Shown(Component label) => (string)label.GetType().GetProperty("text").GetValue(label);
+                var stats = card.BaseInvocationCardStats;
+                Assert.AreEqual(stats.Attack.ToString(CultureInfo.InvariantCulture).Replace('.', ','), Shown(attack));
+                Assert.AreEqual(stats.Defense.ToString(CultureInfo.InvariantCulture).Replace('.', ','), Shown(defense));
+            }
+            finally
+            {
+                global::Cards.CardFamilyExtensions.LocalizationService = families;
+                Object.DestroyImmediate(root);
+            }
         }
 
         #region Constructor Tests

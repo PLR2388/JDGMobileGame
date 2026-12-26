@@ -72,9 +72,9 @@ public class UpdateDescription : MonoBehaviour
 
             familyText.text = familyFormatText;
             attackText.text =
-                baseInvocationCardStats.Value.Attack.ToString(CultureInfo.InvariantCulture);
+                _localizationService.WithDecimalMark(baseInvocationCardStats.Value.Attack);
             defenseText.text =
-                baseInvocationCardStats.Value.Defense.ToString(CultureInfo.InvariantCulture);
+                _localizationService.WithDecimalMark(baseInvocationCardStats.Value.Defense);
         }
     }
 

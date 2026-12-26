@@ -481,8 +481,9 @@ namespace Services
             var sacrificed = p.InvocationCards.FirstOrDefault(each => each.Title == sacrificedTitle);
             if (sacrificed == null) return;
 
+            var stars = _text.WithDecimalMark(BoostedStars);
             Ask(canvas, string.Format(Text(LocalizationKeys.QUESTION_SACRIFICE_TO_BOOST_MESSAGE),
-                sacrificed.Title, BoostedStars, BoostedStars, card.Title), () =>
+                sacrificed.Title, stars, stars, card.Title), () =>
             {
                 if (!p.InvocationCards.Contains(sacrificed)) return;
 
