@@ -206,6 +206,7 @@ public class GameLoop : MonoBehaviour
     }
 
     #region UI Interaction
+    private float _nextPressAllowedAt;
 
     /// <summary>
     /// Action when back is pressed
@@ -303,6 +304,10 @@ public class GameLoop : MonoBehaviour
     /// </summary>
     protected virtual void NextRound()
     {
+        // A double tap is one press: it does not pass two phases
+        if (Time.unscaledTime < _nextPressAllowedAt) return;
+        _nextPressAllowedAt = Time.unscaledTime + 0.5f;
+
         // A window is waiting for an answer: the phase does not pass behind it
         if (OpenDialogWindow.AnyOpen) return;
 

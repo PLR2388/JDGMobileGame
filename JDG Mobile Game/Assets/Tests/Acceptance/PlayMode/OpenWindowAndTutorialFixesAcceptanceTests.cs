@@ -49,6 +49,24 @@ namespace JDG.Acceptance.PlayMode
         }
 
         [UnityTest, Timeout(180000)]
+        public IEnumerator test_NextPhaseButton_DoubleTap_PassesOnePhase()
+        {
+            yield return EnterTwoPlayerGame();
+            // player one does not attack on the first turn: the turn of player two has the attack phase
+            yield return PressNextPhaseUntil(() => PhaseAndPlayer() == ("Choose", "Player2"));
+
+            NextPhaseButton().onClick.Invoke();
+            NextPhaseButton().onClick.Invoke();
+            yield return null;
+            Assert.AreEqual(("Attack", "Player2"), PhaseAndPlayer(), "the double tap passed more than one phase");
+
+            yield return new WaitForSecondsRealtime(0.6f);
+            NextPhaseButton().onClick.Invoke();
+            yield return new WaitForSeconds(1f);
+            Assert.AreEqual(("Choose", "Player1"), PhaseAndPlayer(), "a press after the double tap did not end the turn");
+        }
+
+        [UnityTest, Timeout(180000)]
         public IEnumerator test_HandButton_LeavesTheHandOpen_WhileAWindowIsOpen()
         {
             yield return OpenEquipmentSelector();
