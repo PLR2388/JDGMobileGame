@@ -139,6 +139,7 @@ namespace Menu
 
             if (numberSelected == DeckConfiguration.MaxDeckCards)
             {
+                DeselectAllCards(); // before the change of player, which sets the counters back to 0
                 // Phase 8: Use injected CardChoiceUIManager instead of .Instance
                 _cardChoiceUIManager.UpdateTitleAndButtonTextForPlayer(isPlayerOneCardChosen);
                 if (isPlayerOneCardChosen)
@@ -166,7 +167,6 @@ namespace Menu
                         .Select(card => _cardFactory.CreateCard(card, JDG.Domain.CardOwner.Player1) as InGameCard)
                         .Where(card => card != null)
                         .ToList();
-                    DeselectAllCards();
                 }
             }
             else

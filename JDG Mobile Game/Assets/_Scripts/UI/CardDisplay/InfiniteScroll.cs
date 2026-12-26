@@ -96,7 +96,8 @@ public class InfiniteScroll : MonoBehaviour
 
         // Phase 41: Use clean service with EventBus subscriptions
         _cardSelectionService.MultipleCardSelection = true;
-        _cardSelectionService.MultipleSelectionLimit = DeckConfiguration.MaxDeckCards;
+        // One more than a deck: the service drops the oldest card at its limit, and the warning below would never show
+        _cardSelectionService.MultipleSelectionLimit = DeckConfiguration.MaxDeckCards + 1;
         _cardSelectedSubscription = _eventBus.Subscribe<CardAddedToSelectionEvent>(OnCardSelected);
         _cardDeselectedSubscription = _eventBus.Subscribe<CardRemovedFromSelectionEvent>(OnCardDeselected);
 
@@ -213,6 +214,15 @@ public class InfiniteScroll : MonoBehaviour
     /// <param name="allCards"></param>
     private void DisplayAvailableCards(List<Card> allCards)
     {
+        // Destroy waits for the end of the frame: the old cards leave the list now, or they would be laid out and counted
+        for (var i = transform.childCount - 1; i >= 0; i--)
+        {
+            var oldCard = transform.GetChild(i);
+            oldCard.gameObject.SetActive(false);
+            oldCard.SetParent(null);
+            Destroy(oldCard.gameObject);
+        }
+
         foreach (var card in allCards.Where(card => card.Type != CardType.Contre && !removeCardTitles.Contains(card.Title)))
         {
             CreateCardDisplay(card);
@@ -235,7 +245,9 @@ public class InfiniteScroll : MonoBehaviour
             _container?.Inject(onHover);
         }
         newCard.transform.SetParent(transform, true);
-        newCard.GetComponent<CardDisplay>().Card = card;
+        var cardDisplay = newCard.GetComponent<CardDisplay>();
+        _container?.Inject(cardDisplay); // before the card: it makes the InGameCard that the selection works on
+        cardDisplay.Card = card;
     }
 
     /// <summary>
