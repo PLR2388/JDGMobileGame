@@ -4021,7 +4021,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 1, y: 1}
-  m_AnchoredPosition: {x: 846, y: 279}
+  m_AnchoredPosition: {x: 693, y: 279}
   m_SizeDelta: {x: 800, y: 41.926956}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1103657407
@@ -4297,7 +4297,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 1, y: 1}
-  m_AnchoredPosition: {x: 769.6, y: 469}
+  m_AnchoredPosition: {x: 693, y: 469}
   m_SizeDelta: {x: 800, y: 41.926956}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1252761192
@@ -4376,7 +4376,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 1, y: 1}
-  m_AnchoredPosition: {x: 708, y: 321}
+  m_AnchoredPosition: {x: 693, y: 321}
   m_SizeDelta: {x: 800, y: 41.926956}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1257305026
@@ -4412,7 +4412,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: Effet sonores - MARREC Py
+  m_Text: Effets sonores - MARREC Py
 --- !u!222 &1257305027
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -6100,7 +6100,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 1, y: 1}
-  m_AnchoredPosition: {x: 777.7, y: 369.1}
+  m_AnchoredPosition: {x: 693, y: 369.1}
   m_SizeDelta: {x: 800, y: 41.926956}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1836908168
@@ -6261,7 +6261,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 1, y: 1}
-  m_AnchoredPosition: {x: 737, y: 419.9}
+  m_AnchoredPosition: {x: 693, y: 419.9}
   m_SizeDelta: {x: 800, y: 41.926956}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1977546298

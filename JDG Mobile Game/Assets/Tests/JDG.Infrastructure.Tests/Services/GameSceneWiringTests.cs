@@ -58,6 +58,19 @@ namespace JDG.Infrastructure.Tests.Services
             });
         }
 
+        [Test]
+        public void TheCreditLines_AreInTheColumnOfTheMenuButtons()
+        {
+            InScene("Assets/Scenes/MainScreen.unity", behaviours =>
+            {
+                var lines = System.Array.Find(behaviours, each => each.name == "Dev").transform.parent;
+                foreach (var name in new[] { "Dev", "Graphiste", "Musique", "Sound Effect", "Musique2" })
+                {
+                    Assert.AreEqual(693f, ((RectTransform)lines.Find(name)).anchoredPosition.x, $"{name} is off centre");
+                }
+            });
+        }
+
         // The check runs while the scene is open: closing it destroys what the field points to
         private static void WithFieldOfTheLoop(string scenePath, string loop, string field, System.Action<Object> check)
         {
