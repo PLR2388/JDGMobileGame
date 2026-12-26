@@ -71,6 +71,21 @@ namespace JDG.Infrastructure.Tests.Services
             });
         }
 
+        [Test]
+        public void TheLabelsTheTutorialPulses_AreDark()
+        {
+            InScene("Assets/Scenes/TutoPlayerGame.unity", behaviours =>
+            {
+                foreach (var name in new[] { "NextActionButton", "InHandButton" })
+                {
+                    var button = System.Array.Find(behaviours, each => each.name == name);
+                    var text = new SerializedObject(button.transform.GetChild(0).GetComponent("TMP_Text"));
+                    Assert.Less(text.FindProperty("m_fontColor").colorValue.r, 0.3f, $"{name}: white label on a white button");
+                    Assert.AreEqual(4281479730u, (uint)text.FindProperty("m_fontColor32.rgba").longValue, $"{name}: m_fontColor32");
+                }
+            });
+        }
+
         // The check runs while the scene is open: closing it destroys what the field points to
         private static void WithFieldOfTheLoop(string scenePath, string loop, string field, System.Action<Object> check)
         {

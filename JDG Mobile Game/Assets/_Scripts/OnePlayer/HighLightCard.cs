@@ -17,7 +17,7 @@ public class HighLightCard : MonoBehaviour
     [SerializeField] [Tooltip("Color to be displayed during the pulse effect.")]
     private Color pulseColor = Color.green;
     [SerializeField] [Tooltip("Default color of the card when not highlighted.")]
-    private Color defaultColor = Color.clear;
+    private Color defaultColor = Color.white;
     [SerializeField] [Tooltip("Duration for each pulse of the highlighting effect.")]
     private float pulseDuration = 0.5f;
 
@@ -102,7 +102,7 @@ public class HighLightCard : MonoBehaviour
         }
         else
         {
-            cardImage.color = Color.clear;
+            cardImage.color = defaultColor;
             waitEndTurn = true;
         }
     }

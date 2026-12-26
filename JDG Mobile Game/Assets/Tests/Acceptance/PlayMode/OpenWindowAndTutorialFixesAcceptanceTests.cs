@@ -308,6 +308,43 @@ namespace JDG.Acceptance.PlayMode
         }
 
         [UnityTest, Timeout(180000)]
+        public IEnumerator test_Tutorial_PulsedHandCard_StaysVisible_AndGetsItsColoursBack()
+        {
+            yield return EnterTutorial();
+            Invoke(Find("InGameMenuScript"), "ClickHandCard");
+            yield return null;
+            var hand = Find("TutoHandCardDisplay");
+            var cards = (IList)Activator.CreateInstance(
+                typeof(ObservableCollection<>).MakeGenericType(FindType("JDG.Infrastructure.Cards.InGameCard")));
+            cards.Add(Invoke(Resolve("JDG.Application.Services.ICardFactory"), "CreateInvocationCard",
+                Asset("Cliché Raciste"), Owner("Player2")));
+            Invoke(hand, "ClearCreatedCards");
+            Invoke(hand, "CreateCards", cards);
+            var shown = ((List<GameObject>)Get(hand, "HandCardDisplay", "CreatedCards")).Single();
+            var highlight = shown.GetComponent(FindType("HighLightCard"));
+
+            // the image that turns green is followed: a card with a drawn face tints its layers, not its root
+            Image tinted = null;
+            for (var until = Time.time + 1.6f; Time.time < until;)
+            {
+                yield return null;
+                if (tinted == null) tinted = shown.GetComponentsInChildren<Image>().FirstOrDefault(each => each.color == Color.green);
+                if (tinted != null) Assert.AreEqual(1f, tinted.color.a, "the pulsed card is not visible");
+            }
+            Assert.IsNotNull(tinted, "setup: the card did not pulse");
+
+            var requested = FindType("JDG.Domain.Events.HighlightRequestedEvent");
+            var stop = Activator.CreateInstance(requested);
+            requested.GetField("Element").SetValue(stop, (int)Get(highlight, "HighLightCard", "element"));
+            requested.GetField("IsActivated").SetValue(stop, false);
+            var bus = Resolve("JDG.Application.IEventBus");
+            bus.GetType().GetMethod("Publish").MakeGenericMethod(requested).Invoke(bus, new[] { stop });
+            yield return new WaitForSeconds(1.2f);  // past the pulse that was running
+            Assert.AreEqual(Color.white, tinted.color, "the card did not get its colours back");
+            Assert.IsFalse(shown.GetComponentsInChildren<Image>().Any(each => each.color == Color.green), "the card stayed green");
+        }
+
+        [UnityTest, Timeout(180000)]
         public IEnumerator test_Tutorial_LifeDisplay_ReceivesItsLocalizationService()
         {
             yield return EnterTutorial();
