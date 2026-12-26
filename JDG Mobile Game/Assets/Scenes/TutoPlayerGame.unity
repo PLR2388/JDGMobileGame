@@ -1795,7 +1795,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: bd01c2927ee9e4a4597b29d586f4e45f, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  bigImageCard: {fileID: 0}
+  bigImageCard: {fileID: 793464781}
   nextPhaseButton: {fileID: 0}
   tutoImage: {fileID: 2095843835}
   tutoVideo: {fileID: 1045100655}
