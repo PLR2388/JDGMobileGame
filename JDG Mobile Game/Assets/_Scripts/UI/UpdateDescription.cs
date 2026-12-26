@@ -1,4 +1,5 @@
 ﻿using System.Globalization;
+using System.Linq;
 using Cards;
 using Cards.InvocationCards;
 using JDG.Application.Services;
@@ -60,17 +61,7 @@ public class UpdateDescription : MonoBehaviour
         if (baseInvocationCardStats != null)
         {
             var families = baseInvocationCardStats.Value.Families;
-            var familyFormatText = "";
-            if (families?.Length == 2)
-            {
-                familyFormatText = $"{families[0]}, {families[1]}";
-            }
-            else if (families != null)
-            {
-                familyFormatText = families[0].ToString();
-            }
-
-            familyText.text = familyFormatText;
+            familyText.text = families == null ? "" : string.Join(", ", families.Select(family => family.ToName()));
             attackText.text =
                 _localizationService.WithDecimalMark(baseInvocationCardStats.Value.Attack);
             defenseText.text =

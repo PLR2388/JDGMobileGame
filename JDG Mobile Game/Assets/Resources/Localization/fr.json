@@ -54,15 +54,15 @@
   },
   "FAMILY": {
     "COMICS": "Comics",
-    "DEVELOPER": "Developpeur",
+    "DEVELOPER": "Développeur",
     "FISTILAND": "Fistiland",
-    "HARD_CORNER": "HardCorner",
+    "HARD_CORNER": "Hard Corner",
     "HUMAN": "Humain",
     "INCARNATION": "Incarnation",
     "JAPAN": "Japon",
     "MONSTER": "Monstre",
     "POLICE": "Police",
-    "RPG": "Rpg",
+    "RPG": "RPG",
     "SPATIAL": "Spatial",
     "WIZARD": "Sorcier"
   },

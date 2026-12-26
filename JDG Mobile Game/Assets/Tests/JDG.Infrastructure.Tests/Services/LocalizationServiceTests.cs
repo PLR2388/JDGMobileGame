@@ -29,10 +29,22 @@ namespace JDG.Infrastructure.Tests.Services
         private const BindingFlags Private = BindingFlags.NonPublic | BindingFlags.Instance;
 
         [Test]
+        public void Families_AreNamedAsOnTheCards()
+        {
+            var service = new LocalizationService();
+
+            Assert.AreEqual("Hard Corner", service.GetLocalizedValue("FAMILY_HARD_CORNER"));
+            Assert.AreEqual("Développeur", service.GetLocalizedValue("FAMILY_DEVELOPER"));
+            Assert.AreEqual("RPG", service.GetLocalizedValue("FAMILY_RPG"));
+        }
+
+        [Test]
         public void CardDetail_WritesAttackAndDefense_WithAComma_InFrench()
         {
             var card = Resources.LoadAll<InvocationCard>("Cards")
-                .First(each => each.BaseInvocationCardStats.Attack % 1 != 0);
+                .First(each => each.BaseInvocationCardStats.Attack % 1 != 0
+                               && each.BaseInvocationCardStats.Families != null
+                               && each.BaseInvocationCardStats.Families.Contains(JDG.Domain.Enums.CardFamily.Wizard));
             var root = new GameObject();
             var families = global::Cards.CardFamilyExtensions.LocalizationService;
             try
@@ -47,7 +59,7 @@ namespace JDG.Infrastructure.Tests.Services
                     return label;
                 }
                 Label("cardTypeText");
-                Label("familyText");
+                var family = Label("familyText");
                 var attack = Label("attackText");
                 var defense = Label("defenseText");
                 typeof(UpdateDescription).GetField("allInvocationOptions", Private).SetValue(description, root);
@@ -62,6 +74,8 @@ namespace JDG.Infrastructure.Tests.Services
                 var stats = card.BaseInvocationCardStats;
                 Assert.AreEqual(stats.Attack.ToString(CultureInfo.InvariantCulture).Replace('.', ','), Shown(attack));
                 Assert.AreEqual(stats.Defense.ToString(CultureInfo.InvariantCulture).Replace('.', ','), Shown(defense));
+                StringAssert.Contains("Sorcier", Shown(family), "the families of a card are named in the language of the game");
+                StringAssert.DoesNotContain("Wizard", Shown(family));
             }
             finally
             {
