@@ -86,6 +86,17 @@ namespace JDG.Infrastructure.Tests.Services
             });
         }
 
+        [Test]
+        public void TheDialogueBoxOfTheTutorial_LeavesTheLifeLabelOfPlayerTwoFree()
+        {
+            InScene("Assets/Scenes/TutoPlayerGame.unity", behaviours =>
+            {
+                var box = (RectTransform)System.Array.Find(behaviours, each => each.name == "DialogueBox").transform;
+                // 700 wide on each side of its centre: further right, it covers the "P" of "Point de vie J2"
+                Assert.LessOrEqual(box.anchoredPosition.x + box.sizeDelta.x / 2, 630f, "the dialogue box covers the life label");
+            });
+        }
+
         // The check runs while the scene is open: closing it destroys what the field points to
         private static void WithFieldOfTheLoop(string scenePath, string loop, string field, System.Action<Object> check)
         {
