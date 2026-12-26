@@ -438,6 +438,46 @@ namespace JDG.Acceptance.PlayMode
         }
 
         [UnityTest, Timeout(180000)]
+        public IEnumerator test_Tutorial_Voice_SpeaksOverTheMusic_AtTheVolumeOfTheSoundEffects()
+        {
+            DropTheSoundOfTheTestBefore();
+            yield return EnterTutorial();  // the first line has been spoken
+            var voice = (AudioSource)Get(Find("DialogueUI"), "DialogueUI", "audioSource");
+            var music = GameSource("musicAudioSource");
+            var effects = GameSource("soundEffectAudioSource");
+
+            Assert.AreNotSame(music, voice, "the voice speaks on the source of the music");
+            Assert.AreNotSame(effects, voice, "the voice speaks on the source of the sound effects");
+            Assert.AreEqual(effects.volume, voice.volume, 0.001f, "the voice is not as loud as the sound effects");
+            Assert.IsTrue(music.isPlaying, "the voice stopped the music");
+        }
+
+        [UnityTest, Timeout(180000)]
+        public IEnumerator test_Tutorial_Music_IsSilentUnderTheVideo_AndComesBackAfterIt()
+        {
+            DropTheSoundOfTheTestBefore();
+            yield return EnterTutorial();
+            var loop = Find("TutoPlayerGameLoop");
+            var video = (GameObject)Get(loop, "TutoPlayerGameLoop", "tutoVideo");
+            video.GetComponent<VideoPlayer>().clip = null;  // ends by itself after five seconds
+            Invoke(loop, "PlayAttackMusic");
+            var music = GameSource("musicAudioSource");
+            var fight = music.clip;
+            Assert.IsTrue(music.isPlaying, "setup: the music of the attack does not play");
+
+            Invoke(loop, "TriggerScenarioAction", 29);  // the line of the video
+            yield return null;
+            yield return null;
+            Assert.IsTrue(video.activeSelf, "setup: the video was not started");
+            Assert.IsFalse(music.isPlaying, "the music plays under the sound of the video");
+
+            yield return new WaitForSeconds(6f);
+            Assert.IsFalse(video.activeSelf, "setup: the video did not end");
+            Assert.IsTrue(music.isPlaying, "the music did not come back after the video");
+            Assert.AreSame(fight, music.clip, "another music came back after the video");
+        }
+
+        [UnityTest, Timeout(180000)]
         public IEnumerator test_Tutorial_Video_KeepsItsShape_OverABlackScreen()
         {
             yield return EnterTutorial();
@@ -766,6 +806,15 @@ namespace JDG.Acceptance.PlayMode
             yield return null;
             Assert.IsFalse(AnyWindowOpen(), "setup: the window did not close");
         }
+
+        /// <summary>The game starts once; here the scene of its start is loaded again and its audio system would find the old one.</summary>
+        private static void DropTheSoundOfTheTestBefore()
+        {
+            foreach (var old in Object.FindObjectsByType(FindType("Sound.AudioSystem"), FindObjectsInactive.Include, FindObjectsSortMode.None))
+                Object.DestroyImmediate(((Component)old).gameObject);
+        }
+
+        private static AudioSource GameSource(string field) => (AudioSource)Get(Find("Sound.AudioSystem"), "Sound.AudioSystem", field);
 
         private static Component[] WindowCards() =>
             ((Component)OpenWindows().Single()).GetComponentsInChildren(FindType("OnHover"));

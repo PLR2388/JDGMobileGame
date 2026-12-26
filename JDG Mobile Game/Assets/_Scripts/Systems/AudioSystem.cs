@@ -95,6 +95,7 @@ namespace Sound
         public void StopMusic()
         {
             musicAudioSource.Stop();
+            musicAudioSource.clip = null; // PlayMusic starts a music only when the clip changes: the stopped one can start again
         }
 
         /// <summary>

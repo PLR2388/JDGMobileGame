@@ -1,5 +1,6 @@
 using System.Collections;
 using JDG.Application;
+using JDG.Application.Services;
 using JDG.Domain.Events;
 using OnePlayer.DialogueBox;
 using UnityEngine;
@@ -17,6 +18,8 @@ public class VideoPlayerObserver : MonoBehaviour
     private const float PreparationSeconds = 5f;
 
     private VideoPlayer videoPlayer;
+
+    private IAudioService _audioService;
 
     // Phase 123: EventBus for dialogue trigger events
     private IEventBus _eventBus;
@@ -106,6 +109,18 @@ public class VideoPlayerObserver : MonoBehaviour
     {
         // Phase 123: Publish via EventBus instead of static TriggerDoneEvent
         _eventBus?.Publish(new DialogueTriggerCompletedEvent { TriggerType = (int)NextDialogueTrigger.EndVideo });
+        _audioService?.PlayMusic(nameof(Music.Fight)); // the tutorial shows the video in an attack phase
         gameObject.SetActive(false);
     }
+
+    /// <summary>
+    /// VContainer method injection for the music.
+    /// </summary>
+    [Inject]
+    public void ConstructMusic(IAudioService audioService) => _audioService = audioService;
+
+    /// <summary>
+    /// The video has its own sound: the music is silent until its end.
+    /// </summary>
+    private void OnEnable() => _audioService?.StopMusic();
 }

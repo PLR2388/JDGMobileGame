@@ -40,6 +40,8 @@ public class DialogueUI : MonoBehaviour
     // Phase 90: ITutorialStateService replaces DialogueTutoHandler singleton
     private ITutorialStateService _tutorialStateService;
 
+    private IAudioService _audioService;
+
     // Phase 123: EventBus for dialogue events
     private IEventBus _eventBus;
     private IDisposable _triggerSubscription;
@@ -68,7 +70,9 @@ public class DialogueUI : MonoBehaviour
         currentSoundIndex = 0;
         typewriterEffect = GetComponent<TypewriterEffect>();
         responseHandler = GetComponent<ResponseHandler>();
-        audioSource = FindFirstObjectByType<AudioSource>();
+        // Its own source: on the one of the music, each spoken line stopped the music
+        audioSource = gameObject.AddComponent<AudioSource>();
+        audioSource.volume = _audioService?.GetSfxVolume() ?? 1f;
 
         // Phase 158: Log warnings for missing components to aid debugging
         if (typewriterEffect == null)
@@ -98,6 +102,12 @@ public class DialogueUI : MonoBehaviour
     {
         _triggerSubscription?.Dispose();
     }
+
+    /// <summary>
+    /// VContainer method injection: the voice is as loud as the sound effects.
+    /// </summary>
+    [Inject]
+    public void ConstructVoice(IAudioService audioService) => _audioService = audioService;
 
     /// <summary>
     /// Handles DialogueTriggerCompletedEvent from EventBus.
