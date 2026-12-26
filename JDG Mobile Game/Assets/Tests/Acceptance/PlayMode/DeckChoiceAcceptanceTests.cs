@@ -239,6 +239,8 @@ namespace JDG.Acceptance.PlayMode
             AssertTheListFitsItsCards("player one");
 
             foreach (var card in Cards().Where(card => !IsCollector(card)).Take(30)) Tap(card);
+            Cards()[0].GetComponentInParent<ScrollRect>().horizontalNormalizedPosition = 1f;  // player one stops at the end of the list
+            yield return null;
             ButtonCalling("CheckPlayerCards").onClick.Invoke();
             yield return Frames(3);
             AssertTheListFitsItsCards("player two");

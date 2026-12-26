@@ -143,6 +143,8 @@ public class InfiniteScroll : MonoBehaviour
         numberOfSelectedCards = 0;
         numberOfRareCards = 0;
         DisplayAvailableCards(displayP1Card ? deck1AllCards : deck2AllCards);
+        // The list keeps its position, which was the other player's: it opens at its first card
+        GetComponentInParent<UnityEngine.UI.ScrollRect>(true).horizontalNormalizedPosition = 0f;
     }
 
     /// <summary>
