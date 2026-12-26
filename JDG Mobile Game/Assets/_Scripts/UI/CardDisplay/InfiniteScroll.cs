@@ -103,6 +103,9 @@ public class InfiniteScroll : MonoBehaviour
 
         // Phase 23: Subscribe to EventBus instead of static UnityEvent
         _choicePlayerSubscription = _eventBus.Subscribe<ChoicePlayerChangedEvent>(OnChoicePlayerChanged);
+
+        // The width follows the cards: the list ends at its last one
+        gameObject.AddComponent<UnityEngine.UI.ContentSizeFitter>().horizontalFit = UnityEngine.UI.ContentSizeFitter.FitMode.PreferredSize;
     }
 
     /// <summary>

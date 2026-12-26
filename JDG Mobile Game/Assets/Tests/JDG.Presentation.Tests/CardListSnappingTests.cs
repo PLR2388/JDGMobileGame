@@ -43,5 +43,14 @@ namespace JDG.Presentation.Tests
         {
             Assert.AreEqual(1f, CardListSnapping.Target(1f, 0f, Rate, 95f, Pitch), 1e-5f);
         }
+
+        // the last card is whole at 94 only, 4 units after the place of a card
+        [TestCase(94f, 94f)]
+        [TestCase(93f, 94f)]
+        [TestCase(91f, 90f)]
+        public void TheEndOfAListIsARestingPlaceToo(float stops, float rests)
+        {
+            Assert.AreEqual(rests / 94f, CardListSnapping.Target(stops / 94f, 0f, Rate, 94f, Pitch), 1e-5f);
+        }
     }
 }

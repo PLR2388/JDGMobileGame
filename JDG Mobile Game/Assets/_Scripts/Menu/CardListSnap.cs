@@ -78,7 +78,9 @@ namespace Menu
             // inertia carries on for velocity / ln(rate) before it stops: the content goes left when velocity < 0
             var carry = decelerationRate > 0f && decelerationRate < 1f ? velocity / Mathf.Log(decelerationRate) : 0f;
             var stops = normalized * range + carry;
-            return Mathf.Clamp01(Mathf.Round(stops / pitch) * pitch / range);
+            var card = Mathf.Round(stops / pitch) * pitch;
+            // the end of the list is a resting place too: the last card is whole there
+            return range - stops < Mathf.Abs(stops - card) ? 1f : Mathf.Clamp01(card / range);
         }
     }
 }

@@ -169,6 +169,45 @@ namespace JDG.Acceptance.PlayMode
             CollectionAssert.AreNotEqual(chosenTwo, dealtTwo, "player two's deck is in the order of the list");
         }
 
+        [UnityTest, Timeout(180000)]
+        public IEnumerator test_ListOfCards_EndsAtItsLastCard()
+        {
+            yield return EnterDeckChoice();
+            AssertTheListFitsItsCards("player one");
+
+            foreach (var card in Cards().Where(card => !IsCollector(card)).Take(30)) Tap(card);
+            ButtonCalling("CheckPlayerCards").onClick.Invoke();
+            yield return Frames(3);
+            AssertTheListFitsItsCards("player two");
+
+            // a drag to the very end: the list comes to rest there, not a little before
+            var scroll = Cards()[0].GetComponentInParent<ScrollRect>();
+            scroll.horizontalNormalizedPosition = 1f;
+            ExecuteEvents.Execute(scroll.gameObject, new PointerEventData(EventSystem.current), ExecuteEvents.endDragHandler);
+            yield return new WaitForSecondsRealtime(0.5f);
+            Assert.AreEqual(Corners((RectTransform)scroll.transform)[2].x, Corners(scroll.content)[2].x, 1f, "the list rests before its end");
+        }
+
+        /// <summary>The list keeps its left edge, and nothing follows the last one.</summary>
+        private static void AssertTheListFitsItsCards(string who)
+        {
+            var cards = Cards();
+            var list = (RectTransform)cards[0].transform.parent;
+            var first = Corners((RectTransform)cards[0].transform);
+            var last = Corners((RectTransform)cards[cards.Length - 1].transform);
+            var cell = first[2].x - first[0].x;
+
+            Assert.AreEqual(-600f, list.anchoredPosition.x - list.pivot.x * list.rect.width, 1f, $"{who}: the list opens shifted");
+            Assert.AreEqual(last[2].x, Corners(list)[2].x, cell, $"{who}: the list goes on after its last card");
+        }
+
+        private static Vector3[] Corners(RectTransform rect)
+        {
+            var corners = new Vector3[4];
+            rect.GetWorldCorners(corners);
+            return corners;
+        }
+
         private static IEnumerator EnterDeckChoice(string from = "_preload")  // goes to the menu by itself
         {
             yield return SceneManager.LoadSceneAsync(from, LoadSceneMode.Single);
