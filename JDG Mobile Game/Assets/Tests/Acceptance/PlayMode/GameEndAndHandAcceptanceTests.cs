@@ -151,6 +151,139 @@ namespace JDG.Acceptance.PlayMode
             Assert.IsTrue(FirstCardIsInView(list), "the hand of player two opened already scrolled");
         }
 
+        [UnityTest, Timeout(180000)]
+        public IEnumerator test_FaceDownPile_AnswersNoTouch_WhereAnInvocationOfTheBoardDoes()
+        {
+            yield return EnterBoardWithTouches();
+            var invocation = MoveFromDeckToBoard();
+            var hidden = CardOfDeck("Invocation");
+            _deck.Remove(hidden);
+            _deck.Add(hidden);  // the last card of the deck lies on top of its pile
+            yield return LayTheCards();
+            var pile = CardOnTheBoard(hidden);
+            Assert.IsTrue((bool)pile.GetType().GetProperty("IsFaceHidden").GetValue(pile), "setup: the deck is not face down");
+
+            Tap(CardOnTheBoard(invocation).transform.position);
+            Assert.IsTrue(InvocationMenu().activeSelf, "setup: the tap does not reach the board");
+            InvocationMenu().SetActive(false);
+            LongPress(CardOnTheBoard(invocation).transform.position);
+            Assert.IsTrue(BigCard().activeSelf, "a long press on an invocation does not enlarge it");
+            BigCard().SetActive(false);
+
+            Tap(pile.transform.position);
+            Assert.IsFalse(InvocationMenu().activeSelf, "a tap on the deck opened the menu of a hidden invocation");
+            LongPress(pile.transform.position);
+            Assert.IsFalse(BigCard().activeSelf, "a long press on the deck showed its hidden card");
+        }
+
+        [UnityTest, Timeout(180000)]
+        public IEnumerator test_TapWhereAnEquipmentCoversItsInvocation_ReachesTheInvocation()
+        {
+            yield return EnterBoardWithTouches();
+            var invocation = MoveFromDeckToBoard();
+            var equipment = CardOfDeck("Equipment");
+            _deck.Remove(equipment);
+            Invoke(invocation, "SetEquipmentCard", equipment);
+            yield return LayTheCards();
+            var card = CardOnTheBoard(invocation).transform;
+            var worn = CardOnTheBoard(equipment).transform;
+            Assert.AreEqual(card.position.x, worn.position.x, 0.01f, "setup: the equipment is not in the column of its invocation");
+            // Both lie at the same height, where a raycast returns any of the two: here the equipment is the first one it meets
+            worn.position += Vector3.up * 0.05f;
+            Physics.SyncTransforms();
+
+            Tap((card.position + worn.position) / 2f);
+            Assert.IsTrue(InvocationMenu().activeSelf, "the tap reached the equipment, not the invocation");
+            Assert.AreSame(invocation, FindType("JDG.Application.Services.ICombatService").GetProperty("Attacker")
+                .GetValue(Resolve("JDG.Application.Services.ICombatService")), "another card than the one touched can attack");
+        }
+
+        [UnityTest, Timeout(180000)]
+        public IEnumerator test_LongPressOnTheHand_DoesNotEnlargeTheCardOfTheBoardBehindIt()
+        {
+            yield return EnterBoardWithTouches();
+            var invocation = MoveFromDeckToBoard();
+            yield return LayTheCards();
+            HandButton().onClick.Invoke();
+            yield return null;
+            var hand = (GameObject)Get(Find("InGameMenuScript"), "InGameMenuScript", "handScreen");
+            Assert.IsTrue(hand.activeInHierarchy, "setup: the hand did not open");
+            var card = CardOnTheBoard(invocation).transform;
+            var list = (RectTransform)hand.transform;
+            var middle = Camera.main.ScreenPointToRay(RectTransformUtility.WorldToScreenPoint(null, list.TransformPoint(list.rect.center)));
+            new Plane(Vector3.up, card.position).Raycast(middle, out var distance);
+            card.position = middle.GetPoint(distance);
+            Physics.SyncTransforms();
+
+            LongPress(card.position);
+            Assert.IsFalse(BigCard().activeSelf, "the long press went through the hand");
+        }
+
+        /// <summary>Stands for the input of the touches: the finger is on a point of the screen.</summary>
+        public class FingerSpy : DispatchProxy
+        {
+            public object Position;
+
+            protected override object Invoke(MethodInfo targetMethod, object[] args) =>
+                targetMethod.Name == "GetCurrentTouchPosition" ? Position : targetMethod.Name == "get_IsTouching" ? true : (object)null;
+        }
+
+        private FingerSpy _finger;
+        private IList _deck;
+
+        private IEnumerator EnterBoardWithTouches()
+        {
+            yield return EnterTwoPlayerGame();
+            yield return PressNextPhaseUntil(() => PhaseAndPlayer() == ("Choose", "Player1"));
+            var finger = typeof(DispatchProxy).GetMethod("Create")
+                .MakeGenericMethod(FindType("JDG.Application.Services.IInputService"), typeof(FingerSpy))
+                .Invoke(null, null);
+            _finger = (FingerSpy)finger;
+            var raycasts = Get(Find("GameLoop"), "GameLoop", "_raycastService");
+            FindType("RaycastService").GetField("_inputService", AnyInstance).SetValue(raycasts, finger);
+            var cards = Invoke(Resolve("ICardCollectionService"), "GetCurrentPlayerCards");
+            _deck = (IList)cards.GetType().GetField("Deck").GetValue(cards);
+        }
+
+        private object CardOfDeck(string type) => _deck.Cast<object>().First(card =>
+            card.GetType().GetProperty("Type").GetValue(card).ToString() == type);
+
+        private object MoveFromDeckToBoard()
+        {
+            var invocation = CardOfDeck("Invocation");
+            _deck.Remove(invocation);
+            var cards = Invoke(Resolve("ICardCollectionService"), "GetCurrentPlayerCards");
+            ((IList)cards.GetType().GetField("InvocationCards").GetValue(cards)).Add(invocation);
+            return invocation;
+        }
+
+        private static IEnumerator LayTheCards()
+        {
+            Invoke(Find("CardLocation"), "UpdateCardLocation");
+            Physics.SyncTransforms();
+            yield return null;
+        }
+
+        private static Component CardOnTheBoard(object card) =>
+            Object.FindObjectsByType(FindType("PhysicalCardDisplay"), FindObjectsSortMode.None).Cast<Component>()
+                .Single(each => ReferenceEquals(each.GetType().GetProperty("Card").GetValue(each), card));
+
+        private void Tap(Vector3 place) => Touch(place, "OnTouch", "TouchStartedEvent");
+
+        private void LongPress(Vector3 place) => Touch(place, "OnLongTouch", "LongTouchEvent");
+
+        private void Touch(Vector3 place, string handler, string eventName)
+        {
+            var point = Camera.main.WorldToScreenPoint(place);
+            _finger.Position = Activator.CreateInstance(FindType("JDG.Domain.ValueObjects.Vector2"), point.x, point.y);
+            Invoke(Find("GameLoop"), handler, Activator.CreateInstance(FindType("JDG.Domain.Events." + eventName)));
+        }
+
+        private static GameObject InvocationMenu() =>
+            (GameObject)Get(Find("InvocationMenuManager"), "InvocationMenuManager", "invocationMenu");
+
+        private static GameObject BigCard() => (GameObject)Get(Find("GameLoop"), "GameLoop", "bigImageCard");
+
         private void GiveCards(string owner)
         {
             var cards = Invoke(Resolve("ICardCollectionService"), "GetCurrentPlayerCards");

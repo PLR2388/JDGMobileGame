@@ -299,7 +299,7 @@ public class GameLoop : MonoBehaviour
     {
         // Phase 9: Use injected service instead of InvocationMenuManager.Instance
         _invocationMenuService.Hide();
-        var cardTouch = _raycastService.GetTouchedCard();
+        var cardTouch = _raycastService.GetTouchedVisibleCard();
         if (cardTouch != null)
         {
             // Phase 127: Use CardDisplayPresenter directly instead of UIManager
