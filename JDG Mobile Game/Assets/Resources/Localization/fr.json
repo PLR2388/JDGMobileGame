@@ -72,10 +72,10 @@
     "WINNER_MESSAGE": "{0} a gagné !"
   },
   "INFORMATION": {
-    "NO_CARD_GET_FROM_DECK_MESSAGE": "Aucune carte n'a été récupéré du deck.",
+    "NO_CARD_GET_FROM_DECK_MESSAGE": "Aucune carte n'a été récupérée du deck.",
     "NO_DESTROY_CARD_MESSAGE": "Aucune carte n'a été détruite.",
-    "NO_FIELD_CARD_SET_MESSAGE": "Aucune carte terrain n'a été posé.",
-    "NO_INVOKED_CARD_MESSAGE": "Aucune carte n'a été invoqué.",
+    "NO_FIELD_CARD_SET_MESSAGE": "Aucune carte terrain n'a été posée.",
+    "NO_INVOKED_CARD_MESSAGE": "Aucune carte n'a été invoquée.",
     "NO_SKIP_ATTACK_MESSAGE": "Aucune carte n'a perdu sa capacité d'attaque.",
     "NO_WIN_STARS_MESSAGE": "Aucune carte n'a bénéficié des étoiles.",
     "OPPONENT_CANT_ATTACK_MESSAGE": "{0} ne pourra pas attaquer au prochain tour.",
@@ -132,7 +132,7 @@
     "CANNOT_ATTACK_MESSAGE": "Cette carte ne peut pas attaquer : aucune invocation de ton adversaire ne peut être attaquée, et ton adversaire ne peut pas être attaqué tant qu'il a une invocation sur le terrain.",
     "LIMIT_COLLECTOR_CARD": "Tu ne peux pas avoir plus de 5 cartes brillantes !",
     "LIMIT_EFFECT_CARDS": "Tu ne peux pas poser plus de 4 cartes effet durant un tour !",
-    "LIMIT_NUMBER_CARDS": "Tu ne peux pas avoir plus de 30 cartes !",
+    "LIMIT_NUMBER_CARDS": "Tu ne peux pas avoir plus de 30 cartes\u00a0!",
     "MUST_CHOOSE_CARD": "Tu dois choisir une carte !",
     "MUST_CHOOSE_CARDS": "Tu dois choisir {0} cartes !",
     "MUST_CHOOSE_FIELD_CARD": "Tu dois choisir une carte terrain !",

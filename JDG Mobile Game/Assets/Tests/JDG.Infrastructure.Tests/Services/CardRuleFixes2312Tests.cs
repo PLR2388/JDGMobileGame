@@ -609,7 +609,7 @@ namespace JDG.Infrastructure.Tests.Services
 
             PutDown("Dictateur Sympa");
 
-            AssertRefused("Aucune carte terrain n'a été posé.");
+            AssertRefused("Aucune carte terrain n'a été posée.");
             Assert.IsNull(_game.FieldCard(1));
         }
 
@@ -648,7 +648,7 @@ namespace JDG.Infrastructure.Tests.Services
 
             PutDown("Le voisin");
 
-            AssertRefused("Aucune carte n'a été invoqué.");
+            AssertRefused("Aucune carte n'a été invoquée.");
             CollectionAssert.AreEquivalent(Of("Le voisin"), _game.Invocations(1));
         }
 
@@ -660,7 +660,7 @@ namespace JDG.Infrastructure.Tests.Services
 
             PutDown("Manuel Ferrara");
 
-            AssertRefused("Aucune carte n'a été récupéré du deck.");
+            AssertRefused("Aucune carte n'a été récupérée du deck.");
             CollectionAssert.Contains(_game.Pile(1), Bionique);
         }
 
@@ -674,7 +674,7 @@ namespace JDG.Infrastructure.Tests.Services
 
             Assert.IsTrue(_game.UseAction("Sheik Point"), "the action of Sheik Point");
 
-            AssertRefused("Aucune carte n'a été invoqué.");
+            AssertRefused("Aucune carte n'a été invoquée.");
             CollectionAssert.Contains(_game.Invocations(1), "Sheik Point");
         }
 

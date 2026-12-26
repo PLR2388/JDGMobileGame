@@ -39,6 +39,14 @@ namespace JDG.Infrastructure.Tests.Services
         }
 
         [Test]
+        public void WarningOfTheThirtyFirstCard_KeepsItsExclamationMarkOnTheLine()
+        {
+            var warning = new LocalizationService().GetLocalizedValue("WARNING.LIMIT_NUMBER_CARDS");
+
+            Assert.AreEqual("\xa0!", warning.Substring(warning.Length - 2), "no non-breaking space before the exclamation mark");
+        }
+
+        [Test]
         public void CardDetail_WritesAttackAndDefense_WithAComma_InFrench()
         {
             var card = Resources.LoadAll<InvocationCard>("Cards")
