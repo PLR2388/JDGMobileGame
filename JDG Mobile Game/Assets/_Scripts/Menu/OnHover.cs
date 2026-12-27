@@ -65,8 +65,11 @@ public class OnHover : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler,
         // Phase 121: Subscribe to CardNumberedEvent via EventBus
         _cardNumberedSubscription = _eventBus?.Subscribe<CardNumberedEvent>(OnCardNumbered);
 
-        // Initialize default state
-        SetState(new DefaultCardState(this, card, _cardSelectionService));
+        // A card of the deck choice may already be chosen: "Retour" brings back the deck of player one
+        if (!bIsInGame && _cardSelectionService?.IsCardSelected(card) == true)
+            SetState(new SelectedCardState(this, card, _cardSelectionService));
+        else
+            SetState(new DefaultCardState(this, card, _cardSelectionService));
 
         // Phase 143: Check if this card should be highlighted for tutorial
         if (!string.IsNullOrEmpty(DisplayCards.CardToHighlight) && card?.Title == DisplayCards.CardToHighlight)

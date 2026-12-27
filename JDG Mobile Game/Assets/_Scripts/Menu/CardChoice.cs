@@ -390,10 +390,16 @@ namespace Menu
                 // Phase 8: Use injected CardChoiceUIManager instead of .Instance
                 _cardChoiceUIManager.UpdateTitleAndButtonTextForPlayer(true);
                 isPlayerOneCardChosen = false;
+                var chosen = _deckManagementService.Player1DeckCards.Select(card => card.BaseCard).ToHashSet();
                 // Phase 17-18: Use IDeckManagementService instead of GameState.Instance
                 _deckManagementService.Player1DeckCards = new List<InGameCard>();
-                DeselectAllCards();
+                DeselectAllCards(); // the cards of player two, who starts again from none
                 _eventBus.Publish(new ChoicePlayerChangedEvent { PlayerIndex = 1 });
+                // after the event, which shows the list of player one and sets the counters back to 0
+                foreach (var display in container.GetComponentsInChildren<CardDisplay>().Where(each => chosen.Contains(each.Card)))
+                {
+                    _cardSelectionService?.SelectCard(display.InGameCard);
+                }
             }
             else
             {

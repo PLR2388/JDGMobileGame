@@ -38,7 +38,12 @@ namespace JDG.Acceptance.PlayMode
             }
 
             yield return null;
-            if (SceneManager.GetActiveScene().name == "MainScreen" && Cards().Length > 0) ButtonCalling("Back").onClick.Invoke();
+            // from the step of player two, "Retour" first brings back the one of player one
+            for (var step = 0; step < 2 && SceneManager.GetActiveScene().name == "MainScreen" && Cards().Length > 0; step++)
+            {
+                ButtonCalling("Back").onClick.Invoke();
+                yield return null;
+            }
             LogAssert.ignoreFailingMessages = false;
         }
 
@@ -56,6 +61,95 @@ namespace JDG.Acceptance.PlayMode
             Assert.AreEqual(0, OpenWindowCount(), "setup: player one's deck was refused");
             Assert.AreEqual(shown, Cards().Length, "player two's list still holds the cards of player one");
             Assert.AreEqual(0, SelectedCount(), "player two starts with cards already selected");
+        }
+
+        [UnityTest, Timeout(180000)]
+        public IEnumerator test_Retour_FromPlayerTwo_BringsBackTheCardsOfPlayerOne()
+        {
+            yield return EnterDeckChoice();
+            foreach (var card in Cards().Where(IsCollector).Take(5).Concat(Cards().Where(card => !IsCollector(card)).Take(25))) Tap(card);
+            var chosen = SelectedTitles();
+            Assert.AreEqual(30, chosen.Length, "setup: player one did not select 30 cards");
+            ButtonCalling("CheckPlayerCards").onClick.Invoke();
+            yield return Frames(3);
+            foreach (var card in Cards().Where(card => !IsCollector(card)).Skip(24).Take(4)) Tap(card);  // one of them is also player one's
+            Assert.AreEqual(4, SelectedCount(), "setup: player two did not select 4 cards");
+
+            ButtonCalling("Back").onClick.Invoke();
+            yield return Frames(3);
+            CollectionAssert.AreEqual(chosen, SelectedTitles(), "player one does not find the cards chosen");
+            Assert.IsTrue(Cards().All(card => IsSelected(card) == (card.GetComponent<Image>().color == Color.green)),
+                "the green cards are not the chosen ones");
+            Assert.AreEqual(0, OpenWindowCount(), "a warning opened on the way back");
+
+            var free = Cards().First(card => !IsSelected(card) && !IsCollector(card));
+            Tap(free);
+            yield return null;
+            Assert.AreEqual(1, OpenWindowCount(), "no warning for the 31st card");
+            Assert.IsFalse(IsSelected(free), "the 31st card stayed selected");
+            yield return CloseWarning();
+
+            Tap(Cards().First(card => IsSelected(card) && !IsCollector(card)));
+            Tap(Cards().First(card => !IsSelected(card) && IsCollector(card)));
+            yield return null;
+            Assert.AreEqual(1, OpenWindowCount(), "no warning for the 6th collector card");
+            Assert.AreEqual(29, SelectedCount(), "the 6th collector card stayed selected");
+            yield return CloseWarning();
+
+            Tap(free);
+            var changed = SelectedTitles();
+            CollectionAssert.AreNotEqual(chosen, changed, "setup: player one did not change a card");
+            ButtonCalling("CheckPlayerCards").onClick.Invoke();
+            var dealtOne = DealtTitles("Player1DeckCards");
+            yield return Frames(3);
+            Assert.AreEqual(0, OpenWindowCount(), "player one's deck was refused");
+            Assert.AreEqual(0, SelectedCount(), "player two starts with cards already selected");
+
+            foreach (var card in Cards().Where(card => !IsCollector(card)).Skip(40).Take(30)) Tap(card);
+            var chosenTwo = SelectedTitles();
+            ButtonCalling("CheckPlayerCards").onClick.Invoke();
+            var dealtTwo = DealtTitles("Player2DeckCards");
+            yield return WaitForScene("Game");
+            Assert.AreEqual(30, dealtTwo.Length, "player two does not play 30 cards");
+            CollectionAssert.AreEquivalent(changed, dealtOne, "player one does not play the cards chosen");
+            CollectionAssert.AreEquivalent(chosenTwo, dealtTwo, "player two does not play the cards chosen");
+        }
+
+        [UnityTest, Timeout(180000)]
+        public IEnumerator test_Retour_FromPlayerOne_AfterPlayerTwo_LeavesNoCardChosen()
+        {
+            yield return EnterDeckChoice();
+            foreach (var card in Cards().Where(card => !IsCollector(card)).Take(30)) Tap(card);
+            ButtonCalling("CheckPlayerCards").onClick.Invoke();
+            yield return Frames(3);
+            ButtonCalling("Back").onClick.Invoke();
+            yield return Frames(3);
+
+            ButtonCalling("Back").onClick.Invoke();
+            yield return null;
+            Assert.AreEqual(0, Cards().Length, "the second Retour did not go back to the menu");
+            yield return Click("Choix des cartes");
+            Assert.AreEqual(0, SelectedCount(), "the cards of a choice that was left are still chosen");
+            foreach (var card in Cards().Where(card => !IsCollector(card)).Take(30)) Tap(card);
+            Assert.AreEqual(30, SelectedCount());
+            Assert.AreEqual(0, OpenWindowCount(), "the cards of a choice that was left are still counted");
+        }
+
+        [UnityTest, Timeout(180000)]
+        public IEnumerator test_WarningOfMissingCards_AgreesWithTheirNumber()
+        {
+            yield return EnterDeckChoice();
+            var cards = Cards().Where(card => !IsCollector(card)).Take(29).ToArray();
+            foreach (var card in cards.Take(28)) Tap(card);
+            ButtonCalling("CheckPlayerCards").onClick.Invoke();
+            yield return null;
+            CollectionAssert.Contains(WindowTexts(), "Tu dois avoir 30 cartes !\n 2 cartes restantes à choisir !");
+            yield return CloseWarning();
+
+            Tap(cards[28]);
+            ButtonCalling("CheckPlayerCards").onClick.Invoke();
+            yield return null;
+            CollectionAssert.Contains(WindowTexts(), "Tu dois avoir 30 cartes !\n 1 carte restante à choisir !");
         }
 
         [UnityTest, Timeout(180000)]
@@ -349,6 +443,19 @@ namespace JDG.Acceptance.PlayMode
             (bool)hover.GetType().GetProperty("IsSelected").GetValue(hover);
 
         private static int SelectedCount() => Cards().Count(IsSelected);
+
+        private static string[] SelectedTitles() => Cards().Where(IsSelected).Select(ShownTitle).ToArray();
+
+        private static Component Window() => (Component)Object.FindFirstObjectByType(FindType("OpenDialogWindow"));
+
+        private static string[] WindowTexts() => Window().GetComponentsInChildren<Graphic>()
+            .Select(graphic => graphic.GetType().GetProperty("text")?.GetValue(graphic) as string).ToArray();
+
+        private static IEnumerator CloseWarning()
+        {
+            Window().GetComponentsInChildren<Button>().First().onClick.Invoke();
+            yield return null;
+        }
 
         private static void Tap(Component card) => ExecuteEvents.Execute(card.gameObject,
             new PointerEventData(EventSystem.current), ExecuteEvents.pointerClickHandler);
