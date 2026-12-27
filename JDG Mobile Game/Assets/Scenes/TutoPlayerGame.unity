@@ -498,6 +498,7 @@ MonoBehaviour:
   textLabel: {fileID: 1764321174}
   testDialogue: {fileID: 11400000, guid: 3bd361463c111544b80baf3eec81bc05, type: 2}
   dialogueCanvasGroup: {fileID: 83409355}
+  cardsMenu: {fileID: 1364238926}
 --- !u!114 &83409353
 MonoBehaviour:
   m_ObjectHideFlags: 0

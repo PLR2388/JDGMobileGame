@@ -596,6 +596,59 @@ namespace JDG.Acceptance.PlayMode
             Assert.IsEmpty(firstHits.Where(hit => hit.transform.IsChildOf(box)).Select(hit => hit.name), "the text takes the touches meant for the cards");
         }
 
+        [UnityTest, Timeout(180000)]
+        public IEnumerator test_Tutorial_MenusOfACard_AreDrawnOverTheText_OnlyWhileItAsksForAMove()
+        {
+            yield return EnterTutorialWithShortLines();
+            var box = ((GameObject)Get(Find("DialogueUI"), "DialogueUI", "dialogueBox")).transform;
+            var hand = ((GameObject)Get(Find("TutoInGameMenuScript"), "InGameMenuScript", "handScreen")).transform;
+            // one canvas holds them all: the last of its children is drawn over the others
+            int Layer(Transform item)
+            {
+                while (!item.parent.GetComponent<Canvas>()) item = item.parent;
+                return item.GetSiblingIndex();
+            }
+            void AssertOrder(bool menusOverTheText)
+            {
+                foreach (var button in new[] { ButtonNamed("PutCardButton"), ButtonNamed("DetailCardButton"), AttackButton() })
+                    Assert.AreEqual(menusOverTheText, Layer(button.transform) > Layer(box), $"{button.name} drawn over the text at line {Line()}");
+                Assert.Greater(Layer(box), Layer(hand), $"the hand covers the text at line {Line()}");
+            }
+
+            yield return WaitForLine(12);
+            AssertOrder(false);
+            var order = box.parent.Cast<Transform>().ToArray();
+
+            yield return WaitForLine(13);
+            Press(HandButton());
+            yield return null;
+            ClickCard(CardsOf("GetCurrentPlayerCards", "HandCards").Single(card => TitleOf(card) == "Cliché Raciste"));
+            yield return null;
+            Assert.AreEqual(1f, box.GetComponent<CanvasGroup>().alpha, "setup: the text is no longer shown");
+            Assert.IsTrue(ButtonNamed("PutCardButton").isActiveAndEnabled, "setup: the menu of the card did not open");
+            AssertOrder(true);
+
+            Press(ButtonNamed("PutCardButton"));
+            yield return null;
+            yield return PressOk();
+            yield return null;
+            Press(HandButton());
+            yield return WaitForLine(14);
+            AssertOrder(false);
+            CollectionAssert.AreEqual(order, box.parent.Cast<Transform>().Where(order.Contains), "the canvas did not get its order back");
+
+            yield return WaitForLine(16);
+            AssertOrder(true);
+            Press(NextPhaseButton());
+            yield return WaitForLine(17);
+            AssertOrder(false);
+            yield return WaitForLine(19);
+            yield return Touch(BoardCard("Tentacules"));
+            Assert.AreEqual(1f, box.GetComponent<CanvasGroup>().alpha, "setup: the text is no longer shown");
+            Assert.IsTrue(AttackButton().isActiveAndEnabled, "setup: the attack menu did not open");
+            AssertOrder(true);
+        }
+
         [UnityTest, Timeout(60000)]
         public IEnumerator test_HighLightButton_SwitchedOffDuringItsPulse_NeverTurnsGreenAgain()
         {
@@ -608,10 +661,11 @@ namespace JDG.Acceptance.PlayMode
             try
             {
                 Set(highlight, "isActivated", true);
-                yield return new WaitForSeconds(0.7f);
+                // waits on the pulse itself: a fixed delay misses it after one slow frame
+                for (var waited = 0f; waited < 5f && !colours.Contains(Color.green); waited += Time.unscaledDeltaTime) yield return null;
                 CollectionAssert.Contains(colours, Color.green, "an active button does not pulse");
 
-                yield return new WaitForSeconds(0.5f);  // white again, with a new pulse on its way
+                for (var waited = 0f; waited < 5f && image.color != Color.white; waited += Time.unscaledDeltaTime) yield return null;  // white again, with a new pulse on its way
                 Assert.AreEqual(Color.white, image.color, "setup: the button is still green");
                 Set(highlight, "isActivated", false);
                 colours.Clear();

@@ -26,6 +26,10 @@ public class DialogueUI : MonoBehaviour
     // Phase 148: CanvasGroup for hiding dialogue without disabling GameObject (keeps coroutines running)
     [SerializeField] private CanvasGroup dialogueCanvasGroup;
 
+    // The first of the menus of a card in the canvas: drawn under the text, but over it while a line asks for a move
+    [SerializeField] private Transform cardsMenu;
+    private int layerOverTheMenus;
+
     private NextDialogueTrigger currentTrigger = NextDialogueTrigger.Undefined;
 
     private ResponseHandler responseHandler;
@@ -68,6 +72,7 @@ public class DialogueUI : MonoBehaviour
     private void Start()
     {
         currentSoundIndex = 0;
+        layerOverTheMenus = dialogueBox.transform.GetSiblingIndex();
         typewriterEffect = GetComponent<TypewriterEffect>();
         responseHandler = GetComponent<ResponseHandler>();
         // Its own source: on the one of the music, each spoken line stopped the music
@@ -180,11 +185,13 @@ public class DialogueUI : MonoBehaviour
                 }
             }
 
-            // The cards and buttons under the text answer while the line asks for a move; the move brings the blocking back
+            // The cards and buttons under the text answer, and their menus are drawn over it, while the line asks for a move;
+            // the move brings the blocking and the order back
             if (dialogueCanvasGroup != null && dialogueObject.NextDialogueTriggers?.ElementAtOrDefault(i)
                     is NextDialogueTrigger.PutCard or NextDialogueTrigger.NextPhase or NextDialogueTrigger.PutEffectCard)
             {
                 dialogueCanvasGroup.blocksRaycasts = false;
+                if (cardsMenu != null) dialogueBox.transform.SetSiblingIndex(cardsMenu.GetSiblingIndex());
             }
 
             // Null check for typewriterEffect
@@ -369,6 +376,7 @@ public class DialogueUI : MonoBehaviour
             dialogueCanvasGroup.alpha = visible ? 1f : 0f;
             dialogueCanvasGroup.interactable = visible;
             dialogueCanvasGroup.blocksRaycasts = visible;
+            if (visible) dialogueBox.transform.SetSiblingIndex(layerOverTheMenus);
         }
         else
         {
