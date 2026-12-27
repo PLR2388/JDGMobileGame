@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   title: Sheik Point
   description: "Je d\xE9die cette blague \xE0 toute l'\xE9quipe d'\xE9criture... qui
-    n'a pas souhait\xE9e \xEAtre cr\xE9dit\xE9e..."
+    n'a pas souhait\xE9 \xEAtre cr\xE9dit\xE9e..."
   detailedDescription: "Vous pouvez pendant votre phase de pose choisir de sacrifier
     cette carte pour faire l'invocation sp\xE9ciale sur votre terrain d'une autre
     carte INVOCATION non-brillante depuis votre poubelle jaune."

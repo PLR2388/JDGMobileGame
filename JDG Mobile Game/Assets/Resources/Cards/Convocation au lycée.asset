@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: "Convocation au lyc\xE9e"
   m_EditorClassIdentifier: 
   title: "Convocation au lyc\xE9e"
-  description: "N'oubliez votre justificatif de domicile et le ch\xE8que de 42\u20AC
+  description: "N'oubliez pas votre justificatif de domicile et le ch\xE8que de 42\u20AC
     pour la vie scolaire !"
   detailedDescription: "Cette carte vous permet d'attribuer la famille d'INVOCATION
     affili\xE9e \xE0 votre TERRAIN \xE0 toutes les cartes INVOCATION pr\xE9sentes

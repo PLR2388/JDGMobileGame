@@ -12,7 +12,7 @@
         ],
         "conditions": [],
         "field_family": "",
-        "description": "\"N'oubliez votre justificatif de domicile et le ch\\xE8que de 42\\u20AC",
+        "description": "\"N'oubliez pas votre justificatif de domicile et le ch\\xE8que de 42\\u20AC",
         "is_collector": true
       },
       {
@@ -244,7 +244,7 @@
         ],
         "conditions": [],
         "field_family": "",
-        "description": "\"Agenouillez vous devant la surpuissance de ce kebab au go\\xFBt si",
+        "description": "\"Agenouillez-vous devant la surpuissance de ce kebab au go\\xFBt si",
         "is_collector": false
       },
       {
@@ -1340,7 +1340,7 @@
         ],
         "conditions": [],
         "field_family": "",
-        "description": "\"L'esprit de No\\xEBl, qui r\\xE9chauffe les coeurs et les pieds.\"",
+        "description": "\"L'esprit de No\\xEBl, qui r\\xE9chauffe les c\\u0153urs et les pieds.\"",
         "is_collector": false
       },
       {
@@ -1869,7 +1869,7 @@
         ],
         "conditions": [],
         "field_family": "",
-        "description": "\"Proviseur du Lyc\\xE9e magique public George Pompidou.\"",
+        "description": "\"Proviseur du Lyc\\xE9e magique public Georges Pompidou.\"",
         "is_collector": true
       },
       {
@@ -2246,7 +2246,7 @@
         "abilities": [],
         "conditions": [],
         "field_family": "",
-        "description": "\"Sort d'attaque classique du Lyc\\xE9e George Pompidou.\"",
+        "description": "\"Sort d'attaque classique du Lyc\\xE9e Georges Pompidou.\"",
         "is_collector": false
       },
       {

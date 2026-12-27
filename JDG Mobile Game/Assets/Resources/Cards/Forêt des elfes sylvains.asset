@@ -15,7 +15,7 @@ MonoBehaviour:
   title: "For\xEAt des elfes sylvains"
   description: Les arbres aussi s'appellent Sylvain.
   detailedDescription: "Toutes les cartes INVOCATION de type \" RPG \" sur ce terrain
-    obtiennent 0,5 \xE9toiles d'ATQ et de DEF suppl\xE9mentaires."
+    obtiennent 0,5 \xE9toile d'ATQ et de DEF suppl\xE9mentaire."
   type: 3
   materialCard: {fileID: 2100000, guid: a941b686e4ad5df47baed858ebf1f9b4, type: 2}
   collector: 0

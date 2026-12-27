@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   title: Le chevalier noir
   description: Non, non, je... Pas de blague.
-  detailedDescription: "Ce jeu de mot vaut d\xE9j\xE0 tous les effets bonus du monde."
+  detailedDescription: "Ce jeu de mots vaut d\xE9j\xE0 tous les effets bonus du monde."
   type: 4
   materialCard: {fileID: 2100000, guid: 212364e92d6d57843803cb64d4fe617b, type: 2}
   collector: 0

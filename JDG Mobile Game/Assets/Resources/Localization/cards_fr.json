@@ -98,7 +98,7 @@
     "canardman": {
       "title": "Canardman",
       "description": "Pas le héros dont on a besoin mais le héros qu'on mérite.",
-      "detailed": "Cette carte ne peut être invoquée directement sur le terrain. Invocable par invocation spéciale, ou en sacrifiant sur votre terrain une carte \" Joueur du grenier \" équipé d'une carte \" Canarang \"."
+      "detailed": "Cette carte ne peut être invoquée directement sur le terrain. Invocable par invocation spéciale, ou en sacrifiant sur votre terrain une carte \" Joueur du grenier \" équipée d'une carte \" Canarang \"."
     },
     "captain-iglou": {
       "title": "Cap'tain Iglou",
@@ -157,7 +157,7 @@
     },
     "convocation-au-lycee": {
       "title": "Convocation au lycée",
-      "description": "N'oubliez votre justificatif de domicile et le chèque de 42€ pour la vie scolaire !",
+      "description": "N'oubliez pas votre justificatif de domicile et le chèque de 42€ pour la vie scolaire !",
       "detailed": "Cette carte vous permet d'attribuer la famille d'INVOCATION affiliée à votre TERRAIN à toutes les cartes INVOCATION présentes sur votre terrain tant que cette carte y subsiste. Vous pouvez la conserver pour le tour suivant en sacrifiant 0,5 de vos étoiles de vie à la fin de chaque tour."
     },
     "cosplay-pourri": {
@@ -253,12 +253,12 @@
     "fistiland": {
       "title": "Fistiland",
       "description": "Au fond du fun !",
-      "detailed": "Permet au joueur ayant cette carte sur son terrain de sauter sa phase de pioche aller chercher une carte INVOCATION de type \" Fistiland \" dans sa pioche ou sa poubelle jaune pour l'ajouter à sa main."
+      "detailed": "Permet au joueur ayant cette carte sur son terrain de sauter sa phase de pioche pour aller chercher une carte INVOCATION de type \" Fistiland \" dans sa pioche ou sa poubelle jaune pour l'ajouter à sa main."
     },
     "foret-des-elfes-sylvains": {
       "title": "Forêt des elfes sylvains",
       "description": "Les arbres aussi s'appellent Sylvain.",
-      "detailed": "Toutes les cartes INVOCATION de type \" RPG \" sur ce terrain obtiennent 0,5 étoiles d'ATQ et de DEF supplémentaires."
+      "detailed": "Toutes les cartes INVOCATION de type \" RPG \" sur ce terrain obtiennent 0,5 étoile d'ATQ et de DEF supplémentaire."
     },
     "fourchette": {
       "title": "Fourchette",
@@ -298,7 +298,7 @@
     "hitbox-buguee": {
       "title": "Hitbox buguée",
       "description": "C'est vraiment magnifique !",
-      "detailed": "Si une INVOCATION adverse attaque une de vos cartes INVOCATION sur le terrain ou directement vos étoiles de vie, son attaque est annulée et le montant de ses étoiles d'ATQ au moment de l'attaque est soustraite directement des étoiles de vie de votre adversaire."
+      "detailed": "Si une INVOCATION adverse attaque une de vos cartes INVOCATION sur le terrain ou directement vos étoiles de vie, son attaque est annulée et le montant de ses étoiles d'ATQ au moment de l'attaque est soustrait directement des étoiles de vie de votre adversaire."
     },
     "hypno-boobs": {
       "title": "Hypno-boobs",
@@ -382,7 +382,7 @@
     },
     "kebab-magique": {
       "title": "Kebab magique",
-      "description": "Agenouillez vous devant la surpuissance de ce kebab au goût si exceptionnel.",
+      "description": "Agenouillez-vous devant la surpuissance de ce kebab au goût si exceptionnel.",
       "detailed": "Sacrifiez une INVOCATION de votre terrain pour récupérer 7,5 étoiles de vie."
     },
     "kechua": {
@@ -392,7 +392,7 @@
     },
     "kenavo-": {
       "title": "Kenavo !",
-      "description": "Sort d'attaque classique du Lycée George Pompidou.",
+      "description": "Sort d'attaque classique du Lycée Georges Pompidou.",
       "detailed": "Si une carte INVOCATION de votre adversaire lance une attaque sur l'une des vôtres, vous pouvez suspendre cette attaque pour en lancer une avant avec une de vos cartes INVOCATION. Si l'INVOCATION adverse est détruite par cette attaque, l'attaque d'origine suspendue est annulée."
     },
     "koaloutre-ornithambas-lapinzord-nain-de-californie": {
@@ -423,7 +423,7 @@
     "la-mort": {
       "title": "La Mort",
       "description": "Mdr !",
-      "detailed": "Cette carte ne peut-être invoquée et subsister sur votre terrain que si se trouvent au moins 10 cartes INVOCATION dans votre poubelle jaune. Invoquer cette carte vous permet le tour de son invocation d'envoyer une carte INVOCATION du terrain de votre adversaire à la poubelle jaune."
+      "detailed": "Cette carte ne peut être invoquée et subsister sur votre terrain que si se trouvent au moins 10 cartes INVOCATION dans votre poubelle jaune. Invoquer cette carte vous permet le tour de son invocation d'envoyer une carte INVOCATION du terrain de votre adversaire à la poubelle jaune."
     },
     "la-petite-fille": {
       "title": "La Petite Fille",
@@ -438,7 +438,7 @@
     "le-chevalier-noir": {
       "title": "Le chevalier noir",
       "description": "Non, non, je... Pas de blague.",
-      "detailed": "Ce jeu de mot vaut déjà tous les effets bonus du monde."
+      "detailed": "Ce jeu de mots vaut déjà tous les effets bonus du monde."
     },
     "le-grenier": {
       "title": "Le grenier",
@@ -448,7 +448,7 @@
     "le-hard-corner": {
       "title": "Le Hard Corner",
       "description": "Une pile de jeux et un écran sur une planche, et paf : des millions de vues !",
-      "detailed": "Toutes les cartes INVOCATION de la famille \" Hard Corner \" sur ce terrain gagnent 1,5 étoiles d'ATQ et perdent 0,5 étoile de DEF."
+      "detailed": "Toutes les cartes INVOCATION de la famille \" Hard Corner \" sur ce terrain gagnent 1,5 étoile d'ATQ et perdent 0,5 étoile de DEF."
     },
     "le-hobbit": {
       "title": "Le Hobbit",
@@ -603,7 +603,7 @@
     "passage-secret-dans-le-mur-du-voisin": {
       "title": "Passage secret dans le mur du voisin",
       "description": "M'sieur Grenier ! C'est vous qui avez cassé le mur ?!",
-      "detailed": "Vous permet de regarder la main de votre adversaire. Vous pouvez choisir une de ses cartes et lui faire défausser en en défaussant une de votre propre main."
+      "detailed": "Vous permet de regarder la main de votre adversaire. Vous pouvez choisir une de ses cartes et la lui faire défausser en en défaussant une de votre propre main."
     },
     "patate": {
       "title": "Patate",
@@ -613,7 +613,7 @@
     "patron-dinfogrames": {
       "title": "Patron D'Infogrames",
       "description": "Vendeur de cauchemars depuis 1983.",
-      "detailed": "Cette carte ne peut être invoquée directement sur le terrain. Invocable par invocation spéciale, ou en sacrifiant sur votre terrain une carte \" Seb du grenier \" équipé d'une carte \" Merde tournoyante en plastique bleu \"."
+      "detailed": "Cette carte ne peut être invoquée directement sur le terrain. Invocable par invocation spéciale, ou en sacrifiant sur votre terrain une carte \" Seb du grenier \" équipée d'une carte \" Merde tournoyante en plastique bleu \"."
     },
     "petite-caille": {
       "title": "Petite caille",
@@ -652,7 +652,7 @@
     },
     "professeur-humblebundledore": {
       "title": "Professeur Humblebundledore",
-      "description": "Proviseur du Lycée magique public George Pompidou.",
+      "description": "Proviseur du Lycée magique public Georges Pompidou.",
       "detailed": "Cette carte ne peut être invoquée directement sur le terrain. Invocable par invocation spéciale, ou en sacrifiant une carte \" Seb du grenier \" sur le TERRAIN \" Lycée magique Georges Pompidou \"."
     },
     "professeur-rogue-like": {
@@ -688,7 +688,7 @@
     "sailor-justice": {
       "title": "Sailor Justice",
       "description": "Attendez, c'est pas le cliché raciste ?",
-      "detailed": "Cette carte ne peut être invoquée directement sur le terrain. Invocable par invocation spéciale, ou en sacrifiant une carte \" Cliché raciste \" équipé d'une carte \" Merde magique en plastique rose \"."
+      "detailed": "Cette carte ne peut être invoquée directement sur le terrain. Invocable par invocation spéciale, ou en sacrifiant une carte \" Cliché raciste \" équipée d'une carte \" Merde magique en plastique rose \"."
     },
     "salut-metalleux": {
       "title": "Salut métalleux",
@@ -708,7 +708,7 @@
     "sauvegarde-effacee": {
       "title": "Sauvegarde effacée",
       "description": "C'est génial ! J'ai hâte de tout recommencer !",
-      "detailed": "Si votre adversaire inflige des dégâts à vos étoiles de vie, ces dégâts sont annulés et toutes les cartes qu'il a joué ce tour vont directement à la poubelle jaune."
+      "detailed": "Si votre adversaire inflige des dégâts à vos étoiles de vie, ces dégâts sont annulés et toutes les cartes qu'il a jouées ce tour vont directement à la poubelle jaune."
     },
     "sceaux-magiques": {
       "title": "Sceaux magiques",
@@ -722,7 +722,7 @@
     },
     "sheik-point": {
       "title": "Sheik Point",
-      "description": "Je dédie cette blague à toute l'équipe d'écriture... qui n'a pas souhaitée être créditée...",
+      "description": "Je dédie cette blague à toute l'équipe d'écriture... qui n'a pas souhaité être créditée...",
       "detailed": "Vous pouvez pendant votre phase de pose choisir de sacrifier cette carte pour faire l'invocation spéciale sur votre terrain d'une autre carte INVOCATION non-brillante depuis votre poubelle jaune."
     },
     "slime": {
@@ -818,7 +818,7 @@
     "zozan-kebab": {
       "title": "Zozan Kebab",
       "description": "Meilleur Kebab de l'hémisphère nord.",
-      "detailed": "Toutes les cartes INVOCATION de type \" Spatial \" sur ce terrain obtiennent 1 étoile de DEF supplémentaires."
+      "detailed": "Toutes les cartes INVOCATION de type \" Spatial \" sur ce terrain obtiennent 1 étoile de DEF supplémentaire."
     },
     "ecran-de-fin-nul": {
       "title": "Écran de fin nul",

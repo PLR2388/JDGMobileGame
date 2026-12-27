@@ -16,7 +16,7 @@ MonoBehaviour:
   description: "Attendez, c'est pas le clich\xE9 raciste ?"
   detailedDescription: "Cette carte ne peut \xEAtre invoqu\xE9e directement sur le
     terrain. Invocable par invocation sp\xE9ciale, ou en sacrifiant une carte \"
-    Clich\xE9 raciste \" \xE9quip\xE9 d'une carte \" Merde magique en plastique rose
+    Clich\xE9 raciste \" \xE9quip\xE9e d'une carte \" Merde magique en plastique rose
     \"."
   type: 4
   materialCard: {fileID: 2100000, guid: a8823096650b2d74c9ef8b8080426b68, type: 2}
