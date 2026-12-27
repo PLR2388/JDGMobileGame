@@ -82,7 +82,7 @@
     "TITLE": "Information"
   },
   "MODIFY_DECK": {
-    "MESSAGE": "Tu dois avoir 30 cartes !\n {0} cartes restantes à choisir !",
+    "MESSAGE": "Tu dois avoir 30 cartes !\n {0} carte{1} restante{1} à choisir !",
     "TITLE": "Modifie ton deck"
   },
   "PAUSE": {
