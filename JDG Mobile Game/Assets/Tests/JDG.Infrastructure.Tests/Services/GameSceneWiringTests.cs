@@ -3,6 +3,7 @@ using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.TestTools;
+using UnityEngine.TextCore.LowLevel;
 
 namespace JDG.Infrastructure.Tests.Services
 {
@@ -48,6 +49,49 @@ namespace JDG.Infrastructure.Tests.Services
                 Assert.LessOrEqual(background.color.maxColorComponent, 0.3f, "white texts on a light panel");
                 Assert.GreaterOrEqual(background.color.a, 0.6f, "the board shows through the panel");
             });
+        }
+
+        /// <summary>The atlas of the font is filled while the game runs: a character is drawn when the font file has it.</summary>
+        [TestCase("Assets/Scenes/Game.unity")]
+        [TestCase("Assets/Scenes/TutoPlayerGame.unity")]
+        public void TheDetailOfACard_CanDrawTheLigatureAndTheNonBreakingSpace(string scenePath)
+        {
+            InScene(scenePath, behaviours =>
+            {
+                var panel = System.Array.Find(behaviours, each => each.name == "DetailCardPanel").transform;
+                var fonts = new System.Collections.Generic.HashSet<Object>();
+                foreach (var text in panel.GetComponentsInChildren<UnityEngine.UI.MaskableGraphic>(true))
+                {
+                    var font = new SerializedObject(text).FindProperty("m_fontAsset");
+                    if (font != null) fonts.Add(font.objectReferenceValue);
+                }
+
+                Assert.IsNotEmpty(fonts, "no text on DetailCardPanel");
+                foreach (var font in fonts)
+                {
+                    Assert.IsTrue(CanDraw(font, 0x153), $"{font.name} has no « œ »: a phone shows a square");
+                    Assert.IsTrue(CanDraw(font, 0xa0), $"{font.name} has no non-breaking space: a phone shows a square");
+                    Assert.IsFalse(CanDraw(font, 0x4e2d), "the check finds a Chinese character, which the font does not have");
+                }
+            });
+        }
+
+        // The font file is read directly: asking the font asset would add the character to it and change the asset
+        private static bool CanDraw(Object fontAsset, uint character)
+        {
+            var asset = new SerializedObject(fontAsset);
+            var file = asset.FindProperty("m_SourceFontFile").objectReferenceValue as Font;
+            if (asset.FindProperty("m_AtlasPopulationMode").intValue == 1 && file != null
+                && FontEngine.LoadFontFace(file, 90) == FontEngineError.Success
+                && FontEngine.TryGetGlyphIndex(character, out var glyph) && glyph != 0) return true;
+
+            var fallbacks = asset.FindProperty("m_FallbackFontAssetTable");
+            for (var i = 0; i < fallbacks.arraySize; i++)
+            {
+                if (CanDraw(fallbacks.GetArrayElementAtIndex(i).objectReferenceValue, character)) return true;
+            }
+
+            return false;
         }
 
         [Test]
