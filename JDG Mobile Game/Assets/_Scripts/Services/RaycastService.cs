@@ -65,11 +65,13 @@ public class RaycastService : IRaycastService
     public IInGameCard GetTouchedVisibleCard()
     {
         var touchPosition = GetTouchPosition();
-        if (_mainCamera == null || touchPosition == null || IsOverUI(touchPosition.Value)) return null;
+        if (_mainCamera == null || touchPosition == null || IsTouchOverUI()) return null;
 
         var card = CardsUnder(touchPosition.Value).FirstOrDefault();
         return card == null ? null : card.Card;
     }
+
+    public bool IsTouchOverUI() => GetTouchPosition() is { } touchPosition && IsOverUI(touchPosition);
 
     /// <summary>
     /// The hand and the windows do not switch off the touches of the board behind them.

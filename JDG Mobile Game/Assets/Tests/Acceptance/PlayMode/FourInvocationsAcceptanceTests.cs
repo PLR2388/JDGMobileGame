@@ -40,7 +40,7 @@ namespace JDG.Acceptance.PlayMode
         private const string Patate = "Patate";
         private const string Fantome = "Fantôme De Japonaise";
         private const string Foret = "Forêt des elfes sylvains";
-        private const string QuestionForet = "Veux-tu chercher directement Forêt des elfes sylvains dans ton deck ?";
+        private const string QuestionForet = "Veux-tu chercher directement Forêt des elfes sylvains dans ta pioche ?";
         private const string QuestionDraw = "Veux-tu piocher 2 cartes ?";
         private const BindingFlags AnyInstance = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance;
 

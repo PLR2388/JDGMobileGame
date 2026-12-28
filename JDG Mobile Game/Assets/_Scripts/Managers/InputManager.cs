@@ -12,7 +12,7 @@ using VContainer;
 /// </summary>
 public class InputManager : MonoBehaviour
 {
-    [SerializeField] private float clickDuration = 2f;
+    [SerializeField] private float clickDuration = 0.6f;
 
     private bool isTouchDetectionDisabled;
     private bool isTouchInProgress;
@@ -32,7 +32,7 @@ public class InputManager : MonoBehaviour
     }
 
     /// <summary>
-    /// Checks if the user tap at a random location.
+    /// Checks if the user tap at a random location. A finger that stays down is one tap, at its first frame.
     ///
     /// [OBSOLETE] Use IInputService with EventBus (TouchStartedEvent) instead.
     /// </summary>
@@ -44,12 +44,14 @@ public class InputManager : MonoBehaviour
 #if UNITY_EDITOR
             return Input.GetKeyDown(KeyCode.Space);
 #elif UNITY_ANDROID || UNITY_IOS
-        return Input.touchCount > 0;
+        return HasNewTouch(Input.touches);
 #else
         return false;
 #endif
         }
     }
+
+    private static bool HasNewTouch(Touch[] touches) => System.Array.Exists(touches, touch => touch.phase == TouchPhase.Began);
 
     /// <summary>
     /// Checks if the user started a touch or click input.

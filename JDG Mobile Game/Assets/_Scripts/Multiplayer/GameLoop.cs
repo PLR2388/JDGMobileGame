@@ -9,6 +9,7 @@ using JDG.Infrastructure.Cards;
 using JDG.Presentation.Presenters;
 using Sound;
 using UnityEngine;
+using UnityEngine.UI;
 using VContainer;
 using JDG.Application;
 using JDG.Application.Abilities;
@@ -84,6 +85,7 @@ public class GameLoop : MonoBehaviour
     private IDisposable _gameOverSubscription;
     private IDisposable _attackExecutedSubscription;
     private IDisposable _cardPlayedSubscription;
+    private IDisposable _healthChangedSubscription;
 
     // Phase 158: Guard to prevent multiple GameOver() calls causing duplicate scene loads
     private bool _isGameOverTriggered;
@@ -182,6 +184,10 @@ public class GameLoop : MonoBehaviour
 
         // An effect card can take the last life points outside an attack; this event comes once the card is on the board
         _cardPlayedSubscription = _eventBus.Subscribe<CardPlayedEvent>(_ => HandlePlayerDeath());
+        _healthChangedSubscription = _eventBus.Subscribe<PlayerHealthChangedEvent>(evt =>
+        {
+            if (evt.NewHealth <= 0f) StartCoroutine(EndTheDuelOnceTheWindowsClose());
+        });
 
         // Defer Draw() to next frame to ensure all Start() methods complete first.
         // This fixes the race condition where Draw() might run before PlayerCards.Start()
@@ -211,18 +217,47 @@ public class GameLoop : MonoBehaviour
         _gameOverSubscription?.Dispose();
         _attackExecutedSubscription?.Dispose();
         _cardPlayedSubscription?.Dispose();
+        _healthChangedSubscription?.Dispose();
+    }
+
+    /// <summary>
+    /// The last life points can be paid in a choice window. The frame of wait lets the rule that takes them end: it may take
+    /// those of the other player too.
+    /// </summary>
+    private IEnumerator EndTheDuelOnceTheWindowsClose()
+    {
+        yield return null;
+        while (OpenDialogWindow.AnyOpen) yield return null;
+        HandlePlayerDeath();
     }
 
     #region UI Interaction
     private float _nextPressAllowedAt;
 
     /// <summary>
-    /// Action when back is pressed: closes the detail of a card, else asks to leave the game, once
+    /// Action when back is pressed: closes what is on top (the detail of a card, the menu of a card, the hand), else asks to
+    /// leave the game. Pressed again, it answers "Non".
     /// </summary>
     protected void OnBackPressed(BackButtonPressedEvent evt)
     {
-        if (_pauseMenuOpen || _isGameOverTriggered) return;
-        if (_cardMenu != null && _cardMenu.CloseDetailCard()) return;
+        if (_isGameOverTriggered) return;
+        if (_pauseMenuOpen)
+        {
+            AnswerNonToThePauseMenu();
+            return;
+        }
+        // A window is waiting for an answer: the question of leaving does not open over it
+        if (OpenDialogWindow.AnyOpen) return;
+        if (_cardMenu != null)
+        {
+            if (_cardMenu.CloseDetailCard()) return;
+            if (_cardMenu.IsMenuOfACardOpen)
+            {
+                HideCardMenus();
+                return;
+            }
+            if (_cardMenu.CloseHand()) return;
+        }
 
         void PositiveAction()
         {
@@ -235,6 +270,28 @@ public class GameLoop : MonoBehaviour
         _dialogPresenter.ShowPauseMenu(PositiveAction, () => _pauseMenuOpen = false);
     }
 
+    /// <summary>The window is gone once the player chose to leave: the key then does nothing while the menu loads.</summary>
+    private static void AnswerNonToThePauseMenu()
+    {
+        var window = FindFirstObjectByType<OpenDialogWindow>();
+        if (window == null) return;
+        window.GetComponentsInChildren<Button>().First(button => button.name == MessageBoxBaseComponentConstants.NegativeButton).onClick.Invoke();
+    }
+
+    /// <summary>
+    /// A window or another menu is about to open: the menus of the cards would stay drawn behind or beside it
+    /// </summary>
+    private void HideCardMenus()
+    {
+        HideInvocationMenu();
+        if (_cardMenu != null) _cardMenu.HideMiniMenuCard();
+    }
+
+    /// <summary>
+    /// Closes the menu of a card of the board. The player touches the card again to get it back.
+    /// </summary>
+    protected virtual void HideInvocationMenu() => _invocationMenuService.Hide();
+
     /// <summary>
     /// When user just stops to touch the screen
     /// </summary>
@@ -244,11 +301,21 @@ public class GameLoop : MonoBehaviour
         _cardDisplayPresenter.HideCard();
     }
 
+    private bool _pressBeganOnTheBoard;
+
     /// <summary>
     /// When user just touches the screen
     /// </summary>
     private void OnTouch(TouchStartedEvent evt)
     {
+        _pressBeganOnTheBoard = false;
+        // The board does not answer behind a window that waits for an answer, nor under the hand, a button or a text
+        if (OpenDialogWindow.AnyOpen || _raycastService.IsTouchOverUI()) return;
+        // Nor beside the detail of a card, whose buttons are the menu that a touch closes
+        if (_cardMenu != null && _cardMenu.IsDetailOpen) return;
+
+        _pressBeganOnTheBoard = true;
+        HideCardMenus();
         var cardTouch = _raycastService.GetTouchedCard();
         var currentOwner = _gameStateService.CurrentPlayer.ToCardOwner();
         if (cardTouch != null)
@@ -297,8 +364,10 @@ public class GameLoop : MonoBehaviour
     /// </summary>
     protected void OnLongTouch(LongTouchEvent evt)
     {
-        // Phase 9: Use injected service instead of InvocationMenuManager.Instance
-        _invocationMenuService.Hide();
+        // A slow press on "Attaquer" is a press: its menu stays until the finger is lifted
+        if (!_pressBeganOnTheBoard) return;
+
+        HideInvocationMenu();
         var cardTouch = _raycastService.GetTouchedVisibleCard();
         if (cardTouch != null)
         {
@@ -313,12 +382,12 @@ public class GameLoop : MonoBehaviour
     /// </summary>
     protected virtual void NextRound()
     {
+        // A window is waiting for an answer: the phase does not pass behind it, nor while the turn that ends waits for one
+        if (OpenDialogWindow.AnyOpen || _gameStateService.CurrentPhase == JDG.Domain.Phase.End) return;
+
         // A double tap is one press: it does not pass two phases
         if (Time.unscaledTime < _nextPressAllowedAt) return;
         _nextPressAllowedAt = Time.unscaledTime + 0.5f;
-
-        // A window is waiting for an answer: the phase does not pass behind it
-        if (OpenDialogWindow.AnyOpen) return;
 
         GoToNextPhase();
     }
@@ -340,23 +409,56 @@ public class GameLoop : MonoBehaviour
 
         // Check if attack is blocked by card effects
         var playerStatus = _playerStatusProvider.GetCurrentPlayerStatus();
-        if (_gameStateService.CurrentPhase == JDG.Domain.Phase.Attack && playerStatus.BlockAttack)
+        var attackIsCancelled = _gameStateService.CurrentPhase == JDG.Domain.Phase.Attack && playerStatus.BlockAttack;
+        if (attackIsCancelled)
         {
             _gameStateService.SetPhase(JDG.Domain.Phase.End);
         }
 
+        if (_gameStateService.CurrentPhase == JDG.Domain.Phase.End)
+        {
+            StartCoroutine(EndTheTurnOnceAnswered(attackIsCancelled));
+            return;
+        }
+
         // Phase 9: Use injected service instead of RoundDisplayManager.Instance
         _roundDisplayService.AdaptUIToPhaseIdInNextRound(true);
+        if (_gameStateService.CurrentPhase == JDG.Domain.Phase.Attack) PlayAttackMusic();
+    }
 
-        switch (_gameStateService.CurrentPhase)
+    /// <summary>
+    /// What the end of a turn tells or asks is for the player whose turn ends: the board turns to the other one after the
+    /// last answer, at once when there is none.
+    /// </summary>
+    private IEnumerator EndTheTurnOnceAnswered(bool attackIsCancelled)
+    {
+        if (attackIsCancelled) TellWhichCardCancelsTheAttack();
+        while (OpenDialogWindow.AnyOpen) yield return null;
+
+        _turnService.HandleEndTurn();
+        while (OpenDialogWindow.AnyOpen) yield return null;
+
+        // An answer can cost the last star
+        HandlePlayerDeath();
+        if (_isGameOverTriggered) yield break;
+
+        _roundDisplayService.AdaptUIToPhaseIdInNextRound(true);
+        _gameStateService.HandleEndTurn();
+        Draw();
+    }
+
+    private void TellWhichCardCancelsTheAttack()
+    {
+        var card = _cardCollectionService.GetOpponentPlayerCards().EffectCards.FirstOrDefault(each =>
+            each.EffectAbilityNames.Contains(JDG.Domain.Enums.EffectAbilityName.ManiabilitePourrieSkipAttackForOpponent));
+        if (card == null) return;
+
+        _dialogService.ShowMessageBox(_canvasProvider.GetGameCanvas(), new MessageBoxOptions
         {
-            case JDG.Domain.Phase.Attack:
-                PlayAttackMusic();
-                break;
-            case JDG.Domain.Phase.End:
-                EndTurnPhase();
-                break;
-        }
+            Title = _localizationService.GetLocalizedValue(LocalizationKeys.INFORMATION_TITLE),
+            Message = string.Format(_localizationService.GetLocalizedValue(LocalizationKeys.INFORMATION_ATTACK_CANCELLED_MESSAGE), card.Title),
+            ShowOkButton = true
+        });
     }
 
     #endregion
@@ -420,6 +522,7 @@ public class GameLoop : MonoBehaviour
     /// </summary>
     protected virtual void AnnounceWinner(CardOwner winner)
     {
+        HideCardMenus();
         var message = winner == CardOwner.NotDefined
             ? _localizationService.GetLocalizedValue(LocalizationKeys.GAME_OVER_DRAW_MESSAGE)
             : string.Format(_localizationService.GetLocalizedValue(LocalizationKeys.GAME_OVER_WINNER_MESSAGE),
@@ -487,6 +590,7 @@ public class GameLoop : MonoBehaviour
 #if UNITY_EDITOR
         Debug.Log($"GameLoop.DisplayAvailableOpponent: Found {notEmptyOpponent?.Count ?? 0} valid targets");
 #endif
+        HideCardMenus();
         DisplayOpponentMessageBox(notEmptyOpponent);
         // Phase 19-20: Use injected InputManager instead of .Instance
         _inputManager.DisableDetectionTouch();
@@ -500,7 +604,7 @@ public class GameLoop : MonoBehaviour
     {
         if (OpenDialogWindow.AnyOpen) return;
 
-        _invocationMenuService.Hide();
+        HideCardMenus();
         _combatService.UseSpecialAction();
     }
 
@@ -643,7 +747,7 @@ public class GameLoop : MonoBehaviour
     }
 
     /// <summary>
-    /// Called when a turn end for a player
+    /// The end of a turn of the tutorial, whose script asks nothing then
     /// </summary>
     protected void EndTurnPhase()
     {

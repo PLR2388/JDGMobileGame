@@ -46,9 +46,9 @@ namespace JDG.Acceptance.PlayMode
         private const string JeanLouis = "Jean-Louis La Chaussette";
         private const string Sandrine = "Sandrine le porte-manteau extraterrestre";
         private const string JeanMarc = "Jean-Marc Soul";
-        private const string QuestionNounours = "Veux-tu chercher directement Nounours dans ton deck ?";
+        private const string QuestionNounours = "Veux-tu chercher directement Nounours dans ta pioche ?";
         private const string QuestionTentacules = "Veux-tu invoquer directement Tentacules ?";
-        private const string QuestionTransfer = "Veux-tu transférer tes points d'ATK et de DEF à une carte de la même famille ?";
+        private const string QuestionTransfer = "Veux-tu transférer tes points d'ATQ et de DEF à une carte de la même famille ?";
         private const BindingFlags AnyInstance = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance;
 
         /// <summary>What the scene gives, found once the game is entered.</summary>

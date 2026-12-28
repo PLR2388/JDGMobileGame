@@ -48,6 +48,7 @@ namespace JDG.Acceptance.PlayMode
         {
             yield return EnterTwoPlayerGame();
             SpyOnTheSceneLoader();
+            InvocationMenu().SetActive(true);  // the player had touched a card
 
             yield return Die("Player1");
 
@@ -123,6 +124,31 @@ namespace JDG.Acceptance.PlayMode
 
             yield return AssertGameOverBox("Joueur 2 a gagné !");
             Assert.AreEqual(("GameOver", "Player1"), PhaseAndPlayer(), "the phase passed behind the end of the game");
+            yield return PressOk();
+        }
+
+        [UnityTest, Timeout(180000)]
+        public IEnumerator test_LifePaidInAWindow_EndsTheDuel_WhenThatWindowCloses()
+        {
+            yield return EnterTwoPlayerGame();
+            SpyOnTheSceneLoader();
+            yield return PressNextPhaseUntil(() => PhaseAndPlayer() == ("Choose", "Player1"));
+            // Convocation au lycée asks for half a star at the end of the turn of its owner
+            var cards = Invoke(Resolve("ICardCollectionService"), "GetCurrentPlayerCards");
+            var effects = cards.GetType().GetProperty("EffectCards")?.GetValue(cards) ?? cards.GetType().GetField("EffectCards").GetValue(cards);
+            ((IList)effects).Add(Invoke(Resolve("JDG.Application.Services.ICardFactory"), "CreateEffectCard",
+                Asset("Convocation au lycée"), Owner("Player1")));
+            Invoke(Status("Player1"), "ChangePv", -29.5f);
+            NextPhaseButton().onClick.Invoke();
+            yield return new WaitForSeconds(1f);
+            Assert.AreEqual(1, OpenWindowCount(), "setup: Convocation au lycée asked nothing");
+            Assert.AreNotEqual("GameOver", PhaseAndPlayer().Item1, "the duel ended before the answer");
+
+            ((Component)OpenWindows().Single()).GetComponentsInChildren<Button>().Single(button => button.name == "PositiveButton").onClick.Invoke();
+            Assert.AreEqual(0f, (float)Invoke(Status("Player1"), "GetCurrentHealth"), "setup: the half star was not paid");
+
+            yield return AssertGameOverBox("Joueur 2 a gagné !");
+            Assert.AreEqual("GameOver", PhaseAndPlayer().Item1, "the turn goes on behind the end of the game");
             yield return PressOk();
         }
 
@@ -209,14 +235,155 @@ namespace JDG.Acceptance.PlayMode
             var hand = (GameObject)Get(Find("InGameMenuScript"), "InGameMenuScript", "handScreen");
             Assert.IsTrue(hand.activeInHierarchy, "setup: the hand did not open");
             var card = CardOnTheBoard(invocation).transform;
-            var list = (RectTransform)hand.transform;
-            var middle = Camera.main.ScreenPointToRay(RectTransformUtility.WorldToScreenPoint(null, list.TransformPoint(list.rect.center)));
-            new Plane(Vector3.up, card.position).Raycast(middle, out var distance);
-            card.position = middle.GetPoint(distance);
-            Physics.SyncTransforms();
+            PutUnder(card, hand);
 
             LongPress(card.position);
             Assert.IsFalse(BigCard().activeSelf, "the long press went through the hand");
+        }
+
+        [UnityTest, Timeout(180000)]
+        public IEnumerator test_Tap_OnTheHandOrBehindAWindow_OpensNoMenuOfTheBoard()
+        {
+            yield return EnterBoardWithTouches();
+            var invocation = MoveFromDeckToBoard();
+            yield return LayTheCards();
+            var card = CardOnTheBoard(invocation).transform;
+            var place = card.position;
+            Tap(place);
+            Assert.IsTrue(InvocationMenu().activeSelf, "setup: the tap does not reach the board");
+
+            HandButton().onClick.Invoke();
+            yield return null;
+            PutUnder(card, (GameObject)Get(Find("InGameMenuScript"), "InGameMenuScript", "handScreen"));
+            Tap(card.position);
+            Assert.IsFalse(InvocationMenu().activeSelf, "the tap went through the hand");
+            HandButton().onClick.Invoke();
+            yield return null;
+
+            Invoke(Find("GameLoop"), "OnBackPressed", Activator.CreateInstance(FindType("JDG.Domain.Events.BackButtonPressedEvent")));
+            yield return null;
+            var window = ((Component)OpenWindows().Single()).gameObject;
+            PutUnder(card, window.transform.GetChild(0).gameObject);
+            Tap(card.position);
+            Assert.IsFalse(InvocationMenu().activeSelf, "the tap went through the window");
+            MoveTo(card, place);
+            Tap(place);
+            Assert.IsFalse(InvocationMenu().activeSelf, "the board answered while a window waits for an answer");
+
+            window.GetComponentsInChildren<Button>().Single(button => button.name == "NegativeButton").onClick.Invoke();
+            yield return null;
+            Tap(place);
+            Assert.IsTrue(InvocationMenu().activeSelf, "the board does not answer once the window is closed");
+        }
+
+        [UnityTest, Timeout(180000)]
+        public IEnumerator test_Tap_OnAnEmptyPartOfTheBoard_ClosesTheAttackMenu_OneOnTheMenuDoesNot()
+        {
+            yield return EnterBoardWithTouches();
+            // player one does not attack on the first turn: the attack is player two's
+            yield return PressNextPhaseUntil(() => PhaseAndPlayer() == ("Choose", "Player2"));
+            _deck = DeckOfTheCurrentPlayer();
+            var invocation = MoveFromDeckToBoard();
+            yield return PressNextPhaseUntil(() => PhaseAndPlayer() == ("Attack", "Player2"));
+            yield return LayTheCards();
+            var card = CardOnTheBoard(invocation).transform.position;
+            Tap(card);
+            yield return null;
+            var attack = ButtonNamed("AttackButton");
+            Assert.IsTrue(attack.isActiveAndEnabled, "setup: the attack menu did not open");
+
+            InvocationMenu().transform.position = new Vector3(Screen.width / 2f, Screen.height / 2f);  // it opens where the mouse of the test is
+            yield return null;
+            PutTheFingerOn(attack.transform.position);
+            PublishTouch("OnTouch", "TouchStartedEvent");
+            Assert.IsTrue(attack.isActiveAndEnabled, "the finger that comes down on \"Attaquer\" closes its menu before the click");
+
+            PutTheFingerOn(EmptyPlaceOfTheBoard());
+            PublishTouch("OnTouch", "TouchStartedEvent");
+            Assert.IsFalse(attack.isActiveAndEnabled, "\"Attaquer\" stayed after a tap beside the cards");
+
+            Tap(card);
+            Assert.IsTrue(attack.isActiveAndEnabled, "the card does not open its menu again");
+        }
+
+        [UnityTest, Timeout(180000)]
+        public IEnumerator test_Tap_OnACardOfTheBoard_ClosesTheMenuOfTheHand_ButNotTheDetailOfACard()
+        {
+            yield return EnterBoardWithTouches();
+            var invocation = MoveFromDeckToBoard();
+            yield return LayTheCards();
+            var place = CardOnTheBoard(invocation).transform.position;
+            var menu = Find("InGameMenuScript");
+            var handMenu = (GameObject)Get(menu, "InGameMenuScript", "miniMenuCard");
+            FindType("InGameMenuScript").GetField("CurrentSelectedCard", AnyInstance).SetValue(menu, CardOfDeck("Equipment"));
+            handMenu.SetActive(true);
+            handMenu.transform.position = new Vector3(-10000f, 0f);  // away from the finger
+            yield return null;
+
+            Tap(place);
+            Assert.IsTrue(InvocationMenu().activeSelf, "setup: the tap does not reach the board");
+            Assert.IsFalse(handMenu.activeSelf, "the menu of the hand and the one of the board are open together");
+            InvocationMenu().SetActive(false);
+
+            Invoke(menu, "DetailCardClick");
+            handMenu.SetActive(true);
+            handMenu.transform.position = new Vector3(-10000f, 0f);
+            ((GameObject)Get(menu, "InGameMenuScript", "detailCardPanel")).transform.position = new Vector3(-10000f, 0f);
+            yield return null;
+            Tap(place);
+            Assert.IsTrue(handMenu.activeSelf, "a tap beside the detail of a card took its \"Retour\" away");
+            Assert.IsFalse(InvocationMenu().activeSelf, "the board answers behind the detail of a card");
+        }
+
+        [UnityTest, Timeout(180000)]
+        public IEnumerator test_BigPicture_FollowsTheFingerToAnotherCard()
+        {
+            yield return EnterBoardWithTouches();
+            var first = MoveFromDeckToBoard();
+            var second = MoveFromDeckToBoard();
+            yield return LayTheCards();
+            LongPress(CardOnTheBoard(first).transform.position);
+            yield return null;
+            yield return null;  // the picture is drawn: it can catch a touch
+            Assert.IsTrue(BigCard().activeSelf, "setup: the long press shows no picture");
+            var picture = BigCard().GetComponent<Image>();
+            var shown = picture.material;
+            PutUnder(CardOnTheBoard(second).transform, BigCard());
+
+            LongPress(CardOnTheBoard(second).transform.position);
+            Assert.AreNotSame(shown, picture.material, "the picture stays on the first card under a finger that is on another one");
+            LongPress(CardOnTheBoard(first).transform.position);
+            Assert.AreSame(shown, picture.material, "the picture does not come back with the finger");
+        }
+
+        /// <summary>Moves a card of the board behind the middle of an item of the interface.</summary>
+        private static void PutUnder(Transform card, GameObject item)
+        {
+            var rect = (RectTransform)item.transform;
+            var middle = Camera.main.ScreenPointToRay(RectTransformUtility.WorldToScreenPoint(null, rect.TransformPoint(rect.rect.center)));
+            new Plane(Vector3.up, card.position).Raycast(middle, out var distance);
+            MoveTo(card, middle.GetPoint(distance));
+        }
+
+        private static void MoveTo(Transform card, Vector3 place)
+        {
+            card.position = place;
+            Physics.SyncTransforms();
+        }
+
+        /// <summary>A point of the screen where the board shows, with neither a card nor an item of the interface.</summary>
+        private Vector2 EmptyPlaceOfTheBoard()
+        {
+            var raycasts = Get(Find("GameLoop"), "GameLoop", "_raycastService");
+            var isOverUI = FindType("RaycastService").GetMethod("IsOverUI");
+            for (var x = -50; x <= 50; x += 5)
+            for (var z = -45; z <= 45; z += 5)
+            {
+                var point = Camera.main.WorldToScreenPoint(new Vector3(x, 0f, z));
+                PutTheFingerOn(point);
+                if (!(bool)isOverUI.Invoke(null, new object[] { point }) && Invoke(raycasts, "GetTouchedCard") == null) return point;
+            }
+            throw new InvalidOperationException("setup: no empty place on the board");
         }
 
         /// <summary>Stands for the input of the touches: the finger is on a point of the screen.</summary>
@@ -241,8 +408,13 @@ namespace JDG.Acceptance.PlayMode
             _finger = (FingerSpy)finger;
             var raycasts = Get(Find("GameLoop"), "GameLoop", "_raycastService");
             FindType("RaycastService").GetField("_inputService", AnyInstance).SetValue(raycasts, finger);
+            _deck = DeckOfTheCurrentPlayer();
+        }
+
+        private IList DeckOfTheCurrentPlayer()
+        {
             var cards = Invoke(Resolve("ICardCollectionService"), "GetCurrentPlayerCards");
-            _deck = (IList)cards.GetType().GetField("Deck").GetValue(cards);
+            return (IList)cards.GetType().GetField("Deck").GetValue(cards);
         }
 
         private object CardOfDeck(string type) => _deck.Cast<object>().First(card =>
@@ -270,14 +442,23 @@ namespace JDG.Acceptance.PlayMode
 
         private void Tap(Vector3 place) => Touch(place, "OnTouch", "TouchStartedEvent");
 
-        private void LongPress(Vector3 place) => Touch(place, "OnLongTouch", "LongTouchEvent");
+        private void LongPress(Vector3 place)
+        {
+            Tap(place);  // the finger comes down first
+            Touch(place, "OnLongTouch", "LongTouchEvent");
+        }
 
         private void Touch(Vector3 place, string handler, string eventName)
         {
-            var point = Camera.main.WorldToScreenPoint(place);
-            _finger.Position = Activator.CreateInstance(FindType("JDG.Domain.ValueObjects.Vector2"), point.x, point.y);
-            Invoke(Find("GameLoop"), handler, Activator.CreateInstance(FindType("JDG.Domain.Events." + eventName)));
+            PutTheFingerOn(Camera.main.WorldToScreenPoint(place));
+            PublishTouch(handler, eventName);
         }
+
+        private void PutTheFingerOn(Vector2 point) =>
+            _finger.Position = Activator.CreateInstance(FindType("JDG.Domain.ValueObjects.Vector2"), point.x, point.y);
+
+        private static void PublishTouch(string handler, string eventName) =>
+            Invoke(Find("GameLoop"), handler, Activator.CreateInstance(FindType("JDG.Domain.Events." + eventName)));
 
         private static GameObject InvocationMenu() =>
             (GameObject)Get(Find("InvocationMenuManager"), "InvocationMenuManager", "invocationMenu");
@@ -347,6 +528,7 @@ namespace JDG.Acceptance.PlayMode
                 .Select(graphic => graphic.GetType().GetProperty("text")?.GetValue(graphic) as string).ToList();
             CollectionAssert.Contains(texts, "Fin de la partie");
             CollectionAssert.Contains(texts, message);
+            Assert.IsFalse(InvocationMenu().activeSelf, "the menu of a card stays behind the end of the game");
         }
 
         private IEnumerator PressOk()

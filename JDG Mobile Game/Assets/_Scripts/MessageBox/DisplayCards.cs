@@ -82,14 +82,16 @@ public class DisplayCards : MonoBehaviour
     /// </summary>
     public void ReleaseCards()
     {
+        // The pool goes with its scene, and the cards of the window with them
+        var holder = gameObject.scene.isLoaded ? _cardPoolService?.CardPoolHolder : null;
         foreach (var cardGameObject in associatedGameObject)
         {
             if (cardGameObject == null) continue;
 
             // Phase 9: Use injected service instead of CardPoolManager.Instance
-            if (_cardPoolService?.CardPoolHolder != null)
+            if (holder != null)
             {
-                cardGameObject.transform.SetParent(_cardPoolService.CardPoolHolder, true);
+                cardGameObject.transform.SetParent(holder, false);
             }
 
             // Phase 9: Use injected service instead of CardSelectionManager.Instance
@@ -125,7 +127,7 @@ public class DisplayCards : MonoBehaviour
 
             if (newCardObject != null)
             {
-                newCardObject.transform.SetParent(transform, true);
+                newCardObject.transform.SetParent(transform, false);
                 newCardObject.SetActive(true);
                 associatedGameObject.Add(newCardObject);
 #if UNITY_EDITOR

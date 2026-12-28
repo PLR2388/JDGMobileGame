@@ -112,6 +112,17 @@ namespace JDG.Presentation.Tests.Presenters
             Assert.AreEqual("PHASE_CHOOSE", _view.SetRoundTextCalls[0]);
         }
 
+        [TestCase(Phase.Choose, "PHASE_CHOOSE")]
+        [TestCase(Phase.Attack, "PHASE_ATTACK")]
+        public void OnPhaseChanged_EndPhase_KeepsTheNameOfThePhaseThatEnds(Phase last, string name)
+        {
+            _presenter.Initialize(PlayerId.Player1, last);
+
+            _eventBus.Publish(new PhaseChangedEvent { NewPhase = Phase.End });
+
+            Assert.AreEqual(name, _view.LastRoundText);
+        }
+
         [Test]
         public void OnPlayerTurnChanged_UpdatesPlayerText()
         {

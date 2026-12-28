@@ -150,6 +150,11 @@ public class CardSelectorConfig : UIConfig
     /// </summary>
     public System.Func<InGameCard, bool> Accepts { get; set; }
 
+    /// <summary>
+    /// Called instead of the action of the button when a choice is missing or refused.
+    /// </summary>
+    public System.Action OnMissingChoice { get; set; }
+
     public CardSelectorConfig(
         string title,
         List<InGameCard> cards,

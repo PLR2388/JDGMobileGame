@@ -44,7 +44,7 @@ namespace JDG.Acceptance.PlayMode
         private const string PlayerName = "Player";
         private const string CannotAttackMessage =
             "Cette carte ne peut pas attaquer : aucune invocation de ton adversaire ne peut être attaquée, et ton adversaire ne peut pas être attaqué tant qu'il a une invocation sur le terrain.";
-        private const string ProtectorTitle = "Choisis l'invocation qui protège Patate";
+        private const string ProtectorTitle = "Joueur 2 : Choisis l'invocation qui protège Patate";
         private const BindingFlags AnyInstance = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance;
 
         /// <summary>What the scene gives, found once the game is entered.</summary>

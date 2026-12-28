@@ -68,10 +68,6 @@ namespace OnePlayer
         // Phase 123: EventBus subscription for dialogue index changes
         private IDisposable _dialogueIndexSubscription;
 
-        // Phase 143: EventBus subscription for tutorial-specific touch handling
-        private IDisposable _touchSubscription;
-        private IDisposable _longTouchSubscription;
-
         // From the start of the attack phase to the line that asks for the attack, then once it is made: an attack out of its line
         // replaces the move the dialogue waits for, and Tentacules in the bin would open a choice without its target
         private bool _attackRefused;
@@ -89,7 +85,6 @@ namespace OnePlayer
         /// <summary>
         /// Start is called on the frame when a script is enabled just before any of the Update methods are called the first time.
         /// Phase 123: Subscribe to DialogueIndexChangedEvent for tutorial scenario triggers.
-        /// Phase 143: Subscribe to TouchStartedEvent for tutorial attack phase handling.
         /// </summary>
         protected override void Start()
         {
@@ -97,9 +92,6 @@ namespace OnePlayer
             base.Start();
             // Phase 123: Subscribe to DialogueIndexChangedEvent via EventBus
             _dialogueIndexSubscription = _eventBus?.Subscribe<DialogueIndexChangedEvent>(OnDialogueIndexChanged);
-            // Phase 143: Subscribe to TouchStartedEvent for tutorial attack phase
-            _touchSubscription = _eventBus?.Subscribe<TouchStartedEvent>(OnTutoTouch);
-            _longTouchSubscription = _eventBus?.Subscribe<LongTouchEvent>(OnTutoLongTouch);
         }
 
         /// <summary>
@@ -112,38 +104,11 @@ namespace OnePlayer
         }
 
         /// <summary>
-        /// Tutorial-specific touch handling for Attack phase.
-        /// Phase 143: Multi-step attack flow - highlight Tentacules, then attack button.
-        /// Note: Human is Player2 in the tutorial.
+        /// The attack starts again from Tentacules, which pulses again while the line waits for it.
         /// </summary>
-        private void OnTutoTouch(TouchStartedEvent evt)
+        protected override void HideInvocationMenu()
         {
-            // Only handle during Attack phase
-            if (_gameStateService.CurrentPhase != JDG.Domain.Phase.Attack || _attackRefused) return;
-
-            var cardTouch = _raycastService.GetTouchedCard();
-            if (cardTouch == null) return;
-
-            // Step 2: User (Player2) clicked on Tentacules (their attacking card)
-            if (cardTouch.Title == CardNameMappings.CardNameMap[CardNames.Tentacules]
-                && cardTouch.CardOwner == JDG.Domain.CardOwner.Player2)
-            {
-                // Deactivate Tentacules highlight
-                _eventBus?.Publish(new HighlightRequestedEvent
-                {
-                    Element = (int)HighlightElement.Tentacules,
-                    IsActivated = false
-                });
-                // Base class will show the attack menu - highlight attack button after a frame
-                StartCoroutine(HighlightAttackButtonAfterDelay());
-            }
-        }
-
-        /// <summary>
-        /// A long press hides the attack menu: the attack starts again from Tentacules, which pulses again.
-        /// </summary>
-        private void OnTutoLongTouch(LongTouchEvent evt)
-        {
+            base.HideInvocationMenu();
             if (_gameStateService.CurrentPhase != JDG.Domain.Phase.Attack || _attackRefused) return;
 
             _eventBus?.Publish(new HighlightRequestedEvent { Element = (int)HighlightElement.AttackButton, IsActivated = false });
@@ -160,6 +125,11 @@ namespace OnePlayer
         {
             if (isAttackPhase && (_attackRefused || cardTouch.Title != CardNameMappings.CardNameMap[CardNames.Tentacules])) return;
             base.HandleSingleTouch(cardTouch, currentOwner, isAttackPhase);
+
+            // The menu is open: the pulse goes from the card to "Attaquer"
+            if (!isAttackPhase || cardTouch.CardOwner != currentOwner) return;
+            _eventBus?.Publish(new HighlightRequestedEvent { Element = (int)HighlightElement.Tentacules, IsActivated = false });
+            StartCoroutine(HighlightAttackButtonAfterDelay());
         }
 
         /// <summary>
@@ -179,15 +149,11 @@ namespace OnePlayer
         /// <summary>
         /// This function is called when the MonoBehaviour will be destroyed.
         /// Phase 123: Dispose DialogueIndexChangedEvent subscription.
-        /// Phase 143: Dispose TouchStartedEvent subscription.
         /// </summary>
         protected override void OnDestroy()
         {
             // Phase 123: Dispose subscription
             _dialogueIndexSubscription?.Dispose();
-            // Phase 143: Dispose touch subscription
-            _touchSubscription?.Dispose();
-            _longTouchSubscription?.Dispose();
             // Left with the target window open: the card would pulse in the next game
             DisplayCards.CardToHighlight = null;
             // Base class handles EventBus cleanup
@@ -462,6 +428,8 @@ namespace OnePlayer
 #if UNITY_EDITOR
             Debug.Log($"TutoPlayerGameLoop.DisplayAvailableOpponent: Found {notEmptyOpponent?.Count ?? 0} valid targets");
 #endif
+            // Not HideInvocationMenu: the target pulses in the window, not Tentacules behind it
+            _invocationMenuService.Hide();
             DisplayOpponentMessageBox(notEmptyOpponent);
             // Phase 19-20: Use injected InputManager from base class instead of .Instance
             _inputManager.DisableDetectionTouch();

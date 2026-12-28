@@ -58,23 +58,24 @@ namespace Cards
                 new Vector3(-11.5f, CardYOffset, -21),
                 new Vector3(10, CardYOffset, -21),
             },
+            // Towards the middle of the board: the strip the invocation leaves free is the top of the card, with its title
             EquipmentCards = new[]
             {
-                new Vector3(-53.5f, CardYOffset, -30),
-                new Vector3(-32, CardYOffset, -30),
-                new Vector3(-11.5f, CardYOffset, -30),
-                new Vector3(10, CardYOffset, -30),
+                new Vector3(-53.5f, CardYOffset, -12),
+                new Vector3(-32, CardYOffset, -12),
+                new Vector3(-11.5f, CardYOffset, -12),
+                new Vector3(10, CardYOffset, -12),
             },
             EffectCards = new[]
             {
-                new Vector3(-53.5f, CardYOffset, -46.7f),
-                new Vector3(-32, CardYOffset, -46.7f),
-                new Vector3(-11.5f, CardYOffset, -46.7f),
-                new Vector3(10, CardYOffset, -46.7f),
+                new Vector3(-53.5f, CardYOffset, -46),
+                new Vector3(-32, CardYOffset, -46),
+                new Vector3(-11.5f, CardYOffset, -46),
+                new Vector3(10, CardYOffset, -46),
             },
             FieldCard = new Vector3(31.5f, CardYOffset, -21),
             Deck = new Vector3(52, CardYOffset, -33),
-            YellowTrash = new Vector3(31.5f, CardYOffset, -46.7f),
+            YellowTrash = new Vector3(31.5f, CardYOffset, -46),
         };
 
         private static readonly PlayerCardLocations Player2Locations = new PlayerCardLocations
@@ -88,10 +89,10 @@ namespace Cards
             },
             EquipmentCards = new[]
             {
-                new Vector3(53.5f, CardYOffset, 30),
-                new Vector3(32, CardYOffset, 30),
-                new Vector3(11.5f, CardYOffset, 30),
-                new Vector3(-10, CardYOffset, 30),
+                new Vector3(53.5f, CardYOffset, 12),
+                new Vector3(32, CardYOffset, 12),
+                new Vector3(10.5f, CardYOffset, 12),
+                new Vector3(-11, CardYOffset, 12),
             },
             EffectCards = new[]
             {
@@ -203,7 +204,7 @@ namespace Cards
         }
 
         /// <summary>
-        /// Updates the display properties and position of a card game object.
+        /// Updates the display properties and position of a card game object, turned towards the player of the side it lies on.
         /// </summary>
         /// <param name="cardGameObject"></param>
         /// <param name="position"></param>
@@ -217,7 +218,7 @@ namespace Cards
                 return;
             }
 
-            cardGameObject.transform.position = position;
+            cardGameObject.transform.SetPositionAndRotation(position, Quaternion.Euler(0, cardTag == "card1" ? 180 : 0, 0));
             var displayComponent = cardGameObject.GetComponent<PhysicalCardDisplay>();
             if (displayComponent == null)
             {

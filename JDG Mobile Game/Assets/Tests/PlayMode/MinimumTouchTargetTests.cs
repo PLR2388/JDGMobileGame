@@ -44,6 +44,16 @@ namespace JDG.PlayMode.Tests
         }
 
         [Test]
+        public void Enlarge_OnACanvasThatExpands_GrowsToo()
+        {
+            var button = MakeButton(1280f, size: new Vector2(200f, 50f), labelled: true);
+            _canvasObject.GetComponent<CanvasScaler>().screenMatchMode = CanvasScaler.ScreenMatchMode.Expand;
+
+            Assert.IsTrue(MinimumTouchTarget.Enlarge(button), "the buttons of the menus lose their minimum size");
+            Assert.AreEqual(MinimumTouchTarget.MinimumCanvasUnits(1280f), ((RectTransform)button.transform).rect.height, 0.01f);
+        }
+
+        [Test]
         public void Enlarge_ButtonInAScaledParent_MeasuresInCanvasUnits()
         {
             var button = MakeButton(2340f, size: new Vector2(200f, 50f), labelled: true, parentScale: 1.74f);

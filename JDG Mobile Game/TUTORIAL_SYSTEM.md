@@ -66,7 +66,7 @@ Defined in `Assets/_Scripts/OnePlayer/DialogueBox/NextDialogueTrigger.cs`:
 | Trigger | Description |
 |---------|-------------|
 | `Tap` | Player must tap/click to continue |
-| `Automatic` | Continues immediately after typewriter effect |
+| `Automatic` | Continues in step with the voice; typed faster, so that the whole line stays up to 0.8 s |
 | `PutCard` | Waits for player to place a card |
 | `PutEffectCard` | Waits for effect card placement |
 | `NextPhase` | Waits for next phase button click |
@@ -438,12 +438,12 @@ Step 4: TutoInvocationFunctions handles card placement
 
 **File**: `Assets/_Scripts/Services/DeckManagementService.cs` method `BuildTutorialDecks()`
 
-### Player 1 (AI) Deck:
-- Fisti, Jean-Michel Bruitages, Le Pyro-Barbare
-- Plus 27 random cards
+### Player 1 (AI) Deck (30 cards):
+- Fisti, Jean-Michel Bruitages, Le Pyro-Barbare, Fistiland, Merde magique en plastique rose (in hand)
+- Plus 25 random cards
 
-### Player 2 (Human) Deck:
-- ClichéRaciste, MusiqueDeMegaDrive, LElfette (in hand)
+### Player 2 (Human) Deck (30 cards):
+- ClichéRaciste, MusiqueDeMegaDrive, LElfette (in hand, with the first 2 random cards)
 - **Tentacules at position 0** (stays in deck to be invoked by ClichéRaciste ability)
 - Plus 26 random cards
 

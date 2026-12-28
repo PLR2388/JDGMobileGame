@@ -66,6 +66,13 @@ public class HighLightCard : MonoBehaviour
         _highlightSubscription?.Dispose();
     }
 
+    // The pulse stops with its object: it starts again from its beginning when the object comes back
+    private void OnDisable()
+    {
+        cardImage.color = defaultColor;
+        waitEndTurn = true;
+    }
+
     /// <summary>
     /// Handles HighlightRequestedEvent from EventBus.
     /// Phase 122: Replaces static UnityEvent listener.
@@ -91,7 +98,7 @@ public class HighLightCard : MonoBehaviour
     /// <summary>
     /// Checks the card's highlight status each frame and updates its visual appearance accordingly.
     /// </summary>
-    private void Update()
+    private void LateUpdate() // after the coroutine and the touches of the frame: a highlight switched off is never drawn lit
     {
         if (isActivated)
         {
@@ -115,7 +122,7 @@ public class HighLightCard : MonoBehaviour
     {
         waitEndTurn = false;
         yield return new WaitForSeconds(pulseDuration);
-        cardImage.color = pulseColor;
+        if (isActivated) cardImage.color = pulseColor; // the highlight may have gone off during the wait
         yield return new WaitForSeconds(pulseDuration);
         cardImage.color = defaultColor;
         waitEndTurn = true;

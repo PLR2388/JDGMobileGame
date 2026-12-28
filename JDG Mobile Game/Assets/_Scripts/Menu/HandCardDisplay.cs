@@ -132,8 +132,7 @@ public class HandCardDisplay : MonoBehaviour
 
         foreach (var handCard in handCards)
         {
-            var newCard = Instantiate(prefabCard, Vector3.zero, Quaternion.identity);
-            newCard.transform.SetParent(transform, true);
+            var newCard = NewCard();
 
             var cardDisplay = newCard.GetComponent<CardDisplay>();
             if (cardDisplay != null)
@@ -162,6 +161,16 @@ public class HandCardDisplay : MonoBehaviour
         AdjustRectTransformSize(handCards.Count);
     }
     
+    /// <summary>
+    /// A card in the list, at the size of the canvas and not of the pixels: the list is itself enlarged 1.25 times.
+    /// </summary>
+    protected GameObject NewCard()
+    {
+        var newCard = Instantiate(prefabCard, transform, false);
+        newCard.transform.localScale = Vector3.one * 0.8f;
+        return newCard;
+    }
+
     /// <summary>
     /// Adjusts the RectTransform size based on the number of cards.
     /// </summary>

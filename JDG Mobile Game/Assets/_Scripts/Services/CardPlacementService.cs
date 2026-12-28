@@ -26,6 +26,8 @@ using UnityEngine;
 /// </summary>
 public class CardPlacementService : ICardPlacementService
 {
+    public const int MaxInvocations = 4;
+
     private readonly ICardCollectionService _cardCollectionService;
     private readonly IPlayerStatusProvider _playerStatusProvider;
     private readonly IAudioService _audioService;
@@ -95,8 +97,7 @@ public class CardPlacementService : ICardPlacementService
 
         var currentPlayerCard = _cardCollectionService.GetCurrentPlayerCards();
 
-        // Check if field has space (max 4 invocations)
-        if (currentPlayerCard.InvocationCards.Count >= 4)
+        if (currentPlayerCard.InvocationCards.Count >= MaxInvocations)
             return false;
 
         // Add card to field and remove from hand
@@ -121,9 +122,11 @@ public class CardPlacementService : ICardPlacementService
 
         // F60: the abilities of a screen card are carried out by the screen (OnPutDown below), not by this loop
         var isScreenCard = _invocationCardScreen != null && _invocationCardScreen.IsScreenCard(card);
+        // The script of the tutorial does itself what the card says, after its own question
+        var isCarriedOutElsewhere = isScreenCard || TutorialScene.IsActive;
 
         // Phase 148: Added null-coalescing to prevent NullReferenceException
-        foreach (var ability in isScreenCard ? System.Linq.Enumerable.Empty<IAbility>() : card.ModernAbilities ?? System.Linq.Enumerable.Empty<IAbility>())
+        foreach (var ability in isCarriedOutElsewhere ? System.Linq.Enumerable.Empty<IAbility>() : card.ModernAbilities ?? System.Linq.Enumerable.Empty<IAbility>())
         {
             if (ability.CanActivate(context))
             {

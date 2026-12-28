@@ -227,6 +227,7 @@ public class TutoInGameMenuScript : InGameMenuScript
             Player = domainOwner,
             HandCards = playerCards.HandCards
         });
+        ShowFirstCardOfHand();
     }
 
     /// <summary>

@@ -1,3 +1,4 @@
+using JDG.Infrastructure.Services;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -25,6 +26,14 @@ namespace JDG.Infrastructure.Tests.Services
             });
         }
 
+        [TestCase("Assets/Scenes/Game.unity")]
+        [TestCase("Assets/Scenes/TutoPlayerGame.unity")]
+        public void ALongPress_EnlargesACardAfterSixTenthsOfASecond(string scenePath)
+        {
+            InScene(scenePath, behaviours => Assert.AreEqual(0.6f,
+                new SerializedObject(System.Array.Find(behaviours, each => each.GetType().Name == "InputManager")).FindProperty("clickDuration").floatValue, 1e-4f));
+        }
+
         [TestCase("Assets/Scenes/Game.unity", "GameLoop")]
         [TestCase("Assets/Scenes/TutoPlayerGame.unity", "TutoPlayerGameLoop")]
         public void TheLoopOfAScene_HoldsTheLargeCardImage(string scenePath, string loop)
@@ -34,6 +43,8 @@ namespace JDG.Infrastructure.Tests.Services
                 var image = value as GameObject;
                 Assert.IsNotNull(image, $"{loop}.bigImageCard is not assigned in {scenePath}: a long press shows nothing");
                 Assert.IsNotNull(image.GetComponent<UnityEngine.UI.Image>(), "the large card has no Image to draw the card on");
+                Assert.IsFalse(image.GetComponent<UnityEngine.UI.Image>().raycastTarget,
+                    "the large card catches the touch: the finger that slides to another card does not show it");
             });
         }
 
@@ -47,33 +58,50 @@ namespace JDG.Infrastructure.Tests.Services
                     each => each.name == "DetailCardPanel" && each is UnityEngine.UI.Image);
                 Assert.IsNotNull(background, $"no background on DetailCardPanel in {scenePath}");
                 Assert.LessOrEqual(background.color.maxColorComponent, 0.3f, "white texts on a light panel");
-                Assert.GreaterOrEqual(background.color.a, 0.6f, "the board shows through the panel");
+                Assert.AreEqual(1f, background.color.a, "the board shows through the panel");
             });
         }
 
         /// <summary>The atlas of the font is filled while the game runs: a character is drawn when the font file has it.</summary>
         [TestCase("Assets/Scenes/Game.unity")]
         [TestCase("Assets/Scenes/TutoPlayerGame.unity")]
-        public void TheDetailOfACard_CanDrawTheLigatureAndTheNonBreakingSpace(string scenePath)
+        public void TheDetailOfACard_CanDrawFrench(string scenePath)
         {
             InScene(scenePath, behaviours =>
+                AssertItsFontsDrawFrench(System.Array.Find(behaviours, each => each.name == "DetailCardPanel").transform));
+        }
+
+        [Test]
+        public void TheTextOfTheTutorial_CanDrawFrench()
+        {
+            InScene("Assets/Scenes/TutoPlayerGame.unity", behaviours =>
+                AssertItsFontsDrawFrench(System.Array.Find(behaviours, each => each.name == "DialogueBox").transform));
+        }
+
+        [Test]
+        public void TheMessageBox_CanDrawFrench() =>
+            AssertItsFontsDrawFrench(AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/MessageBox.prefab").transform);
+
+        private static void AssertItsFontsDrawFrench(Transform parent)
+        {
+            var fonts = new System.Collections.Generic.HashSet<Object>();
+            foreach (var text in parent.GetComponentsInChildren<UnityEngine.UI.MaskableGraphic>(true))
             {
-                var panel = System.Array.Find(behaviours, each => each.name == "DetailCardPanel").transform;
-                var fonts = new System.Collections.Generic.HashSet<Object>();
-                foreach (var text in panel.GetComponentsInChildren<UnityEngine.UI.MaskableGraphic>(true))
+                var font = new SerializedObject(text).FindProperty("m_fontAsset");
+                if (font != null) fonts.Add(font.objectReferenceValue);
+            }
+
+            Assert.IsNotEmpty(fonts, $"no text on {parent.name}");
+            foreach (var font in fonts)
+            {
+                foreach (var character in "œŒÉÈÀÇÔÙ€")
                 {
-                    var font = new SerializedObject(text).FindProperty("m_fontAsset");
-                    if (font != null) fonts.Add(font.objectReferenceValue);
+                    Assert.IsTrue(CanDraw(font, character), $"{font.name} has no « {character} »: a phone shows a square");
                 }
 
-                Assert.IsNotEmpty(fonts, "no text on DetailCardPanel");
-                foreach (var font in fonts)
-                {
-                    Assert.IsTrue(CanDraw(font, 0x153), $"{font.name} has no « œ »: a phone shows a square");
-                    Assert.IsTrue(CanDraw(font, 0xa0), $"{font.name} has no non-breaking space: a phone shows a square");
-                    Assert.IsFalse(CanDraw(font, 0x4e2d), "the check finds a Chinese character, which the font does not have");
-                }
-            });
+                Assert.IsTrue(CanDraw(font, 0xa0), $"{font.name} has no non-breaking space: a phone shows a square");
+                Assert.IsFalse(CanDraw(font, 0x4e2d), "the check finds a Chinese character, which the font does not have");
+            }
         }
 
         // The font file is read directly: asking the font asset would add the character to it and change the asset
@@ -117,6 +145,20 @@ namespace JDG.Infrastructure.Tests.Services
         }
 
         [Test]
+        public void TheCredits_AreInThePlural_AndTheirButtonIsCentred()
+        {
+            InScene("Assets/Scenes/MainScreen.unity", behaviours =>
+            {
+                var button = System.Array.Find(behaviours, each => each.name == "CreditButton").GetComponentInChildren<UnityEngine.UI.Text>(true);
+                var title = System.Array.Find(behaviours, each => each.name == "Dev").transform.parent.Find("Header").GetComponent<UnityEngine.UI.Text>();
+                Assert.AreEqual("Crédits", button.text);
+                Assert.AreEqual("Crédits", title.text);
+                Assert.AreEqual(Vector2.zero, button.rectTransform.anchoredPosition, "the label is off centre in its button");
+                Assert.AreEqual(TextAnchor.MiddleCenter, button.alignment, "the label is off centre in its rectangle");
+            });
+        }
+
+        [Test]
         public void TheCreditLines_AreInTheColumnOfTheMenuButtons()
         {
             InScene("Assets/Scenes/MainScreen.unity", behaviours =>
@@ -127,6 +169,76 @@ namespace JDG.Infrastructure.Tests.Services
                     Assert.AreEqual(693f, ((RectTransform)lines.Find(name)).anchoredPosition.x, $"{name} is off centre");
                 }
             });
+        }
+
+        [Test]
+        public void TheCreditLines_AreEvenlySpaced()
+        {
+            InScene("Assets/Scenes/MainScreen.unity", behaviours =>
+            {
+                var lines = System.Array.Find(behaviours, each => each.name == "Dev").transform.parent;
+                var heights = System.Array.ConvertAll(new[] { "Dev", "Graphiste", "Musique", "Sound Effect", "Musique2" },
+                    name => ((RectTransform)lines.Find(name)).anchoredPosition.y);
+                for (var i = 1; i < heights.Length; i++)
+                    Assert.AreEqual(48f, heights[i - 1] - heights[i], 0.01f, $"between the lines {i} and {i + 1}");
+            });
+        }
+
+        [Test]
+        public void TheChoiceOfCards_IsCentred_WithItsButtonsAtOneHeight_AndTheTextsOfPlayerOne()
+        {
+            InScene("Assets/Scenes/MainScreen.unity", behaviours =>
+            {
+                var choice = System.Array.Find(behaviours, each => each.name == "GameButton").transform.parent;
+                var title = choice.Find("Label").GetComponent<UnityEngine.UI.Text>();
+                var next = choice.Find("GameButton");
+                Assert.AreEqual(0f, title.rectTransform.anchoredPosition.x, "the title is off centre");
+                Assert.AreEqual(((RectTransform)next).anchoredPosition.y, ((RectTransform)choice.Find("BackButton")).anchoredPosition.y, "one button is higher");
+
+                // the scene holds the texts of the first opening, the language file those of every change of player
+                var service = new LocalizationService();
+                Assert.AreEqual("Choix des cartes du joueur 1", title.text);
+                Assert.AreEqual(title.text, service.GetLocalizedValue("CARD_CHOICE.TITLE.PLAYER_ONE"));
+                Assert.AreEqual("Choix des cartes du joueur 2", service.GetLocalizedValue("CARD_CHOICE.TITLE.PLAYER_TWO"));
+                Assert.AreEqual("Au joueur 2", next.GetComponentInChildren<UnityEngine.UI.Text>(true).text);
+                Assert.AreEqual("Au joueur 2", service.GetLocalizedValue("CARD_CHOICE.BUTTON.PLAYER_ONE"));
+            });
+        }
+
+        [TestCase("Assets/Scenes/Game.unity", "PutCardButton", "DetailCardButton", "AttackButton", "SpecialButton")]
+        [TestCase("Assets/Scenes/TutoPlayerGame.unity", "PutCardButton", "DetailCardButton", "AttackButton", "SpecialButton", "NextActionButton", "InHandButton")]
+        public void AButtonThatIsOff_IsOpaque_AndLooksOff(string scenePath, params string[] buttons)
+        {
+            InScene(scenePath, behaviours =>
+            {
+                foreach (var name in buttons)
+                {
+                    var colors = System.Array.Find(behaviours, each => each.name == name && each is UnityEngine.UI.Button)
+                        .GetComponent<UnityEngine.UI.Button>().colors;
+                    Assert.AreEqual(1f, colors.disabledColor.a, $"what is under {name} shows through it");
+                    Assert.LessOrEqual(colors.disabledColor.grayscale, colors.normalColor.grayscale - 0.25f, $"{name} looks as if it could be pressed");
+                }
+            });
+        }
+
+        /// <summary>The strip of an equipment that its invocation leaves free is the top of the card, for the player who reads it.</summary>
+        [Test]
+        public void TheEquipments_ShowTheirTitle_InTheColumnOfTheirInvocation()
+        {
+            const float height = 22.9f;  // of a card on the board
+            foreach (var (player, up) in new[] { ("Player1Locations", 1f), ("Player2Locations", -1f) })
+            {
+                var places = (PlayerCardLocations)typeof(global::Cards.CardLocation)
+                    .GetField(player, System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static).GetValue(null);
+                for (var slot = 0; slot < 4; slot++)
+                {
+                    var (invocation, equipment, effect) = (places.InvocationCards[slot], places.EquipmentCards[slot], places.EffectCards[slot]);
+                    Assert.AreEqual(invocation.x, equipment.x, $"{player} {slot}: the equipment is beside its invocation");
+                    Assert.GreaterOrEqual((equipment.z - invocation.z) * up, 8f, $"{player} {slot}: the title of the equipment is covered");
+                    Assert.Less(equipment.z * up + height / 2f, 0f, $"{player} {slot}: the equipment reaches the one of the opponent");
+                    Assert.Less(effect.z * up + height / 2f, invocation.z * up - height / 2f, $"{player} {slot}: the effect card is covered");
+                }
+            }
         }
 
         [Test]
@@ -150,9 +262,47 @@ namespace JDG.Infrastructure.Tests.Services
             InScene("Assets/Scenes/TutoPlayerGame.unity", behaviours =>
             {
                 var box = (RectTransform)System.Array.Find(behaviours, each => each.name == "DialogueBox").transform;
-                // 700 wide on each side of its centre: further right, it covers the "P" of "Point de vie J2"
+                // 700 wide on each side of its centre: further right, it covers the "P" of "Points de vie J2"
                 Assert.LessOrEqual(box.anchoredPosition.x + box.sizeDelta.x / 2, 630f, "the dialogue box covers the life label");
             });
+        }
+
+        [Test]
+        public void TheButtonsOfTheMenus_HaveTheirLabelInTheirMiddle()
+        {
+            InScene("Assets/Scenes/MainScreen.unity", behaviours =>
+            {
+                var labels = System.Linq.Enumerable.ToArray(System.Linq.Enumerable.Where(System.Linq.Enumerable.OfType<UnityEngine.UI.Text>(behaviours),
+                    text => text.GetComponentInParent<UnityEngine.UI.Button>(true) != null));
+                Assert.Greater(labels.Length, 15, "the labels of the menus were not found");
+                foreach (var label in labels)
+                {
+                    Assert.AreEqual(Vector2.zero, label.rectTransform.anchoredPosition, $"« {label.text} » is beside the middle of its button");
+                    Assert.AreEqual(TextAnchor.MiddleCenter, label.alignment, $"« {label.text} »");
+                }
+            });
+        }
+
+        /// <summary>
+        /// A corner of the paper around the card shows on the black panel of the detail and in the hand.
+        /// </summary>
+        [Test]
+        public void TheScansOfTheCards_HaveNoWhiteCorner()
+        {
+            var white = new System.Collections.Generic.List<string>();
+            var cards = Resources.LoadAll<global::Cards.Card>("Cards");
+            Assert.Greater(cards.Length, 160, "the cards were not found");
+            foreach (var card in cards)
+            {
+                var scan = new Texture2D(2, 2);
+                scan.LoadImage(System.IO.File.ReadAllBytes(AssetDatabase.GetAssetPath(card.MaterialCard.mainTexture)));
+                foreach (var x in new[] { 0, 2, scan.width - 3, scan.width - 1 })
+                foreach (var y in new[] { 0, 2, scan.height - 3, scan.height - 1 })
+                    if (scan.GetPixel(x, y).grayscale > 0.3f && !white.Contains(card.name)) white.Add(card.name);
+                Object.DestroyImmediate(scan);
+            }
+
+            Assert.IsEmpty(white);
         }
 
         // The check runs while the scene is open: closing it destroys what the field points to

@@ -63,7 +63,7 @@ public class PhysicalCardDisplay : MonoBehaviour
     public void Hide()
     {
         isFaceHidden = true;
-        meshRenderer.material = defaultMaterial;
+        UpdateCardDisplay();
     }
 
     /// <summary>
@@ -72,7 +72,7 @@ public class PhysicalCardDisplay : MonoBehaviour
     public void Display()
     {
         isFaceHidden = false;
-        meshRenderer.material = Card != null ? Card.MaterialCard : defaultMaterial;
+        UpdateCardDisplay();
     }
     
     /// <summary>
@@ -80,15 +80,10 @@ public class PhysicalCardDisplay : MonoBehaviour
     /// </summary>
     private void UpdateCardDisplay()
     {
-        if (isFaceHidden || card == null)
-        {
-            meshRenderer.material = defaultMaterial;
-            return;
-        }
-
-        if (card != null)
-        {
-            meshRenderer.material = card.MaterialCard;
-        }
+        var isCardShown = !isFaceHidden && card != null;
+        meshRenderer.material = isCardShown ? card.MaterialCard : defaultMaterial;
+        // The materials are transparent: without an order the card nearer to the middle of the screen covers the others.
+        // Face-down cards keep one order: they are drawn by their height in the pile.
+        meshRenderer.sortingOrder = isCardShown ? SortingOrder : 0;
     }
 }

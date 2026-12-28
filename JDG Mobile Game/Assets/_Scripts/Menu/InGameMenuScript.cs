@@ -113,7 +113,7 @@ public class InGameMenuScript : MonoBehaviour, ICardMenuView
         putCardButton.interactable = interactable;
     }
 
-    private const float ButtonGroupPosX = 600f;
+    private const float ButtonGroupPosX = 640f; // the buttons are 600 on its left: 40 stay free along the edge of the screen
     private const float ButtonGroupPosY = 400f;
     private const float ButtonGroupPosZ = 0f;
 
@@ -169,6 +169,7 @@ public class InGameMenuScript : MonoBehaviour, ICardMenuView
         CardHandlerMap[CardType.Contre] = new ContreCardHandler(this, _cardCollectionProvider, _localizationService, _eventBus);
         CardHandlerMap[CardType.Field] = new FieldCardHandler(this, _cardCollectionProvider, _localizationService, _eventBus);
         CardHandlerMap[CardType.Equipment] = new EquipmentCardHandler(this, _cardCollectionProvider, _localizationService, _eventBus);
+        if (handScreen.TryGetComponent<ScrollRect>(out var handList)) handList.onValueChanged.AddListener(_ => CloseTheMenuOfACardThatMoved(handList));
     }
 
     /// <summary>
@@ -249,11 +250,45 @@ public class InGameMenuScript : MonoBehaviour, ICardMenuView
     /// <param name="mousePosition">The position where the mini-menu should appear.</param>
     protected void DisplayMiniMenuCardAtPosition(Vector3 mousePosition)
     {
+        // The menu of a card of the board would stay behind the window that "Poser la carte" opens
+        invocationMenu.SetActive(false);
         PlaceMiniMenu(mousePosition + padding * CanvasScale);
+        if (handScreen.TryGetComponent<ScrollRect>(out var handList)) _handPlaceOfTheMenu = handList.content.anchoredPosition.x;
         if (!miniMenuCard.activeSelf)
         {
             miniMenuCard.SetActive(true);
         }
+    }
+
+    /// <summary>
+    /// Hides the menu of a card of the hand. The player touches the card again to get it back.
+    /// </summary>
+    public void HideMiniMenuCard() => miniMenuCard.SetActive(false);
+
+    public bool IsDetailOpen => detailCardPanel.activeSelf;
+
+    /// <summary>The menu of a card of the hand or of the board.</summary>
+    public bool IsMenuOfACardOpen => miniMenuCard.activeSelf || invocationMenu.activeSelf;
+
+    private const float HandMove = 10f; // less is the list that settles, not a player who moves it
+    private float _handPlaceOfTheMenu;
+
+    /// <summary>The menu does not follow the list: it would lie over another card and act on the first one.</summary>
+    private void CloseTheMenuOfACardThatMoved(ScrollRect handList)
+    {
+        if (Mathf.Abs(handList.content.anchoredPosition.x - _handPlaceOfTheMenu) > HandMove) HideMiniMenuCard();
+    }
+
+    /// <summary>
+    /// Does what "Retour" does on the open hand. False when the hand is closed, or when the tutorial holds it open.
+    /// </summary>
+    public bool CloseHand()
+    {
+        var button = inHandButton.GetComponent<Button>();
+        if (!handScreen.activeSelf || !button.interactable) return false;
+
+        button.onClick.Invoke();
+        return true;
     }
 
     /// <summary>Pixels per canvas unit: the canvas is an overlay, so its scale is the one of everything in it.</summary>
@@ -406,7 +441,14 @@ public class InGameMenuScript : MonoBehaviour, ICardMenuView
             Player = domainOwner,
             HandCards = playerCards.HandCards
         });
-        // The list keeps its position while closed, which was the other player's: a hand opens at its first card
+        ShowFirstCardOfHand();
+    }
+
+    /// <summary>
+    /// The list keeps its position while closed, in a game the other player's: a hand opens at its first card.
+    /// </summary>
+    protected void ShowFirstCardOfHand()
+    {
         if (handScreen.TryGetComponent<ScrollRect>(out var handList)) handList.horizontalNormalizedPosition = 0f;
     }
 

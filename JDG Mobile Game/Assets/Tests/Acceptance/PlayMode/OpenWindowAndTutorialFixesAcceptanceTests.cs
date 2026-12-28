@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
 using System.Reflection;
+using System.Text.RegularExpressions;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -27,6 +28,7 @@ namespace JDG.Acceptance.PlayMode
 
         private object _container;
         private object _equipment;
+        private readonly List<Action> _cleanUp = new List<Action>();  // run even when an assertion of a nested coroutine fails, unlike finally
 
         [SetUp]
         public void SetUp() => LogAssert.ignoreFailingMessages = true;  // the scenes log errors of their own at start
@@ -34,6 +36,8 @@ namespace JDG.Acceptance.PlayMode
         [TearDown]
         public void TearDown()
         {
+            _cleanUp.ForEach(action => action());
+            _cleanUp.Clear();
             LogAssert.ignoreFailingMessages = false;
             Time.captureDeltaTime = 0f;
         }
@@ -52,6 +56,21 @@ namespace JDG.Acceptance.PlayMode
             NextPhaseButton().onClick.Invoke();
             yield return null;
             Assert.AreNotEqual(before, PhaseAndPlayer(), "the phase did not pass once the window was closed");
+        }
+
+        [UnityTest, Timeout(180000)]
+        public IEnumerator test_NextPhaseButton_RefusedByAWindow_AnswersAsSoonAsTheWindowIsClosed()
+        {
+            yield return OpenEquipmentSelector();
+            yield return new WaitForSecondsRealtime(0.6f);  // no press is still held
+            var before = PhaseAndPlayer();
+
+            NextPhaseButton().onClick.Invoke();
+            ((Component)OpenWindows().Single()).GetComponentsInChildren<Button>().Single(button => button.name == "NegativeButton").onClick.Invoke();
+            for (var frame = 0; frame < 3 && AnyWindowOpen(); frame++) yield return null;
+            Assert.IsFalse(AnyWindowOpen(), "setup: the window did not close");
+            NextPhaseButton().onClick.Invoke();
+            Assert.AreNotEqual(before, PhaseAndPlayer(), "the press that a window refused holds the one made after it");
         }
 
         [UnityTest, Timeout(180000)]
@@ -116,7 +135,7 @@ namespace JDG.Acceptance.PlayMode
             yield return null;
             Assert.AreEqual(1, OpenWindowCount(), "\"Équiper une invocation\" opened a second selector");
 
-            yield return CloseWindow();  // a selector left open logs an error when the next test unloads the scene
+            yield return CloseWindow();
         }
 
         [UnityTest, Timeout(180000)]
@@ -170,8 +189,107 @@ namespace JDG.Acceptance.PlayMode
             attack.onClick.Invoke();
             yield return null;
             Assert.AreEqual(1, OpenWindowCount(), "\"Attaquer\" did not open the selector once the window was closed");
-            yield return CloseWindow();  // a selector left open logs an error when the next test unloads the scene
+            yield return CloseWindow();
         }
+
+        [UnityTest, Timeout(180000)]
+        public IEnumerator test_AttackMenu_IsNotDrawnWithTheTargetWindow_AndComesBackWithATouch([Values("Non", "Oui")] string answer)
+        {
+            yield return EnterTwoPlayerGame();
+            // player one does not attack on the first turn: the attack is player two's
+            yield return PressNextPhaseUntil(() => PhaseAndPlayer() == ("Choose", "Player2"));
+            var playerTwo = Owner("Player2");
+            var attacker = PlaceInvocation("Fantôme De Japonaise", playerTwo);
+            yield return PressNextPhaseUntil(() => PhaseAndPlayer() == ("Attack", "Player2"));
+            Invoke(attacker, "SetRemainedAttackThisTurn", 2);  // it can still attack after "Oui"
+            Invoke(Find("GameLoop"), "HandleSingleTouch", attacker, playerTwo, true);
+            yield return null;
+            Assert.IsTrue(AttackButton().isActiveAndEnabled, "setup: the menu of the attacker did not open");
+
+            Press(AttackButton());
+            yield return null;
+            Assert.AreEqual(1, OpenWindowCount(), "setup: the opponent selector did not open");
+            Assert.IsFalse(AttackMenu().activeSelf, "\"Attaquer\" is drawn with the target window");
+
+            if (answer == "Oui") Invoke(WindowCards().First(), "OnPointerClick", new object[] { null });
+            yield return Click(answer);
+            Assert.IsFalse(AnyWindowOpen(), "setup: the window did not close");
+            Assert.IsFalse(AttackMenu().activeSelf, "the menu came back by itself");
+
+            Invoke(Find("GameLoop"), "HandleSingleTouch", attacker, playerTwo, true);
+            yield return null;
+            Assert.IsTrue(AttackButton().isActiveAndEnabled && AttackButton().interactable, "a touch on the card does not bring its menu back");
+        }
+
+        [UnityTest, Timeout(180000)]
+        public IEnumerator test_Tutorial_AttackMenu_IsNotDrawnWithTheTargetWindow()
+        {
+            yield return EnterTutorialUpToTheAttack();
+            yield return Touch(BoardCard("Tentacules"));
+            Press(AttackButton());
+            yield return null;
+            Assert.AreEqual(1, OpenWindowCount(), "setup: the target window did not open");
+            Assert.IsFalse(AttackMenu().activeSelf, "\"Attaquer\" is drawn with the target window");
+            Assert.IsFalse(TentaculesIsLit(), "the card behind the window pulses, not the target");
+
+            yield return PressOk();  // no card chosen: the window waits behind the warning
+            Assert.IsFalse(AttackMenu().activeSelf, "the menu came back behind the window");
+            yield return CloseTheWarning("Tu dois choisir une carte !");
+            ClickWindowCard("Jean-Michel Bruitages");
+            yield return PressOk();
+            Assert.IsFalse(AnyWindowOpen(), "setup: the attack was not made");
+            Assert.IsFalse(AttackMenu().activeSelf, "the menu came back after the attack");
+            Assert.IsEmpty(WrongLights());
+        }
+
+        [UnityTest, Timeout(180000)]
+        public IEnumerator test_Tutorial_AttackMenuThatIsClosed_LeavesTheAwaitedMovePulsing(
+            [Values("Back, then Non", "a tap beside the cards")] string way)
+        {
+            yield return EnterTutorialUpToTheAttack();
+            var tentacules = BoardCard("Tentacules");
+            yield return Touch(tentacules);
+            Assert.IsTrue(Lit(AttackButton()), "setup: \"Attaquer\" does not pulse");
+
+            if (way == "Back, then Non")
+            {
+                Publish("BackButtonPressedEvent");
+                yield return null;
+                Assert.AreEqual(0, OpenWindowCount(), "Back asked to leave the game over the attack menu");
+                Assert.IsFalse(AttackMenu().activeSelf, "Back did not close the attack menu");
+                Assert.IsTrue(TentaculesIsLit(), "nothing tells the player what to touch once Back closed the menu");
+                Publish("BackButtonPressedEvent");
+                yield return null;
+                Assert.AreEqual(1, OpenWindowCount(), "setup: the pause window did not open");
+                yield return Touch(tentacules);
+                Assert.IsFalse(AttackMenu().activeSelf, "a touch behind the pause window opened the attack menu");
+                Assert.IsTrue(TentaculesIsLit(), "a touch behind the pause window stopped the pulse");
+                yield return CloseWindow();
+            }
+            else yield return Touch(null);
+            Assert.IsFalse(AttackMenu().activeSelf, "the attack menu is still open");
+            Assert.IsTrue(TentaculesIsLit(), "nothing tells the player what to touch");
+            Assert.IsFalse(Lit(AttackButton()), "the button that is hidden pulses");
+
+            yield return Touch(tentacules);
+            Assert.IsTrue(AttackButton().isActiveAndEnabled && Lit(AttackButton()), "the menu that is opened again does not pulse");
+            Assert.IsFalse(TentaculesIsLit(), "the card pulses with its button");
+            yield return AttackIfTheGameLetsIt();
+            Assert.IsFalse(Board("GetOpponentPlayerCards").Contains("Jean-Michel Bruitages"), "the attack can no longer be made");
+        }
+
+        [UnityTest, Timeout(180000)]
+        public IEnumerator test_FistilandQuestion_HasAFrenchTitle()
+        {
+            yield return EnterTwoPlayerGame();
+            Invoke(Resolve("JDG.Application.Services.IDialogService"), "ShowConfirmAsync", "Test");
+            yield return null;
+            var title = ((Component)OpenWindows().Single()).GetComponentsInChildren<Graphic>().Single(each => each.name == "TitleText");
+            Assert.AreEqual("Confirmation", title.GetType().GetProperty("text").GetValue(title));
+            yield return CloseWindow();
+        }
+
+        private static GameObject AttackMenu() => (GameObject)Get(Find("InvocationMenuManager"), "InvocationMenuManager", "invocationMenu");
 
         [UnityTest, Timeout(180000)]
         public IEnumerator test_AttackMenu_Closes_WhenItsCardHasAttacked()
@@ -218,7 +336,7 @@ namespace JDG.Acceptance.PlayMode
             special.onClick.Invoke();
             yield return null;
             Assert.AreEqual(1, OpenWindowCount(), "\"Action spéciale\" did not act once the window was closed");
-            yield return CloseWindow();  // a window left open logs an error when the next test unloads the scene
+            yield return CloseWindow();
         }
 
         [UnityTest, Timeout(180000)]
@@ -272,11 +390,13 @@ namespace JDG.Acceptance.PlayMode
                 .Cast<object>().Any(card => (string)card.GetType().GetProperty("Title").GetValue(card) == "Jean-Michel Bruitages");
 
             yield return PressOk();
+            yield return CloseTheWarning("Tu dois choisir une carte !");
             Assert.AreEqual(1, OpenWindowCount(), "Ok without a card closed the window");
             Assert.IsNotNull(FindType("DisplayCards").GetProperty("CardToHighlight").GetValue(null), "Ok without a card stopped the pulse");
 
             ClickWindowCard("Fisti");
             yield return PressOk();
+            yield return CloseTheWarning("Tu dois choisir une carte !");
             Assert.AreEqual(1, OpenWindowCount(), "the window closed on the wrong target");
             Assert.AreEqual(2, WindowCards().Length, "the window lost its cards");
             Assert.IsTrue(TargetIsOnTheBoard(), "setup: Jean-Michel Bruitages is not a target");
@@ -507,28 +627,8 @@ namespace JDG.Acceptance.PlayMode
         public IEnumerator test_Dialogue_LineBeforeAMove_CanBeReadBeforeItHides()
         {
             // lines under one voice: the first goes on by itself, each of the others hides until its move is made
-            var triggerType = FindType("OnePlayer.DialogueBox.NextDialogueTrigger");
-            var names = new[] { "Automatic", "PutCard", "NextPhase", "PutEffectCard", "Tap" };
-            var triggers = Array.CreateInstance(triggerType, names.Length);
-            for (var i = 0; i < names.Length; i++) triggers.SetValue(Enum.Parse(triggerType, names[i]), i);
-            var dialogue = ScriptableObject.CreateInstance(FindType("DialogueObject"));
-            Set(dialogue, "dialogue", new[] { "a", "b", "c", "d", "e" });
-            Set(dialogue, "nextDialogueTriggers", triggers);
-            Set(dialogue, "audioClips", new[] { AudioClip.Create("voice", 4410, 1, 44100, false) });
-            Set(dialogue, "soundDialogueIndex", new[] { 0 });
-
-            var box = new GameObject("dialogue", typeof(RectTransform), typeof(CanvasGroup));
-            box.SetActive(false);
-            var label = new GameObject("label", typeof(RectTransform)).AddComponent(FindType("TMPro.TextMeshProUGUI"));
-            label.transform.SetParent(box.transform, false);
-            box.AddComponent(FindType("TypewriterEffect"));
-            var ui = box.AddComponent(FindType("DialogueUI"));
+            var (box, ui, dialogue, triggers, Text) = BuildDialogue(0.1f, ("a", "Automatic"), ("b", "PutCard"), ("c", "NextPhase"), ("d", "PutEffectCard"), ("e", "Tap"));
             var group = box.GetComponent<CanvasGroup>();
-            Set(ui, "dialogueBox", box);
-            Set(ui, "textLabel", label);
-            Set(ui, "testDialogue", dialogue);
-            Set(ui, "dialogueCanvasGroup", group);
-            string Text() => (string)label.GetType().GetProperty("text").GetValue(label);
 
             try
             {
@@ -563,6 +663,85 @@ namespace JDG.Acceptance.PlayMode
             }
         }
 
+        /// <summary>An inactive dialogue box out of any scene, its lines under one voice; it starts once it is activated.</summary>
+        private static (GameObject box, Component ui, Object dialogue, Array triggers, Func<string> text) BuildDialogue(
+            float voiceSeconds, params (string text, string trigger)[] lines)
+        {
+            var triggerType = FindType("OnePlayer.DialogueBox.NextDialogueTrigger");
+            var triggers = Array.CreateInstance(triggerType, lines.Length);
+            for (var i = 0; i < lines.Length; i++) triggers.SetValue(Enum.Parse(triggerType, lines[i].trigger), i);
+            var dialogue = ScriptableObject.CreateInstance(FindType("DialogueObject"));
+            Set(dialogue, "dialogue", lines.Select(line => line.text).ToArray());
+            Set(dialogue, "nextDialogueTriggers", triggers);
+            Set(dialogue, "audioClips", new[] { AudioClip.Create("voice", (int)(44100 * voiceSeconds), 1, 44100, false) });
+            Set(dialogue, "soundDialogueIndex", new[] { 0 });
+
+            var box = new GameObject("dialogue", typeof(RectTransform), typeof(CanvasGroup));
+            box.SetActive(false);
+            var label = new GameObject("label", typeof(RectTransform)).AddComponent(FindType("TMPro.TextMeshProUGUI"));
+            label.transform.SetParent(box.transform, false);
+            box.AddComponent(FindType("TypewriterEffect"));
+            var ui = box.AddComponent(FindType("DialogueUI"));
+            Set(ui, "dialogueBox", box);
+            Set(ui, "textLabel", label);
+            Set(ui, "testDialogue", dialogue);
+            Set(ui, "dialogueCanvasGroup", box.GetComponent<CanvasGroup>());
+            return (box, ui, dialogue, triggers, () => (string)label.GetType().GetProperty("text").GetValue(label));
+        }
+
+        [UnityTest, Timeout(60000)]
+        public IEnumerator test_Dialogue_LineThatGoesOnByItself_StaysToBeRead_AndTheNextOneStartsWithTheVoice()
+        {
+            Time.captureDeltaTime = 1f / 60f;
+            // 100 characters in 4 s, the speed a line without a voice has too: the lines start at 0, 1.2 and 3.6 s
+            var lines = new[] { new string('a', 30), new string('b', 60), new string('c', 10) };
+            var (box, _, dialogue, _, text) = BuildDialogue(4f, (lines[0], "Automatic"), (lines[1], "Automatic"), (lines[2], "Tap"));
+            var (started, whole) = (new float[3], new float[3]);
+
+            try
+            {
+                box.SetActive(true);
+                var start = Time.time;
+                while (whole[2] == 0f && Time.time - start < 8f)
+                {
+                    yield return null;
+                    var line = text().Length == 0 ? -1 : text()[0] - 'a';
+                    if (line < 0) continue;
+                    if (started[line] == 0f) started[line] = Time.time - start;
+                    if (whole[line] == 0f && text() == lines[line]) whole[line] = Time.time - start;
+                }
+            }
+            finally
+            {
+                Object.Destroy(box);
+                Object.Destroy(dialogue);
+            }
+
+            Assert.Greater(whole[2], 0f, "setup: the dialogue did not reach its last line");
+            Assert.AreEqual(1.2f, started[1], 0.12f, "the second line left the voice");
+            Assert.AreEqual(3.6f, started[2], 0.15f, "the third line left the voice");
+            Assert.GreaterOrEqual(started[1] - whole[0], 0.35f, "a short line is gone as soon as it is written");
+            Assert.GreaterOrEqual(started[2] - whole[1], 0.75f, "a long line is gone as soon as it is written");
+            Assert.AreEqual(0.4f, whole[2] - started[2], 0.1f, "a line that waits for a tap is written at another speed");
+        }
+
+        [Test]
+        public void test_Tap_IsAFingerThatComesDown_NotOneThatStays()
+        {
+            var hasNewTouch = FindType("DialogueUI").Assembly.GetType("InputManager").GetMethod("HasNewTouch", BindingFlags.NonPublic | BindingFlags.Static);
+            Assert.IsNotNull(hasNewTouch, "a finger kept down counts as a tap at every frame");
+            bool IsTap(params TouchPhase[] fingers) =>
+                (bool)hasNewTouch.Invoke(null, new object[] { fingers.Select(phase => new Touch { phase = phase }).ToArray() });
+
+            Assert.IsFalse(IsTap());
+            Assert.IsTrue(IsTap(TouchPhase.Began));
+            foreach (var kept in new[] { TouchPhase.Stationary, TouchPhase.Moved, TouchPhase.Ended, TouchPhase.Canceled })
+            {
+                Assert.IsFalse(IsTap(kept), $"{kept} counts as a tap");
+                Assert.IsTrue(IsTap(kept, TouchPhase.Began), $"a second finger does not count beside one that is {kept}");
+            }
+        }
+
         [UnityTest, Timeout(180000)]
         public IEnumerator test_Tutorial_HandUnderTheDialogue_AnswersWhileTheLineIsWritten()
         {
@@ -577,7 +756,7 @@ namespace JDG.Acceptance.PlayMode
             var canvas = box.GetComponentInParent<Canvas>().rootCanvas;
             var corners = new Vector3[4];
             ((RectTransform)box).GetWorldCorners(corners);
-            var firstHits = new List<GameObject>();
+            var touched = new List<GameObject>();
             for (var x = 0.05f; x < 1f; x += 0.1f)
             {
                 var point = Vector3.Lerp(Vector3.Lerp(corners[0], corners[1], 0.5f), Vector3.Lerp(corners[3], corners[2], 0.5f), x);
@@ -587,13 +766,14 @@ namespace JDG.Acceptance.PlayMode
                 };
                 var hits = new List<RaycastResult>();
                 EventSystem.current.RaycastAll(finger, hits);
-                if (hits.Any(hit => hit.gameObject.GetComponentInParent(FindType("OnHover")) != null)) firstHits.Add(hits[0].gameObject);
+                touched.AddRange(hits.Select(hit => hit.gameObject));
             }
+            var card = ((List<GameObject>)Get(Find("TutoHandCardDisplay"), "HandCardDisplay", "CreatedCards")).First();
+            Assert.IsTrue(TouchedFirst(card.transform.position).IsChildOf(card.transform), "the card does not take its touch");
 
             Assert.AreEqual(13, Line(), "setup: the line is over");
             Assert.AreEqual(1f, box.GetComponent<CanvasGroup>().alpha, "setup: the text is no longer shown");
-            Assert.IsNotEmpty(firstHits, "setup: no card of the hand is under the text");
-            Assert.IsEmpty(firstHits.Where(hit => hit.transform.IsChildOf(box)).Select(hit => hit.name), "the text takes the touches meant for the cards");
+            Assert.IsEmpty(touched.Where(hit => hit.transform.IsChildOf(box)).Select(hit => hit.name), "the text takes the touches meant for what is under it");
         }
 
         [UnityTest, Timeout(180000)]
@@ -647,6 +827,324 @@ namespace JDG.Acceptance.PlayMode
             Assert.AreEqual(1f, box.GetComponent<CanvasGroup>().alpha, "setup: the text is no longer shown");
             Assert.IsTrue(AttackButton().isActiveAndEnabled, "setup: the attack menu did not open");
             AssertOrder(true);
+
+            yield return AttackIfTheGameLetsIt();
+            Press(NextPhaseButton());
+            yield return WaitForLine(37);
+            AssertOrder(false);
+            yield return WaitForLine(38);
+            Press(HandButton());
+            yield return null;
+            ClickCard(CardsOf("GetCurrentPlayerCards", "HandCards").Single(card => TitleOf(card) == "Musique de Mega Drive"));
+            yield return null;
+            Assert.AreEqual(1f, box.GetComponent<CanvasGroup>().alpha, "setup: the text is no longer shown");
+            Assert.IsTrue(ButtonNamed("PutCardButton").isActiveAndEnabled, "setup: the menu of the effect card did not open");
+            AssertOrder(true);
+            yield return AssertPulsesFromItsBeginning(ButtonNamed("PutCardButton"));  // its first menu was closed during a pulse
+
+            Press(ButtonNamed("PutCardButton"));
+            yield return null;
+            Press(HandButton());
+            yield return WaitForLine(39);
+            AssertOrder(false);
+            CollectionAssert.AreEqual(order, box.parent.Cast<Transform>().Where(order.Contains), "the canvas did not get its order back");
+        }
+
+        [UnityTest, Timeout(180000)]
+        public IEnumerator test_Tutorial_Text_IsNeverDrawnWithTheDetailOfACard_AndComesBackAsItWas()
+        {
+            yield return EnterTutorialWithShortLines();
+            var (box, drawnTogether) = WatchTheText();
+            var group = box.GetComponent<CanvasGroup>();
+            yield return WaitForLine(13);
+            Press(HandButton());
+            yield return null;
+            yield return OpenDetail();
+            Assert.AreEqual(0f, group.alpha, "the text shows with the detail of the card");
+            yield return new WaitForSeconds(4.5f);  // longer than the line is written and read
+            Press(ButtonNamed("DetailCardButton"));  // "Retour"
+            yield return null;
+            Assert.AreEqual(13, Line(), "setup: the line is over");
+            Assert.AreEqual(1f, group.alpha, "the line nobody could read does not come back");
+            Assert.IsFalse(group.blocksRaycasts, "the text that asks for a move keeps the touches from the cards under it");
+            Assert.Less(box.GetSiblingIndex(), ButtonNamed("DetailCardButton").transform.parent.parent.GetSiblingIndex(), "the text came back over the menus");
+
+            yield return new WaitForSeconds(2f);
+            Assert.AreEqual(0f, group.alpha, "setup: the text did not hide for the move");
+            yield return OpenDetail();
+            Press(ButtonNamed("DetailCardButton"));
+            yield return null;
+            Assert.AreEqual(0f, group.alpha, "a text that was hidden is shown when the detail closes");
+            Assert.IsEmpty(drawnTogether.Distinct());
+
+            IEnumerator OpenDetail()
+            {
+                ClickCard(CardsOf("GetCurrentPlayerCards", "HandCards").Single(card => TitleOf(card) == "Cliché Raciste"));
+                yield return null;
+                Press(ButtonNamed("DetailCardButton"));
+                yield return null;
+                Assert.IsTrue(((GameObject)Get(Find("TutoInGameMenuScript"), "InGameMenuScript", "detailCardPanel")).activeSelf, "setup: the detail did not open");
+            }
+        }
+
+        [UnityTest, Timeout(180000)]
+        public IEnumerator test_Tutorial_Text_IsNeverDrawnWithTheBigPicture_AndComesBackAsItWas(
+            [Values("a line that waits for a tap", "a line that asks for a move")] string line)
+        {
+            var asksForAMove = line == "a line that asks for a move";
+            if (asksForAMove)
+            {
+                yield return EnterTutorialWithShortLines();
+                yield return WaitForLine(13);
+            }
+            else yield return EnterTutorial();  // the space key is not pressed: it stays at its first line
+
+            var (box, drawnTogether) = WatchTheText();
+            var group = box.GetComponent<CanvasGroup>();
+            var picture = (GameObject)Get(Find("TutoPlayerGameLoop"), "GameLoop", "bigImageCard");
+            var layer = box.GetSiblingIndex();
+            Assert.AreEqual(1f, group.alpha, "setup: the text is not shown");
+            Assert.AreEqual(!asksForAMove, group.blocksRaycasts, "setup: the line is not the expected one");
+            PutAFingerOnTheBoard().Card = CardsOf("GetCurrentPlayerCards", "HandCards").First();
+            Publish("TouchStartedEvent");
+            Publish("LongTouchEvent");
+            yield return null;
+            Assert.IsTrue(picture.activeInHierarchy, "setup: the long press shows no picture");
+            Assert.AreEqual(0f, group.alpha, "the text shows with the big picture");
+            Publish("TouchEndedEvent");
+            yield return null;
+            Assert.IsFalse(picture.activeInHierarchy, "setup: the picture stayed");
+            Assert.AreEqual(1f, group.alpha, "the text did not come back");
+            Assert.AreEqual(!asksForAMove, group.blocksRaycasts, "the text does not hold the touches as before");
+            Assert.AreEqual(layer, box.GetSiblingIndex(), "the text came back in another layer");
+            Assert.IsEmpty(drawnTogether.Distinct());
+        }
+
+        /// <summary>Looks at each drawn frame for the text together with what a touch opens.</summary>
+        private (Transform box, List<string> drawnTogether) WatchTheText()
+        {
+            var box = ((GameObject)Get(Find("DialogueUI"), "DialogueUI", "dialogueBox")).transform;
+            var opened = new[]
+            {
+                (GameObject)Get(Find("TutoInGameMenuScript"), "InGameMenuScript", "detailCardPanel"),
+                (GameObject)Get(Find("TutoPlayerGameLoop"), "GameLoop", "bigImageCard")
+            };
+            var drawnTogether = new List<string>();
+            void Look() => drawnTogether.AddRange(opened.Where(each => each.activeInHierarchy && box.GetComponent<CanvasGroup>().alpha > 0f)
+                .Select(each => "the text was drawn with " + each.name));
+            AtEachDrawnFrame(Look);
+            return (box, drawnTogether);
+        }
+
+        [UnityTest, Timeout(180000)]
+        public IEnumerator test_Tutorial_PutCardButton_PulsesAgain_AfterTheDetailWasOpenedAndClosed()
+        {
+            yield return EnterTutorialWithShortLines();
+            yield return WaitForLine(13);
+            var put = ButtonNamed("PutCardButton");
+            void ClickTheCard() => ClickCard(CardsOf("GetCurrentPlayerCards", "HandCards").Single(card => TitleOf(card) == "Cliché Raciste"));
+            Press(HandButton());
+            yield return null;
+            ClickTheCard();
+            yield return AssertPulsesFromItsBeginning(put);
+            for (var until = Time.time + 1.5f; put.image.color != Color.green && Time.time < until;) yield return null;
+            Assert.AreEqual(Color.green, put.image.color, "setup: the detail is not opened during a pulse");
+
+            Press(ButtonNamed("DetailCardButton"));
+            yield return null;
+            Press(ButtonNamed("DetailCardButton"));  // "Retour"
+            yield return null;
+            ClickTheCard();
+            yield return AssertPulsesFromItsBeginning(put);
+        }
+
+        private static IEnumerator AssertPulsesFromItsBeginning(Button button)
+        {
+            Assert.IsTrue(button.isActiveAndEnabled, $"setup: {button.name} is not shown");
+            Assert.AreEqual(Color.white, button.image.color, $"{button.name} comes back lit");
+            foreach (var colour in new[] { Color.green, Color.white })
+            {
+                for (var until = Time.time + 1.5f; button.image.color != colour && Time.time < until;) yield return null;
+                Assert.AreEqual(colour, button.image.color, $"{button.name} does not pulse");
+            }
+        }
+
+        [UnityTest, Timeout(180000)]
+        public IEnumerator test_CardDetail_NeverDrawsTheTextsOfTheScene([Values("Game", "TutoPlayerGame")] string scene)
+        {
+            var template = new[] { "Titre de la carte", "Short description", "Every Family", "Carte <TYPE>", "Text de la description", "6000", "3000" };
+            var fields = new[] { "titleCardText", "shortDescriptionText", "familyText", "cardTypeText", "descriptionText", "attackText", "defenseText" };
+            Component description = null;
+            var drawn = new List<string>();
+            var frames = 0;
+            string[] Texts() => fields.Select(field => (Component)Get(description, "UpdateDescription", field))
+                .Where(text => text.gameObject.activeInHierarchy)
+                .Select(text => (string)text.GetType().GetProperty("text").GetValue(text)).ToArray();
+            void FindThePanel(Scene loaded, LoadSceneMode _)
+            {
+                if (loaded.name == scene) description = (Component)Find("UpdateDescription");
+            }
+            void Look()
+            {
+                if (description == null) return;
+                frames++;
+                if (description.gameObject.activeInHierarchy) drawn.AddRange(Texts().Intersect(template));
+            }
+
+            SceneManager.sceneLoaded += FindThePanel;
+            _cleanUp.Add(() => SceneManager.sceneLoaded -= FindThePanel);
+            AtEachDrawnFrame(Look);
+
+            yield return scene == "Game" ? EnterTwoPlayerGame() : EnterTutorial();
+            Assert.Greater(frames, 0, "setup: no frame was looked at");
+            Assert.IsEmpty(drawn.Distinct(), "drawn when the scene loads");
+
+            var menu = Find(scene == "Game" ? "InGameMenuScript" : "TutoInGameMenuScript");
+            var factory = Resolve("JDG.Application.Services.ICardFactory");
+            foreach (var (create, name) in new[]
+                     {
+                         ("CreateInvocationCard", "Cliché Raciste"), ("CreateInvocationCard", "Cliché Raciste"),
+                         ("CreateEffectCard", "Musique de Mega Drive"), ("CreateInvocationCard", "Tentacules")
+                     })
+            {
+                Set(menu, "CurrentSelectedCard", Invoke(factory, create, Asset(name), Owner("Player1")));
+                Invoke(menu, "DetailCardClick");
+                var atOnce = Texts();
+                yield return null;
+                yield return null;
+                CollectionAssert.AreEqual(Texts(), atOnce, $"the first frame of {name} has other texts");
+                Assert.AreEqual(TitleOf(Asset(name)), atOnce[0], "the detail names another card");
+                Assert.AreEqual(create == "CreateInvocationCard" ? 7 : 4, atOnce.Length, $"setup: texts shown for {name}");
+                Invoke(menu, "DetailCardClick");  // "Retour"
+                yield return null;
+            }
+            Assert.IsEmpty(drawn.Distinct());
+        }
+
+        [UnityTest, Timeout(180000)]
+        public IEnumerator test_Tutorial_Hand_OpensAtItsFirstCard_WhenItIsOpenedAgain()
+        {
+            yield return EnterTutorial();
+            var menu = Find("TutoInGameMenuScript");
+            var list = ((GameObject)Get(menu, "InGameMenuScript", "handScreen")).GetComponent<ScrollRect>();
+            Invoke(menu, "ClickHandCard");
+            yield return new WaitForSeconds(0.5f);
+            list.horizontalNormalizedPosition = 1f;
+            yield return new WaitForSeconds(0.5f);
+            Assert.Greater(list.horizontalNormalizedPosition, 0.5f, "setup: the hand is not scrolled away from its start");
+
+            Invoke(menu, "ClickHandCard");
+            yield return null;
+            Invoke(menu, "ClickHandCard");
+            yield return new WaitForSeconds(0.5f);
+            Assert.AreEqual(0f, list.horizontalNormalizedPosition, 0.01f, "the hand opened where it had been left");
+        }
+
+        [UnityTest, Timeout(180000)]
+        public IEnumerator test_Tutorial_ClicheRaciste_PutDown_BringsTentaculesOnce_AndWritesNoWarning()
+        {
+            yield return EnterTutorialWithShortLines();
+            yield return WaitForLine(13);
+            string[] Titles(string pile) => CardsOf("GetCurrentPlayerCards", pile).Select(TitleOf).ToArray();
+            var warnings = WarningsAndErrors();
+
+            yield return PutCardDown("Cliché Raciste");
+            CollectionAssert.AreEqual(new[] { "Cliché Raciste" }, Titles("InvocationCards"), "before the answer");
+            CollectionAssert.Contains(Titles("Deck"), "Tentacules", "before the answer");
+            yield return PressOk();
+            yield return null;
+
+            CollectionAssert.AreEqual(new[] { "Cliché Raciste", "Tentacules" }, Titles("InvocationCards"));
+            CollectionAssert.DoesNotContain(Titles("Deck"), "Tentacules");
+            Assert.IsEmpty(warnings);
+        }
+
+        /// <summary>What the game writes from now to the end of the test.</summary>
+        private List<string> WarningsAndErrors()
+        {
+            var written = new List<string>();
+            void Note(string message, string _, LogType type) { if (type != LogType.Log) written.Add(message); }
+            UnityEngine.Application.logMessageReceived += Note;
+            _cleanUp.Add(() => UnityEngine.Application.logMessageReceived -= Note);
+            return written;
+        }
+
+        private void AtEachDrawnFrame(Canvas.WillRenderCanvases look)
+        {
+            Canvas.willRenderCanvases += look;
+            _cleanUp.Add(() => Canvas.willRenderCanvases -= look);
+        }
+
+        [UnityTest, Timeout(180000)]
+        public IEnumerator test_Tutorial_Decks_HoldThirtyCards_AndDealTheCardsOfTheScript()
+        {
+            yield return EnterMainScreen();
+            var decks = Decks();
+            Invoke(decks, "BuildTutorialDecks");
+            string[] Deck(string name) => ((IEnumerable)decks.GetType().GetProperty(name).GetValue(decks)).Cast<object>().Select(TitleOf).ToArray();
+            var (one, two) = (Deck("Player1DeckCards"), Deck("Player2DeckCards"));
+
+            // cards are drawn from the end
+            CollectionAssert.AreEqual(new[] { "Fisti", "Jean-Michel Bruitages", "Le Pyro-Barbare", "Fistiland", "Merde magique en plastique rose" },
+                one.Reverse().Take(5));
+            CollectionAssert.AreEqual(new[] { "Cliché Raciste", "Musique de Mega Drive", "L'Elfette" }, two.Reverse().Take(3));
+            Assert.AreEqual("Tentacules", two[0], "Tentacules would be drawn before Cliché Raciste calls it");
+            CollectionAssert.AllItemsAreUnique(one);
+            CollectionAssert.AllItemsAreUnique(two);
+            Assert.AreEqual((30, 30), (one.Length, two.Length), "cards in each deck");
+        }
+
+        [UnityTest, Timeout(60000)]
+        public IEnumerator test_Highlight_IsNeverDrawnLit_OnceSwitchedOff_AndPulsesAgainWhenItsObjectComesBack(
+            [Values("HighLightButton", "HighLightCard", "HighLightPhysicalCard", "HighLightPlane", "HightLightText")] string type)
+        {
+            var onTheBoard = type is "HighLightPhysicalCard" or "HighLightPlane";
+            var target = onTheBoard ? GameObject.CreatePrimitive(PrimitiveType.Quad) : new GameObject("target", typeof(RectTransform));
+            if (type == "HightLightText") target.AddComponent(FindType("TMPro.TextMeshProUGUI"));
+            else if (!onTheBoard) target.AddComponent<Image>();
+            if (type == "HighLightButton") target.AddComponent<Button>();
+            var highlight = target.AddComponent(FindType(type));
+            Color Colour() => onTheBoard ? target.GetComponent<MeshRenderer>().material.color : target.GetComponent<Graphic>().color;
+            // the text blinks: its pulse is to disappear
+            bool IsLit() => Colour() == (type == "HightLightText" ? Color.clear : Color.green);
+            var drawn = new List<bool>();
+            void Look() => drawn.Add(IsLit());
+            AtEachDrawnFrame(Look);
+            _cleanUp.Add(() => Object.Destroy(target));
+            IEnumerator WaitUntilLit(string message)
+            {
+                drawn.Clear();
+                for (var until = Time.time + 3f; !drawn.Contains(true) && Time.time < until;) yield return null;
+                CollectionAssert.Contains(drawn, true, message);
+            }
+            IEnumerator SwitchOffAndLook(string message)
+            {
+                Set(highlight, "isActivated", false);  // after the updates of the frame, as a line of the dialogue does
+                drawn.Clear();
+                yield return new WaitForSeconds(1.2f);
+                Assert.Greater(drawn.Count, 0, "setup: no frame was looked at");
+                CollectionAssert.DoesNotContain(drawn, true, message);
+            }
+
+            Time.captureDeltaTime = 1f / 60f;
+            Set(highlight, "isActivated", true);
+            yield return WaitUntilLit("setup: it does not pulse");
+            yield return SwitchOffAndLook("switched off while lit");
+
+            Set(highlight, "isActivated", true);
+            yield return new WaitForSeconds(type == "HightLightText" ? 0.7f : 0.2f);
+            yield return SwitchOffAndLook("switched off during the wait before it lights up");
+
+            Set(highlight, "isActivated", true);
+            yield return WaitUntilLit("setup: it does not pulse again");
+            target.SetActive(false);
+            yield return null;
+            drawn.Clear();
+            target.SetActive(true);
+            Assert.IsFalse(IsLit(), "it comes back lit");
+            yield return new WaitForSeconds(0.3f);
+            CollectionAssert.DoesNotContain(drawn, true, "it does not start again from its beginning");
+            yield return WaitUntilLit("it does not pulse once its object has come back");
         }
 
         [UnityTest, Timeout(60000)]
@@ -748,8 +1246,8 @@ namespace JDG.Acceptance.PlayMode
                 }
                 if (Line() != line) (line, lineSince) = (Line(), Time.time);
 
-                if (holdSince >= 0f && Time.time - holdSince >= 2f && TouchIsDetected()) Publish("LongTouchEvent");
-                if (holdSince >= 0f && Time.time - holdSince >= 2.1f)
+                if (holdSince >= 0f && Time.time - holdSince >= 0.6f && TouchIsDetected()) Publish("LongTouchEvent");
+                if (holdSince >= 0f && Time.time - holdSince >= 0.7f)
                 {
                     Publish("TouchEndedEvent");
                     holdSince = -1f;
@@ -814,9 +1312,18 @@ namespace JDG.Acceptance.PlayMode
             object Pulsing() => FindType("DisplayCards").GetProperty("CardToHighlight").GetValue(null);
             Assert.AreEqual("Jean-Michel Bruitages", Pulsing(), "setup: the target window did not open");
 
-            LogAssert.ignoreFailingMessages = true;  // the window that goes with its scene no longer finds the pool of its cards
+            var written = WarningsAndErrors();
+            // Unity chooses what goes first with a scene: here the pool goes before the window, and a card of the window after it
+            var card = Object.Instantiate(WindowCards().First().gameObject);
+            Object.DontDestroyOnLoad(card);
+            _cleanUp.Add(() => Object.Destroy(card));
+            var shownCard = FindType("CardDisplay").GetProperty("InGameCard");
+            shownCard.SetValue(card.GetComponent(shownCard.DeclaringType), shownCard.GetValue(WindowCards().First().GetComponent(shownCard.DeclaringType)));
+            ((List<GameObject>)Get(((Component)OpenWindows().Single()).GetComponentInChildren(FindType("DisplayCards")), "DisplayCards", "associatedGameObject")).Add(card);
+            Object.DestroyImmediate(Find("CardPoolManager"));
             yield return LeaveTheTutorial();
             Assert.IsNull(Pulsing(), "the target of the tutorial would pulse in a two-player game");
+            Assert.IsEmpty(written.Where(message => message.Contains("CardPoolManager")), "the window that goes with its scene looks for the pool of its cards");
         }
 
         [UnityTest, Timeout(180000)]
@@ -839,7 +1346,6 @@ namespace JDG.Acceptance.PlayMode
             yield return EnterMainScreen();
             Invoke(Decks(), "ResetDeckPools");  // they outlive the scenes: as at the start of the game, whatever ran before
             var offered = OfferedCards();
-            LogAssert.ignoreFailingMessages = true;  // the window that goes with its scene no longer finds the pool of its cards
 
             switch (way)
             {
@@ -873,6 +1379,13 @@ namespace JDG.Acceptance.PlayMode
 
         private IEnumerator LeaveTheTutorial()
         {
+            if (AnyWindowOpen())
+            {
+                // Back waits for the answer to a window: the scene goes without it
+                Invoke(Get(Find("TutoPlayerGameLoop"), "GameLoop", "_sceneLoaderService"), "LoadMainScreen");
+                yield return WaitForScene("MainScreen");
+                yield break;
+            }
             Publish("BackButtonPressedEvent");
             yield return null;
             Press(TopWindow().GetComponentsInChildren<Button>().Single(button => button.name == "PositiveButton"));
@@ -943,22 +1456,103 @@ namespace JDG.Acceptance.PlayMode
         }
 
         [UnityTest, Timeout(180000)]
-        public IEnumerator test_Back_PressedTwice_OpensOnePauseWindow_AndAsksAgainAfterNon()
+        public IEnumerator test_Back_AnswersNonToThePauseWindow_AndAsksAgainAfterIt()
         {
             yield return EnterTwoPlayerGame();
 
-            PressBack();
+            for (var time = 1; time <= 2; time++)
+            {
+                PressBack();
+                yield return null;
+                Assert.AreEqual(1, OpenWindowCount(), $"Back did not open the pause window, time {time}");
+                PressBack();
+                yield return null;
+                Assert.AreEqual(0, OpenWindowCount(), $"Back did not close the pause window, time {time}");
+                Assert.AreEqual("Game", SceneManager.GetActiveScene().name, "Back left the game");
+            }
+
             PressBack();
             yield return null;
+            Press(TopWindow().GetComponentsInChildren<Button>().Single(button => button.name == "PositiveButton"));
+            yield return null;
+            PressBack();
+            Assert.IsFalse(AnyWindowOpen(), "Back asks again while the menu loads");
+            yield return WaitForScene("MainScreen");
+        }
+
+        [UnityTest, Timeout(180000)]
+        public IEnumerator test_Back_DoesNotOpenThePauseWindow_OverAWindowThatWaitsForAnAnswer()
+        {
+            yield return OpenEquipmentSelector();
+
             PressBack();
             yield return null;
-            Assert.AreEqual(1, OpenWindowCount(), "Back opened a pause window over the first one");
+            Assert.AreEqual(1, OpenWindowCount(), "Back opened the pause window over a choice");
 
             yield return CloseWindow();
+            PressBack();  // closes the hand
             PressBack();
             yield return null;
-            Assert.AreEqual(1, OpenWindowCount(), "Back did not ask again after \"Non\"");
-            yield return CloseWindow();  // a window left open logs an error when the next test unloads the scene
+            Assert.AreEqual(1, OpenWindowCount(), "Back does not ask to leave once the choice is made");
+            yield return CloseWindow();
+        }
+
+        [UnityTest, Timeout(180000)]
+        public IEnumerator test_Back_ClosesTheMenuOfACard_ThenTheHand_BeforeItAsksToLeave()
+        {
+            yield return EnterTwoPlayerGame();
+            yield return PressNextPhaseUntil(() => PhaseAndPlayer().Item1 == "Choose");
+            var playerOne = Owner("Player1");
+            Invoke(Find("GameLoop"), "HandleSingleTouch", PlaceInvocation("Sangoku", playerOne), playerOne, false);
+            yield return null;
+            Assert.IsTrue(AttackMenu().activeSelf, "setup: the menu of the card on the board did not open");
+            PressBack();
+            yield return null;
+            Assert.IsFalse(AttackMenu().activeSelf, "Back did not close the menu of the card on the board");
+            Assert.AreEqual(0, OpenWindowCount(), "Back asked to leave the game over the menu of a card");
+
+            var menu = Find("InGameMenuScript");
+            var miniMenu = (GameObject)Get(menu, "InGameMenuScript", "miniMenuCard");
+            var card = Invoke(Resolve("JDG.Application.Services.ICardFactory"), "CreateInvocationCard", Asset("Fantôme De Japonaise"), playerOne);
+            Invoke(menu, "ClickHandCard");
+            yield return null;
+            ClickCard(card);
+            Assert.IsTrue(miniMenu.activeSelf, "setup: the menu of the card in the hand did not open");
+            var hand = (GameObject)Get(menu, "InGameMenuScript", "handScreen");
+            PressBack();
+            yield return null;
+            Assert.IsFalse(miniMenu.activeSelf, "Back did not close the menu of the card in the hand");
+            Assert.IsTrue(hand.activeSelf, "the hand closed with the menu of its card");
+            Assert.AreEqual(0, OpenWindowCount(), "Back asked to leave the game over the hand");
+            ClickCard(card);
+            Assert.IsTrue(miniMenu.activeSelf, "a touch on the card does not bring its menu back");
+
+            PressBack();
+            PressBack();
+            yield return null;
+            Assert.IsFalse(hand.activeSelf, "Back did not close the hand");
+            Assert.IsTrue(((GameObject)Get(menu, "InGameMenuScript", "backgroundInformation")).activeSelf, "the board did not come back");
+            Assert.AreEqual(0, OpenWindowCount(), "Back asked to leave the game with the hand");
+            PressBack();
+            yield return null;
+            Assert.AreEqual(1, OpenWindowCount(), "Back does not ask to leave once nothing is open");
+            yield return CloseWindow();
+        }
+
+        [UnityTest, Timeout(180000)]
+        public IEnumerator test_MenusOfTheBoardAndOfTheHand_AreNotOpenTogether()
+        {
+            yield return EnterTwoPlayerGame();
+            yield return PressNextPhaseUntil(() => PhaseAndPlayer().Item1 == "Choose");
+            var playerOne = Owner("Player1");
+            var card = PlaceInvocation("Sangoku", playerOne);
+            Invoke(Find("InGameMenuScript"), "ClickHandCard");
+            yield return null;
+            Invoke(Find("GameLoop"), "HandleSingleTouch", card, playerOne, false);  // the board shows beside the hand
+            Assert.IsTrue(AttackMenu().activeSelf, "setup: the menu of the card on the board did not open");
+
+            ClickCard(Invoke(Resolve("JDG.Application.Services.ICardFactory"), "CreateInvocationCard", Asset("Fantôme De Japonaise"), playerOne));
+            Assert.IsFalse(AttackMenu().activeSelf, "a menu of the board would stay behind the window that \"Poser la carte\" opens");
         }
 
         [UnityTest, Timeout(180000)]
@@ -973,7 +1567,11 @@ namespace JDG.Acceptance.PlayMode
 
             PressBack();
             yield return null;
-            Assert.AreEqual(1, OpenWindowCount(), "Back did not ask to leave once the detail was closed");
+            Assert.IsFalse(((GameObject)Get(Find("InGameMenuScript"), "InGameMenuScript", "handScreen")).activeSelf, "Back did not close the hand");
+            Assert.AreEqual(0, OpenWindowCount(), "Back asked to leave the game with the hand");
+            PressBack();
+            yield return null;
+            Assert.AreEqual(1, OpenWindowCount(), "Back did not ask to leave once the detail and the hand were closed");
             yield return CloseWindow();
         }
 
@@ -1031,6 +1629,869 @@ namespace JDG.Acceptance.PlayMode
             Assert.AreSame(Asset("Frangipanus"), shownCard, "the detail still shows the first card");
             Assert.AreEqual(shownCard.GetType().GetProperty("Title").GetValue(shownCard),
                 title.GetType().GetProperty("text").GetValue(title), "the panel still names the first card");
+        }
+
+        [UnityTest, Timeout(180000)]
+        public IEnumerator test_MessageBox_CanBeReadOnItsParchment_AndEveryMessageFits()
+        {
+            yield return EnterTwoPlayerGame();
+            using var screen = new ScreenPicture(2340, 1080);
+            yield return null;
+            yield return OpenMessageBox();
+            var window = ((Component)OpenWindows().Single()).transform;
+            window.position = OverlayCanvas().transform.position;  // it opens at the centre of a screen that batch mode does not have
+            yield return null;
+            var title = TextNamed(window, "TitleText");
+            var body = TextNamed(window, "DescriptionText");
+            foreach (var text in new[] { title, body }) ((Behaviour)text).enabled = false;
+            var picture = screen.Take();
+            _cleanUp.Add(() => Object.Destroy(picture));
+            var wrong = new List<string>();
+            foreach (var text in new[] { title, body })
+            {
+                var contrast = ScreenPicture.LowestContrast(picture, OnScreen(text), ((Graphic)text).color);
+                if (contrast < 4.5f) wrong.Add($"{text.name} on the parchment: {contrast:0.0} to 1");
+                ((Behaviour)text).enabled = true;
+            }
+
+            var longest = Resources.LoadAll<ScriptableObject>("Cards").Select(TitleOf).OrderByDescending(name => name.Length).First();
+            var json = Resources.Load<TextAsset>("Localization/fr").text;
+            string[] Values(string part) => Regex.Matches(part, "\"\\w+\"\\s*:\\s*\"((?:[^\"\\\\]|\\\\.)*)\"").Cast<Match>()
+                .Select(match => Regex.Unescape(match.Groups[1].Value)).ToArray();
+            var messages = Values(json);
+            var titles = Values(Regex.Match(json, "\"CARDS_SELECTOR_TITLE\": \\{(.*?)\\n  \\}", RegexOptions.Singleline).Groups[1].Value);
+            Assert.Greater(titles.Length, 10, "setup: the titles of the selectors were not read");
+            Assert.Greater(messages.Length, 100, "setup: the messages were not read");
+            // a mark after a letter is a plural, the first and the last one are names, the others numbers
+            IEnumerable<string> Filled(IEnumerable<string> texts) => texts.SelectMany(text => new[] { longest, "Squalala !" }.Select(name =>
+                Regex.Replace(Regex.Replace(text, "(?<=\\w)\\{\\d\\}", "s"), "\\{[12]\\}", "10").Replace("{0}", name).Replace("{3}", name))).Distinct();
+            foreach (var (text, message) in Filled(messages).Select(message => (body, message)).Concat(Filled(titles).Select(message => (title, message))))
+            {
+                Write(text, message);
+                if (!Fits(text)) wrong.Add($"does not fit in {text.name}: {message}");
+                wrong.AddRange(BadLines(text).Select(line => $"{line} in: {message}"));
+            }
+            CollectionAssert.IsEmpty(wrong);
+        }
+
+        [UnityTest, Timeout(180000)]
+        public IEnumerator test_HandAndMessageBox_LookTheSame_OnEveryScreen([Values("Game", "TutoPlayerGame")] string scene)
+        {
+            yield return scene == "Game" ? EnterTwoPlayerGame() : EnterTutorial();
+            var menu = Find("InGameMenuScript");
+            var wrong = new List<string>();
+            foreach (var (width, height) in new[] { (800, 480), (1600, 720), (2340, 1080), (2560, 1600) })
+            {
+                using var screen = new ScreenPicture(width, height);
+                yield return null;
+                Invoke(menu, "ClickHandCard");
+                yield return null;
+                yield return null;  // the cards of the opening before are gone, the new ones are laid out
+                var cards = ((List<GameObject>)Get(Find("HandCardDisplay"), "HandCardDisplay", "CreatedCards"))
+                    .Select(card => OnScreen(card.transform)).ToArray();
+                var view = OnScreen(((GameObject)Get(menu, "InGameMenuScript", "handScreen")).transform);
+                var share = cards[0].width / (cards[1].xMin - cards[0].xMin);
+                if (Mathf.Abs(share - 0.762f) > 0.01f) wrong.Add($"{width}x{height}: a card takes {share:P0} of its place, 76 % at 2340x1080");
+                if (cards[0].yMin < view.yMin || cards[0].yMax > view.yMax) wrong.Add($"{width}x{height}: the cards of the hand are cut");
+                Invoke(menu, "ClickHandCard");
+
+                yield return OpenMessageBox();
+                var box = OnScreen(((Component)OpenWindows().Single()).transform.GetChild(0));
+                if (Mathf.Abs(box.width / width - 0.419f) > 0.01f) wrong.Add($"{width}x{height}: the window takes {box.width / width:P0} of the screen, 42 % at 2340x1080");
+                if (box.xMin < 0f || box.yMin < 0f || box.xMax > width || box.yMax > height) wrong.Add($"{width}x{height}: the window is out of the screen, {box}");
+                yield return CloseMessageBox();
+            }
+            CollectionAssert.IsEmpty(wrong);
+        }
+
+        /// <summary>The board follows the camera and the labels the canvas: their relation must not change with the shape of the screen.</summary>
+        [UnityTest, Timeout(180000)]
+        public IEnumerator test_Board_IsWhole_AndClearOfTheLabels_OnEveryScreen([Values("Game", "TutoPlayerGame")] string scene)
+        {
+            yield return scene == "Game" ? EnterTwoPlayerGame() : EnterTutorial();
+            if (scene == "TutoPlayerGame") ((Component)Find("DialogueUI")).gameObject.SetActive(false);
+            var camera = Camera.main;
+            var board = camera.transform.parent.GetComponent<Renderer>().bounds;
+            var card = ((Component)Object.FindFirstObjectByType(FindType("PhysicalCardDisplay"))).GetComponent<Renderer>().bounds.size;
+            Assert.AreEqual(22.9f, card.z, 0.1f, "setup: the size of a card");
+            var places = new List<(string name, Vector3 centre)>();
+            foreach (var player in new[] { "Player1Locations", "Player2Locations" })
+            {
+                var all = FindType("CardLocation").GetField(player, BindingFlags.NonPublic | BindingFlags.Static).GetValue(null);
+                foreach (var field in all.GetType().GetFields())
+                {
+                    if (field.GetValue(all) is Vector3 one) places.Add(($"{player}.{field.Name}", one));
+                    else places.AddRange(((Vector3[])field.GetValue(all)).Select((place, slot) => ($"{player}.{field.Name}[{slot}]", place)));
+                }
+                places.AddRange(places.Where(each => each.name == player + ".YellowTrash").Select(each => (each.name + " of 20 cards", each.centre + Vector3.up * 1.9f)).ToArray());
+            }
+            var labels = new[] { "CurrentPlayerText", "PhaseText", "LifePointP1Label", "LifePointP1Text", "LifePointP2Label", "LifePointP2Text" }.Select(name => TextNamed(null, name))
+                .Concat(new Component[] { NextPhaseButton(), HandButton() }).ToArray();
+
+            var wrong = new List<string>();
+            foreach (var (width, height) in new[] { (800, 480), (2560, 1600), (1280, 720), (2340, 1080), (2400, 1080), (2520, 1080) })
+            {
+                using var screen = new ScreenPicture(width, height);
+                yield return null;
+                yield return null;
+                var texts = labels.Select(each => (each.name, place: Ink(each))).ToArray();
+                foreach (var (name, place) in texts)
+                    if (place.xMin < 0f || place.yMin < 0f || place.xMax > width || place.yMax > height) wrong.Add($"{width}x{height}: {name} is out of the screen, {place}");
+
+                camera.aspect = (float)width / height;
+                for (var side = 1; side <= 2; side++)
+                {
+                    Rect OnBoard(Vector3 centre, Vector3 size)
+                    {
+                        var a = camera.WorldToViewportPoint(centre - new Vector3(size.x, 0f, size.z) / 2f);
+                        var b = camera.WorldToViewportPoint(centre + new Vector3(size.x, 0f, size.z) / 2f);
+                        return Rect.MinMaxRect(Mathf.Min(a.x, b.x) * width, Mathf.Min(a.y, b.y) * height, Mathf.Max(a.x, b.x) * width, Mathf.Max(a.y, b.y) * height);
+                    }
+                    var drawn = OnBoard(board.center, board.size);
+                    foreach (var (name, place) in places.Select(each => (each.name, OnBoard(each.centre, card))).Append(("the board", drawn)))
+                    {
+                        var margin = name.EndsWith("20 cards", StringComparison.Ordinal) ? 0f : 0.005f * height;  // a pile rises towards the camera
+                        if (place.yMin < margin || place.yMax > height - margin || place.xMin < 0f || place.xMax > width)
+                            wrong.Add($"{width}x{height}, side {side}: {name} goes from {place.yMin:0.0} to {place.yMax:0.0}");
+                    }
+                    foreach (var (name, place) in texts)
+                        if (place.Overlaps(drawn)) wrong.Add($"{width}x{height}, side {side}: {name} is over the board, {place}");
+                    camera.transform.Rotate(0f, 0f, 180f);  // the screen turns with the player
+                }
+                camera.ResetAspect();
+            }
+            CollectionAssert.IsEmpty(wrong);
+        }
+
+        /// <summary>Where a text is written, or a button is drawn, on the screen.</summary>
+        private static Rect Ink(Component graphic)
+        {
+            if (!(graphic.GetType().GetProperty("textBounds")?.GetValue(graphic) is Bounds written)) return OnScreen(graphic);
+            var min = graphic.transform.TransformPoint(written.min);
+            var max = graphic.transform.TransformPoint(written.max);
+            return Rect.MinMaxRect(min.x, min.y, max.x, max.y);
+        }
+
+        [UnityTest, Timeout(180000)]
+        public IEnumerator test_Hand_HasOneBackground_AndAScrollBarOnlyWhenItScrolls([Values("Game", "TutoPlayerGame")] string scene)
+        {
+            yield return scene == "Game" ? EnterTwoPlayerGame() : EnterTutorial();
+            using var screen = new ScreenPicture(2340, 1080);
+            yield return null;
+            Invoke(Find("InGameMenuScript"), "ClickHandCard");
+            yield return null;
+            var display = Find("HandCardDisplay");
+            var panel = ((Component)display).GetComponentInParent<ScrollRect>();
+            var bar = panel.horizontalScrollbar;
+            var deck = CardsOf("GetCurrentPlayerCards", "Deck");
+            foreach (var count in new[] { 1, 3, 4, 8 })
+            {
+                var hand = (IList)Activator.CreateInstance(typeof(ObservableCollection<>).MakeGenericType(FindType("InGameCard")));
+                foreach (var card in deck.Take(count)) hand.Add(card);
+                Invoke(display, "BuildCards", hand);
+                for (var frame = 0; frame < 3; frame++) yield return null;
+
+                var backgrounds = panel.GetComponentsInChildren<Image>()
+                    .Where(image => image.enabled && image.GetComponentInParent(FindType("OnHover")) == null && image.GetComponentInParent<Scrollbar>() == null);
+                CollectionAssert.AreEqual(new[] { panel.name }, backgrounds.Select(image => image.name).ToArray(), $"backgrounds behind {count} cards");
+                Assert.AreEqual(count > 3, bar.gameObject.activeSelf, $"the scroll bar under {count} cards");
+                if (count > 3) Assert.Less(bar.size, 1f, "the handle fills its bar");
+            }
+        }
+
+        [UnityTest, Timeout(180000)]
+        public IEnumerator test_CardDetail_WritesItsCardsAtOneSize_InWholeAndWellBrokenLines([Values("Game", "TutoPlayerGame")] string scene)
+        {
+            yield return scene == "Game" ? EnterTwoPlayerGame() : EnterTutorial();
+            var menu = Find(scene == "Game" ? "InGameMenuScript" : "TutoInGameMenuScript");
+            ((GameObject)Get(menu, "InGameMenuScript", "detailCardPanel")).SetActive(true);
+            var panel = (Component)Find("UpdateDescription");
+            var card = FindType("CardDisplay").GetProperty("Card");
+            Component Shown(string field) => (Component)Get(panel, "UpdateDescription", field);
+            var sizes = new Dictionary<string, List<float>> { ["shortDescriptionText"] = new List<float>(), ["descriptionText"] = new List<float>() };
+            var wrong = new List<string>();
+            var cards = Resources.LoadAll<ScriptableObject>("Cards");
+            Assert.AreEqual(166, cards.Length, "setup: cards");
+            foreach (var each in cards)
+            {
+                card.SetValue(panel.GetComponent(FindType("CardDisplay")), each);
+                Invoke(panel, "Refresh");
+                foreach (var field in new[] { "titleCardText", "shortDescriptionText", "descriptionText", "familyText" })
+                {
+                    var text = Shown(field);
+                    if (!text.gameObject.activeInHierarchy || string.IsNullOrEmpty(Drawn(text))) continue;
+                    if (!Fits(text)) wrong.Add($"{TitleOf(each)}: {field} does not fit");
+                    wrong.AddRange(BadLines(text).Select(line => $"{TitleOf(each)}: {field}: {line}"));
+                    if (sizes.TryGetValue(field, out var list)) list.Add((float)text.GetType().GetProperty("fontSize").GetValue(text));
+                }
+            }
+            foreach (var pair in sizes)
+            {
+                Debug.Log($"[sizes] {scene} {pair.Key}: " + string.Join(", ", pair.Value.GroupBy(size => size)
+                    .OrderByDescending(group => group.Key).Select(group => $"{group.Key:0.##} x{group.Count()}")));
+            }
+            CollectionAssert.IsEmpty(wrong);
+            Assert.IsTrue(sizes["shortDescriptionText"].All(size => size == 32f), "the descriptions have several sizes");
+            Assert.GreaterOrEqual(sizes["descriptionText"].Count(size => size == 32f), 135, "most rule texts do not have the same size");
+            Assert.LessOrEqual(sizes["descriptionText"].Max(), 32f, "a rule text is larger than the others");
+            Assert.GreaterOrEqual(sizes["descriptionText"].Min(), 27f, "a rule text is much smaller than the others");
+        }
+
+        [UnityTest, Timeout(180000)]
+        public IEnumerator test_CardDetail_LinesItsLabelsUpWithTheirValues_AwayFromTheEdge([Values("Game", "TutoPlayerGame")] string scene)
+        {
+            yield return scene == "Game" ? EnterTwoPlayerGame() : EnterTutorial();
+            var menu = Find(scene == "Game" ? "InGameMenuScript" : "TutoInGameMenuScript");
+            Set(menu, "CurrentSelectedCard", Invoke(Resolve("JDG.Application.Services.ICardFactory"), "CreateInvocationCard",
+                Asset("Cliché Raciste"), Owner("Player1")));
+            Invoke(menu, "DetailCardClick");
+            yield return null;
+            yield return null;
+            var panel = ((GameObject)Get(menu, "InGameMenuScript", "detailCardPanel")).transform;
+            var unit = panel.lossyScale.x;
+            // where the pen starts, where it stops, and the line it writes on, in units of the canvas
+            (float start, float end, float line) Pen(string name)
+            {
+                var text = TextNamed(panel, name);
+                var drawn = Characters(text).Where(each => (bool)CharacterField(each, "isVisible")).ToArray();
+                float X(object character, string field) => text.transform.TransformPoint((float)CharacterField(character, field), 0f, 0f).x / unit;
+                return (X(drawn.First(), "origin"), X(drawn.Last(), "xAdvance"),
+                    text.transform.TransformPoint(0f, (float)CharacterField(drawn.First(), "baseLine"), 0f).y / unit);
+            }
+
+            var wrong = new List<string>();
+            void Near(float expected, float actual, string what)
+            {
+                if (Mathf.Abs(expected - actual) > 1.5f) wrong.Add($"{what}: {actual:0.#} instead of {expected:0.#}");
+            }
+            Near(Pen("Title Text").start, Pen("DescriptionLabel").start, "« Description » starts under the title");
+            var gap = Pen("AttackText").start - Pen("AttackLabel").end;
+            foreach (var (label, value) in new[] { ("AttackLabel", "AttackText"), ("DefenseLabel", "DefenseText"), ("FamilyLabel", "FamilyText") })
+            {
+                Near(gap, Pen(value).start - Pen(label).end, $"distance of {value} from its label");
+                Near(Pen(label).line, Pen(value).line, $"line of {value}");
+            }
+            Near(Pen("AttackLabel").line, Pen("DefenseLabel").line, "line of the defence");
+
+            var corners = new Vector3[4];
+            foreach (RectTransform button in ((GameObject)Get(menu, "InGameMenuScript", "miniMenuCard")).transform)
+            {
+                button.GetWorldCorners(corners);
+                if (corners[0].x / unit < 30f) wrong.Add($"{button.name} touches the edge of the screen");
+                if (corners[2].x > OnScreen(panel.GetComponent<Image>()).xMin) wrong.Add($"{button.name} goes over the panel");
+            }
+            CollectionAssert.IsEmpty(wrong);
+        }
+
+        [UnityTest, Timeout(180000)]
+        public IEnumerator test_LifeLabels_AreInThePlural_AndWhole([Values("Game", "TutoPlayerGame")] string scene)
+        {
+            yield return scene == "Game" ? EnterTwoPlayerGame() : EnterTutorial();
+            foreach (var player in new[] { "1", "2" })
+            {
+                var label = TextNamed(null, $"LifePointP{player}Label");
+                Assert.AreEqual($"Points de vie J{player}", Drawn(label));
+                Assert.IsTrue(Fits(label), $"the label of player {player} is cut");
+                Assert.AreEqual(1, Lines(label).Count, $"the label of player {player} takes two lines");
+                if (scene == "Game") continue;
+                var box = OnScreen(((Component)Find("DialogueUI")).transform.Find("Image").GetComponent<Image>());
+                Assert.LessOrEqual(box.xMax, OnScreen(label).xMin, "the dialogue box covers the label");
+            }
+        }
+
+        [UnityTest, Timeout(180000)]
+        public IEnumerator test_Tutorial_Lines_NeverBreakBeforeAFrenchSign_NorWhileTheyAreWritten()
+        {
+            yield return EnterTutorial();
+            var ui = (MonoBehaviour)Find("DialogueUI");
+            var lines = (string[])FindType("DialogueObject").GetProperty("Dialogue").GetValue(Get(ui, "DialogueUI", "testDialogue"));
+            var label = (Component)Get(ui, "DialogueUI", "textLabel");
+            ui.StopAllCoroutines();
+            ((MonoBehaviour)Get(ui, "DialogueUI", "typewriterEffect")).StopAllCoroutines();
+            var wrong = new List<string>();
+            foreach (var line in lines)
+            {
+                for (var length = 1; length <= line.Length; length++)
+                {
+                    Write(label, line.Substring(0, length));
+                    wrong.AddRange(BadLines(label).Select(bad => $"{bad} in: {line.Substring(0, length)}"));
+                }
+                Assert.AreEqual(line, label.GetType().GetProperty("text").GetValue(label), "the text itself changed");
+                Assert.AreEqual(line.Length, Drawn(label).Length, "what is drawn has another length");
+            }
+            CollectionAssert.IsEmpty(wrong);
+        }
+
+        [TestCase("Quoi ?! Non ; si : « oui »", "Quoi~?! Non~; si~: «~oui~»")]
+        [TestCase("la carte \" Tentacules \" et la carte \" Fisti \" !", "la carte \"~Tentacules~\" et la carte \"~Fisti~\"~!")]
+        [TestCase("la carte \" Tent", "la carte \"~Tent")]  // while it is being written
+        [TestCase("<color=\"red\">Attention</color> : <b>non</b> !", "<color=\"red\">Attention</color>~: <b>non</b>~!")]
+        [TestCase("le chèque de 42 € pour", "le chèque de 42~€ pour")]
+        [TestCase("plus de 30 cartes !", "plus de 30~cartes~!")]
+        [TestCase("1 étoile d'ATQ", "1~étoile d'ATQ")]
+        [TestCase("30 / 30", "30 / 30")]
+        [TestCase("<size=30>Le joueur 1</size> gagne", "<size=30>Le joueur 1</size> gagne")]
+        [TestCase("rien, ici", "rien, ici")]
+        [TestCase("", "")]
+        [TestCase(null, null)]
+        public void test_FrenchSpacing_KeepsASignWithItsWord(string written, string drawn)
+        {
+            var type = FindType("FrenchSpacing");
+            Assert.AreEqual(drawn?.Replace('~', '\x00a0'),
+                type.GetMethod("PreprocessText").Invoke(Activator.CreateInstance(type), new object[] { written }));
+        }
+
+        /// <summary>The warning is over the window it speaks of, which waits.</summary>
+        private static IEnumerator CloseTheWarning(string message)
+        {
+            Assert.AreEqual(2, OpenWindowCount(), "a confirmation without a card gets one warning over its window");
+            CollectionAssert.Contains(TextsOf(TopWindow()), message);
+            yield return PressOk();
+        }
+
+        private static string[] TextsOf(Component window) => window.GetComponentsInChildren<Graphic>()
+            .Select(graphic => graphic.GetType().GetProperty("text")?.GetValue(graphic) as string).Where(text => text != null).ToArray();
+
+        [UnityTest, Timeout(180000)]
+        public IEnumerator test_ChoiceWindow_ConfirmedWithoutItsCards_WarnsOnce_AndDoesNothing(
+            [Values("OkButton", "PositiveButton")] string button, [Values(1, 2)] int number)
+        {
+            yield return EnterTwoPlayerGame();
+            var done = new List<int>();
+            var optionsType = FindType("JDG.Application.Services.CardSelectorOptions");
+            var options = Activator.CreateInstance(optionsType);
+            Action<object> single = card => done.Add(card == null ? 0 : 1);
+            Action<List<object>> several = cards => done.Add(cards.Count);
+            var name = button == "OkButton" ? "Ok" : "Positive";
+            // the service outlives the scenes: a card can be left in it
+            Invoke(Resolve("JDG.Application.Services.ICardSelectionService"), "SelectCard", CardsOf("GetCurrentPlayerCards", "Deck").Last());
+            foreach (var (property, value) in new (string, object)[]
+                     {
+                         ("Title", "Test"), ("Cards", CardsOf("GetCurrentPlayerCards", "Deck").Take(3).ToList()), ("NumberCardSelection", number),
+                         ($"Show{name}Button", true), (number == 1 ? $"On{name}Single" : $"On{name}Multiple", number == 1 ? single : (object)several)
+                     })
+                optionsType.GetProperty(property).SetValue(options, value);
+            var dialogs = FindType("JDG.Application.Services.IDialogService");
+            dialogs.GetMethod("ShowCardSelector").Invoke(Resolve(dialogs.FullName), new[] { OverlayCanvas().transform, options });
+            yield return null;
+            var window = TopWindow();
+            void Confirm() => window.GetComponentsInChildren<Button>().Single(each => each.name == button).onClick.Invoke();
+            var warning = number == 1 ? "Tu dois choisir une carte !" : "Tu dois choisir 2 cartes !";
+
+            Confirm();
+            yield return null;
+            yield return CloseTheWarning(warning);
+            if (number == 2)
+            {
+                Invoke(WindowCards().First(), "OnPointerClick", new object[] { null });
+                Confirm();
+                yield return null;
+                yield return CloseTheWarning(warning);
+            }
+            else Invoke(WindowCards().First(), "OnPointerClick", new object[] { null });
+            Assert.IsEmpty(done, "the choice was carried out without its cards");
+            Assert.AreEqual(1, OpenWindowCount(), "the window closed without its cards");
+
+            if (number == 2) Invoke(WindowCards().Last(), "OnPointerClick", new object[] { null });
+            Confirm();
+            yield return null;
+            CollectionAssert.AreEqual(new[] { number }, done, "the choice was not carried out once, with its cards");
+            Assert.IsFalse(AnyWindowOpen(), "the window stayed open");
+        }
+
+        [UnityTest, Timeout(180000)]
+        public IEnumerator test_EquipmentAndAttack_ConfirmedWithoutATarget_SayThatOneIsNeeded()
+        {
+            yield return OpenEquipmentSelector();
+            yield return Click("Oui");
+            yield return CloseTheWarning("Tu dois choisir une carte !");
+            yield return CloseWindow();
+
+            yield return PressNextPhaseUntil(() => PhaseAndPlayer() == ("Choose", "Player2"));
+            var attacker = PlaceInvocation("Fantôme De Japonaise", Owner("Player2"));
+            yield return PressNextPhaseUntil(() => PhaseAndPlayer() == ("Attack", "Player2"));
+            Invoke(Find("GameLoop"), "HandleSingleTouch", attacker, Owner("Player2"), true);
+            yield return null;
+            Press(AttackButton());
+            yield return null;
+            yield return Click("Oui");
+            yield return CloseTheWarning("Tu dois choisir une carte !");
+            Assert.IsFalse(NextPhaseButton().isActiveAndEnabled, "the turn can go on behind the window of the target");
+            yield return CloseWindow();
+        }
+
+        [UnityTest, Timeout(180000)]
+        public IEnumerator test_CardMenu_Closes_WhenTheHandMoves_NotOnATapWithoutMovement(
+            [Values("Game", "TutoPlayerGame")] string scene, [Values("list", "scroll bar")] string way)
+        {
+            if (scene == "Game")
+            {
+                yield return EnterTwoPlayerGame();
+                yield return PressNextPhaseUntil(() => PhaseAndPlayer().Item1 == "Choose");
+            }
+            else
+            {
+                yield return EnterTutorialWithShortLines();
+                yield return WaitForLine(13);
+            }
+            var menu = Find("InGameMenuScript");
+            var miniMenu = (GameObject)Get(menu, "InGameMenuScript", "miniMenuCard");
+            var hand = ((GameObject)Get(menu, "InGameMenuScript", "handScreen")).GetComponent<ScrollRect>();
+            Press(HandButton());
+            yield return null;
+            var card = scene == "Game" ? CardsOf("GetCurrentPlayerCards", "HandCards").First()
+                : CardsOf("GetCurrentPlayerCards", "HandCards").Single(each => TitleOf(each) == "Cliché Raciste");
+            ClickCard(card);
+            for (var frame = 0; frame < 20; frame++) yield return null;
+            Assert.IsTrue(miniMenu.activeSelf, "the menu closed by itself");
+
+            var before = hand.horizontalNormalizedPosition;
+            if (way == "list") hand.content.anchoredPosition += new Vector2(-150f, 0f);
+            else hand.horizontalScrollbar.value = 0.5f;
+            yield return null;
+            yield return null;
+            Assert.AreNotEqual(before, hand.horizontalNormalizedPosition, "setup: the hand did not move");
+            Assert.IsFalse(miniMenu.activeSelf, "the menu of a card floats over another one");
+
+            ClickCard(card);
+            for (var frame = 0; frame < 20; frame++) yield return null;
+            Assert.IsTrue(miniMenu.activeSelf, "a touch does not bring the menu back where the hand is now");
+            Invoke(menu, "DetailCardClick");
+            for (var frame = 0; frame < 5; frame++) yield return null;
+            Assert.IsTrue(miniMenu.activeSelf, "the detail lost its \"Retour\"");
+        }
+
+        [UnityTest, Timeout(180000)]
+        public IEnumerator test_Tutorial_LinesThatGoOnByThemselves_WaitForTheAnswerToAWindow()
+        {
+            yield return EnterTutorialWithShortLines();
+            yield return WaitForLine(5);
+            yield return OpenMessageBox();
+            var line = Line();
+            yield return new WaitForSeconds(5f);
+            Assert.AreEqual(line, Line(), "the tutorial went on behind the window");
+
+            yield return CloseMessageBox();
+            for (var until = Time.time + 10f; Line() == line && Time.time < until;) yield return null;
+            Assert.AreEqual(line + 1, Line(), "the tutorial does not go on once the window is closed");
+        }
+
+        [UnityTest, Timeout(180000)]
+        public IEnumerator test_Tutorial_TentaculesIsReached_WhileTheLineOfTheAttackIsWritten()
+        {
+            yield return EnterTutorialUpToTheAttack();
+            Assert.AreEqual(1f, Dialogue().alpha, "setup: the line is not on the screen");
+            Assert.IsFalse(Dialogue().blocksRaycasts, "the text takes the touch meant for Tentacules, which it covers");
+        }
+
+        private static CanvasGroup Dialogue() => (CanvasGroup)Get(Find("DialogueUI"), "DialogueUI", "dialogueCanvasGroup");
+
+        [UnityTest, Timeout(180000)]
+        public IEnumerator test_Tutorial_ClicheRaciste_AnnouncesTentacules_WithoutAQuestion()
+        {
+            yield return EnterTutorialWithShortLines();
+            yield return WaitForLine(13);
+            yield return PutCardDown("Cliché Raciste");
+            var texts = TextsOf(TopWindow());
+            CollectionAssert.Contains(texts, "Information");
+            CollectionAssert.Contains(texts, "Cliché Raciste appelle Tentacules sur le terrain !");
+            CollectionAssert.AreEqual(new[] { "OkButton" }, TopWindow().GetComponentsInChildren<Button>().Select(button => button.name));
+            yield return PressOk();
+            CollectionAssert.AreEquivalent(new[] { "Cliché Raciste", "Tentacules" }, Board("GetCurrentPlayerCards"));
+        }
+
+        [UnityTest, Timeout(180000)]
+        public IEnumerator test_OpenWindow_TakesEveryTouchOfTheScreen_AndItsButtonsStillAnswer(
+            [Values("the menu", "the hand of a game", "two windows")] string where)
+        {
+            if (where == "the menu")
+            {
+                yield return EnterMainScreen();
+                foreach (var label in new[] { "Jouer", "Deux joueurs", "Choix des cartes", "Au joueur 2" }) yield return Click(label);
+            }
+            else
+            {
+                yield return EnterTwoPlayerGame();
+                Press(HandButton());
+                yield return null;
+                if (where == "two windows") yield return OpenAnotherMessageBox();
+                yield return OpenAnotherMessageBox();
+            }
+            yield return null;
+            var window = TopWindow();
+            foreach (var place in new[] { new Vector2(0.01f, 0.01f), new Vector2(0.99f, 0.99f), new Vector2(0.2f, 0.5f), new Vector2(0.88f, 0.1f) })
+                Assert.IsTrue(TouchedFirst(new Vector2(place.x * Screen.width, place.y * Screen.height)).IsChildOf(window.transform),
+                    $"what is behind the window answers at {place}");
+            var ok = window.GetComponentsInChildren<Button>().Single(button => button.name == "OkButton");
+            Assert.IsTrue(TouchedFirst(ok.transform.position).IsChildOf(ok.transform), "the window covers its own button");
+        }
+
+        private static Transform TouchedFirst(Vector2 place)
+        {
+            var hits = new List<RaycastResult>();
+            EventSystem.current.RaycastAll(new PointerEventData(EventSystem.current) { position = place }, hits);
+            Assert.IsNotEmpty(hits, $"nothing takes the touch at {place}");
+            return hits[0].gameObject.transform;
+        }
+
+        private IEnumerator OpenAnotherMessageBox()
+        {
+            var optionsType = FindType("JDG.Application.Services.MessageBoxOptions");
+            var options = Activator.CreateInstance(optionsType);
+            optionsType.GetProperty("ShowOkButton").SetValue(options, true);
+            var dialogs = FindType("JDG.Application.Services.IDialogService");
+            dialogs.GetMethod("ShowMessageBox").Invoke(Resolve(dialogs.FullName), new[] { OverlayCanvas().transform, options });
+            yield return null;
+        }
+
+        [UnityTest, Timeout(180000)]
+        public IEnumerator test_Tutorial_Back_LeavesTheHandOpen_WhileTheScriptNeedsIt_AndClosesItAfterTheMove()
+        {
+            yield return EnterTutorialWithShortLines();
+            yield return WaitForLine(13);
+            Press(HandButton());
+            yield return null;
+            PressBack();
+            yield return null;
+            Assert.AreEqual(1, OpenWindowCount(), "Back does not ask to leave while \"Retour\" is off");
+            PressBack();
+            yield return null;
+            Assert.IsTrue(HandIsOpen(), "Back closed the hand, whose button is off: the player is stuck");
+
+            ClickCard(CardsOf("GetCurrentPlayerCards", "HandCards").Single(card => TitleOf(card) == "Cliché Raciste"));
+            Press(ButtonNamed("PutCardButton"));
+            yield return null;
+            yield return PressOk();
+            yield return null;
+            PressBack();
+            Assert.IsFalse(HandIsOpen(), "Back did not close the hand once \"Retour\" is on");
+            yield return WaitForLine(14);
+        }
+
+        [UnityTest, Timeout(180000)]
+        public IEnumerator test_Tutorial_Text_LeavesTheCardsOfTheHandFree_AndComesBackWhenItCloses(
+            [Values("2340x1080", "2400x1080", "1920x1080", "2520x1080")] string size)
+        {
+            yield return EnterTutorialWithShortLines();
+            yield return WaitForLine(13);
+            var box = (RectTransform)Dialogue().transform;
+            var numbers = size.Split('x').Select(int.Parse).ToArray();
+            using (new ScreenPicture(numbers[0], numbers[1]))
+            {
+                yield return null;
+                yield return null;
+                var place = OnScreen(box);
+                Press(HandButton());
+                yield return null;
+                yield return null;
+                var screen = OnScreen(OverlayCanvas().transform);
+                var text = OnScreen(box);
+                Assert.IsTrue(text.xMin >= screen.xMin && text.xMax <= screen.xMax && text.yMin >= screen.yMin && text.yMax <= screen.yMax + 0.5f, "the text leaves the screen");
+                foreach (var card in (List<GameObject>)Get(Find("TutoHandCardDisplay"), "HandCardDisplay", "CreatedCards"))
+                    Assert.IsFalse(text.Overlaps(OnScreen(card.transform)), $"the text covers {card.name}");
+
+                var label = (Component)Get(Find("DialogueUI"), "DialogueUI", "textLabel");
+                foreach (var line in (string[])Get(Get(Find("DialogueUI"), "DialogueUI", "testDialogue"), "DialogueObject", "dialogue"))
+                {
+                    Write(label, line);
+                    Canvas.ForceUpdateCanvases();
+                    var bounds = (Bounds)label.GetType().GetProperty("textBounds").GetValue(label);
+                    Assert.IsTrue(label.transform.TransformPoint(bounds.min).y >= text.yMin - 1f && label.transform.TransformPoint(bounds.max).y <= text.yMax + 1f,
+                        "a line is longer than the box above the hand: " + line);
+                }
+
+                Invoke(Find("TutoInGameMenuScript"), "HideHand");
+                yield return null;
+                yield return null;
+                Assert.AreEqual(place.center.y, OnScreen(box).center.y, 1f, "the text did not go back to its place");
+                Assert.AreEqual(place.height, OnScreen(box).height, 1f, "the text did not take its size back");
+            }
+        }
+
+        [UnityTest, Timeout(180000)]
+        public IEnumerator test_LongPress_EnlargesTheCard_AndASlowPressOnAttaquerStillAttacks()
+        {
+            yield return EnterTwoPlayerGame();
+            yield return PressNextPhaseUntil(() => PhaseAndPlayer() == ("Choose", "Player2"));
+            var attacker = PlaceInvocation("Fantôme De Japonaise", Owner("Player2"));
+            yield return PressNextPhaseUntil(() => PhaseAndPlayer() == ("Attack", "Player2"));
+            var picture = (GameObject)Get(Find("GameLoop"), "GameLoop", "bigImageCard");
+            var finger = PutAFingerOnTheBoard();
+            finger.Card = attacker;
+            Publish("TouchStartedEvent");
+            Publish("TouchEndedEvent");
+            Assert.IsTrue(AttackButton().isActiveAndEnabled, "setup: the attack menu did not open");
+
+            finger.IsOverTheInterface = true;
+            Publish("TouchStartedEvent");
+            Publish("LongTouchEvent");
+            Assert.IsTrue(AttackButton().isActiveAndEnabled, "\"Attaquer\" goes away under the finger that presses it slowly");
+            Publish("TouchEndedEvent");
+            Press(AttackButton());
+            yield return null;
+            Assert.AreEqual(1, OpenWindowCount(), "the slow press does not attack");
+            yield return CloseWindow();
+
+            finger.IsOverTheInterface = false;
+            Publish("TouchStartedEvent");
+            Publish("LongTouchEvent");
+            Assert.IsTrue(picture.activeSelf, "a long press on a card of the player does not enlarge it");
+            Assert.IsFalse(AttackMenu().activeSelf, "the menu is drawn with the big picture");
+            Publish("TouchEndedEvent");
+            Assert.IsFalse(picture.activeSelf, "the big picture stays once the finger is lifted");
+        }
+
+        [UnityTest, Timeout(180000)]
+        public IEnumerator test_CardThatChangesSides_IsTurnedTowardsThePlayerOfItsRow()
+        {
+            yield return EnterTwoPlayerGame();
+            var one = Invoke(Resolve("ICardCollectionService"), "GetCurrentPlayerCards");
+            var two = Invoke(Resolve("ICardCollectionService"), "GetOpponentPlayerCards");
+            IList Pile(object side, string name) => (IList)side.GetType().GetField(name).GetValue(side);
+            object Take(object side, string type)
+            {
+                var card = Pile(side, "Deck").Cast<object>().First(each => each.GetType().Name == type);
+                Pile(side, "Deck").Remove(card);
+                return card;
+            }
+            float Turned(object card, string owner) => GameObject.Find(TitleOf(card) + owner).transform.eulerAngles.y;
+            const float TowardsOne = 180f, TowardsTwo = 0f;
+
+            var taken = Take(two, "InGameInvocationCard");
+            Pile(two, "InvocationCards").Add(taken);
+            yield return null;
+            yield return null;
+            Assert.AreEqual(TowardsTwo, Turned(taken, "P2"), 0.1f, "setup: the card of player two");
+            Pile(two, "InvocationCards").Remove(taken);
+            Pile(one, "InvocationCards").Add(taken);
+            yield return null;
+            yield return null;
+            Assert.AreEqual(TowardsOne, Turned(taken, "P2"), 0.1f, "the card player one took is upside down in the row");
+            Pile(one, "InvocationCards").Remove(taken);
+            Pile(two, "InvocationCards").Add(taken);
+            yield return null;
+            yield return null;
+            Assert.AreEqual(TowardsTwo, Turned(taken, "P2"), 0.1f, "the card did not turn back with its owner");
+
+            var field = Take(one, "InGameFieldCard");
+            two.GetType().GetProperty("FieldCard").SetValue(two, field);
+            yield return null;
+            yield return null;
+            Assert.AreEqual(TowardsTwo, Turned(field, "P1"), 0.1f, "the field card laid on the opponent's side is upside down");
+        }
+
+        /// <summary>The two cards lie at one height: without an order, the one nearer to the middle of the screen covers the other.</summary>
+        [UnityTest, Timeout(180000)]
+        public IEnumerator test_EquippedInvocation_IsDrawnOverItsEquipment_AndTheTouchFindsTheCardThatIsSeen()
+        {
+            yield return EnterTwoPlayerGame();
+            var pairs = new List<(object invocation, object equipment, string owner)>();
+            foreach (var (getter, owner) in new[] { ("GetCurrentPlayerCards", "P1"), ("GetOpponentPlayerCards", "P2") })
+            {
+                var side = Invoke(Resolve("ICardCollectionService"), getter);
+                IList Pile(string name) => (IList)side.GetType().GetField(name).GetValue(side);
+                object Take(string type)
+                {
+                    var card = Pile("Deck").Cast<object>().First(each => each.GetType().Name == type);
+                    Pile("Deck").Remove(card);
+                    return card;
+                }
+                for (var slot = 0; slot < 2; slot++)
+                {
+                    var (invocation, equipment) = (Take("InGameInvocationCard"), Take("InGameEquipmentCard"));
+                    invocation.GetType().GetProperty("EquipmentCard").SetValue(invocation, equipment);
+                    Pile("InvocationCards").Add(invocation);
+                    pairs.Add((invocation, equipment, owner));
+                }
+            }
+            yield return null;
+            yield return null;
+
+            var raycast = Resolve("IRaycastService");
+            string TouchedAt(Vector3 place)
+            {
+                var first = ((IEnumerable)Invoke(raycast, "CardsUnder", Camera.main.WorldToScreenPoint(place))).Cast<object>().FirstOrDefault();
+                return first == null ? null : TitleOf(first.GetType().GetProperty("Card").GetValue(first));
+            }
+            foreach (var (invocation, equipment, owner) in pairs)
+            {
+                var (over, under) = (GameObject.Find(TitleOf(invocation) + owner), GameObject.Find(TitleOf(equipment) + owner));
+                Assert.Greater(over.GetComponent<Renderer>().sortingOrder, under.GetComponent<Renderer>().sortingOrder, $"{TitleOf(equipment)} covers {TitleOf(invocation)}");
+                var (centre, towardsTheMiddle) = (under.transform.position, owner == "P1" ? Vector3.forward : Vector3.back);
+                Assert.AreEqual(TitleOf(invocation), TouchedAt(centre - 4f * towardsTheMiddle), "where both cards lie");
+                Assert.AreEqual(TitleOf(equipment), TouchedAt(centre + 7f * towardsTheMiddle), "where the equipment is seen");
+            }
+            var hidden = Object.FindObjectsByType(FindType("PhysicalCardDisplay"), FindObjectsSortMode.None).Cast<Component>()
+                .Where(card => (bool)card.GetType().GetProperty("IsFaceHidden").GetValue(card)).ToArray();
+            Assert.IsNotEmpty(hidden);
+            Assert.IsTrue(hidden.All(card => card.GetComponent<Renderer>().sortingOrder == 0), "a pile is not drawn from its bottom to its top");
+        }
+
+        [UnityTest, Timeout(180000)]
+        public IEnumerator test_Tutorial_ZonesThatPulse_AreDrawnOverTheirCards()
+        {
+            yield return EnterTutorial();
+            var top = (int)FindType("PhysicalCardDisplay").GetField("TopSortingOrder").GetRawConstantValue();
+            var zones = Object.FindObjectsByType(FindType("OnePlayer.HighLightPlane"), FindObjectsInactive.Include, FindObjectsSortMode.None).Cast<Component>().ToArray();
+            Assert.AreEqual(6, zones.Length, "setup: the zones of the board");
+            foreach (var zone in zones) Assert.Greater(zone.GetComponent<Renderer>().sortingOrder, top, $"{zone.name} pulses under the cards");
+        }
+
+        [UnityTest, Timeout(180000)]
+        public IEnumerator test_QuestionOfTheEndOfATurn_IsAskedOnTheScreenOfItsPlayer([Values("Oui", "Non", "Oui with the last star")] string answer)
+        {
+            yield return EnterTwoPlayerGame();
+            yield return PressNextPhaseUntil(() => PhaseAndPlayer() == ("Choose", "Player1"));
+            LayEffect("GetCurrentPlayerCards", "Convocation au lycée", "Player1");
+            var players = Resolve("JDG.Application.Services.IPlayerService");
+            if (answer.EndsWith("star", StringComparison.Ordinal)) Invoke(players, "SetHealth", Owner("Player1"), 0.5f);
+            var camera = Camera.main.transform.rotation;
+            var held = CardsOf("GetOpponentPlayerCards", "HandCards").Length;
+
+            NextPhaseButton().onClick.Invoke();
+            yield return new WaitForSeconds(0.7f);
+            Assert.AreEqual(1, OpenWindowCount(), "setup: Convocation au lycée did not ask");
+            Assert.AreEqual("Joueur 1", PlayerLabel(), "the question of player one is asked on the screen of player two");
+            Assert.AreEqual("Phase de pose", PhaseLabel(), "the phase that ends has no name");
+            Assert.AreEqual(camera, Camera.main.transform.rotation, "the board is already turned");
+            Assert.AreEqual("Player1", PhaseAndPlayer().Item2);
+            Assert.AreEqual(held, CardsOf("GetOpponentPlayerCards", "HandCards").Length, "player two has drawn");
+            NextPhaseButton().onClick.Invoke();
+            Assert.AreEqual("Player1", PhaseAndPlayer().Item2, "the turn passed behind the question");
+
+            TopWindow().GetComponentsInChildren<Button>().Single(button => button.name == (answer == "Non" ? "NegativeButton" : "PositiveButton")).onClick.Invoke();
+            NextPhaseButton().onClick.Invoke();
+            yield return null;
+            NextPhaseButton().onClick.Invoke();  // the window is gone, the turn has just passed or is about to
+            yield return new WaitForSeconds(1f);
+            if (answer.EndsWith("star", StringComparison.Ordinal))
+            {
+                Assert.AreEqual("GameOver", PhaseAndPlayer().Item1, "the duel goes on without a star");
+                Assert.AreEqual("Joueur 1", PlayerLabel(), "a turn starts behind the result");
+                Assert.AreEqual(1, OpenWindowCount(), "the result is not announced once");
+                yield break;
+            }
+            Assert.AreEqual("Player2", PhaseAndPlayer().Item2, "the turn did not pass, or passed twice");
+            Assert.AreEqual("Joueur 2", PlayerLabel());
+            Assert.AreEqual(answer == "Oui" ? 1 : 0, CardsOf("GetOpponentPlayerCards", "EffectCards").Length);
+        }
+
+        [UnityTest, Timeout(180000)]
+        public IEnumerator test_AttackPhaseCancelledByTheOpponent_IsTold_WithTheCard_BeforeTheTurnPasses([Values] bool withAQuestion)
+        {
+            yield return EnterTwoPlayerGame();
+            yield return PressNextPhaseUntil(() => PhaseAndPlayer() == ("Choose", "Player2"));
+            LayEffect("GetOpponentPlayerCards", "Maniabilité pourrie", "Player1");
+            if (withAQuestion) LayEffect("GetCurrentPlayerCards", "Convocation au lycée", "Player2");
+            Invoke(Resolve("JDG.Application.Services.IPlayerService"), "EnableBlockAttack", Owner("Player2"));
+            var camera = Camera.main.transform.rotation;
+
+            NextPhaseButton().onClick.Invoke();
+            yield return null;
+            Assert.AreEqual(1, OpenWindowCount(), "the player is not told, or told more than once at a time");
+            CollectionAssert.Contains(TextsOf(TopWindow()), "Maniabilité pourrie annule ta phase d'attaque !");
+            Assert.AreEqual("Joueur 2", PlayerLabel());
+            Assert.AreEqual("Phase d'attaque", PhaseLabel(), "the phase that is cancelled has no name");
+            Assert.AreEqual(camera, Camera.main.transform.rotation, "the board is already turned");
+            yield return PressOk();
+            yield return null;
+            if (withAQuestion)
+            {
+                Assert.AreEqual(1, OpenWindowCount(), "the question does not follow the information");
+                Assert.AreEqual("Joueur 2", PlayerLabel());
+                yield return Click("Oui");
+            }
+
+            yield return new WaitForSeconds(0.5f);
+            Assert.IsFalse(AnyWindowOpen());
+            Assert.AreEqual(("Choose", "Player1"), PhaseAndPlayer(), "the turn did not pass once");
+            Assert.AreEqual("Joueur 1", PlayerLabel());
+        }
+
+        private static string PlayerLabel() => TurnLabel("playerText");
+
+        private static string PhaseLabel() => TurnLabel("roundText");
+
+        private static string TurnLabel(string field)
+        {
+            var label = Get(Find("RoundDisplayManager"), "RoundDisplayManager", field);
+            return (string)label.GetType().GetProperty("text").GetValue(label);
+        }
+
+        /// <summary>The effect card is on the board as an earlier turn left it.</summary>
+        private void LayEffect(string side, string title, string owner)
+        {
+            var cards = Invoke(Resolve("ICardCollectionService"), side);
+            var card = Invoke(Resolve("JDG.Application.Services.ICardFactory"), "CreateEffectCard", Asset(title), Owner(owner));
+            ((IList)cards.GetType().GetField("EffectCards").GetValue(cards)).Add(card);
+        }
+
+        private static Component TextNamed(Transform parent, string name) => (parent != null
+                ? parent.GetComponentsInChildren(FindType("TMPro.TextMeshProUGUI"), true)
+                : Object.FindObjectsByType(FindType("TMPro.TextMeshProUGUI"), FindObjectsSortMode.None).Cast<Component>())
+            .Single(each => each.name == name);
+
+        private static void Write(Component text, string value) => text.GetType().GetProperty("text").SetValue(text, value);
+
+        /// <summary>The characters TextMeshPro draws, once the text is laid out.</summary>
+        private static object[] Characters(Component text)
+        {
+            text.GetType().GetMethod("ForceMeshUpdate").Invoke(text, new object[] { true, true });
+            return Laid(text, "characterInfo", "characterCount");
+        }
+
+        private static object[] Laid(Component text, string array, string count)
+        {
+            var info = text.GetType().GetProperty("textInfo").GetValue(text);
+            return ((Array)CharacterField(info, array)).Cast<object>().Take((int)CharacterField(info, count)).ToArray();
+        }
+
+        private static object CharacterField(object laid, string field) => laid.GetType().GetField(field).GetValue(laid);
+
+        private static string Drawn(Component text) =>
+            new string(Characters(text).Select(each => (char)CharacterField(each, "character")).ToArray());
+
+        /// <summary>The first and the last character with a shape of each line.</summary>
+        private static List<(int first, int last)> Lines(Component text) => Laid(text, "lineInfo", "lineCount")
+            .Select(line => ((int)CharacterField(line, "firstVisibleCharacterIndex"), (int)CharacterField(line, "lastVisibleCharacterIndex"))).ToList();
+
+        private static IEnumerable<string> BadLines(Component text)
+        {
+            var drawn = Drawn(text);
+            foreach (var (first, last) in Lines(text))
+            {
+                if (first >= drawn.Length || last >= drawn.Length || last < first) continue;
+                bool Opens(int index) => drawn.Take(index).Count(each => each == '"') % 2 == 0;
+                if ("!?:;»".IndexOf(drawn[first]) >= 0 || (drawn[first] == '"' && !Opens(first))) yield return $"a line starts with {drawn[first]}";
+                if (last == drawn.TrimEnd().Length - 1) continue;  // the end of the text, or of what is written of it
+                if (drawn[last] == '«' || (drawn[last] == '"' && Opens(last))) yield return $"a line ends with {drawn[last]}";
+            }
+        }
+
+        /// <summary>The room a text has: its rectangle without its margins, in its own units.</summary>
+        private static Rect Room(Component text)
+        {
+            var rect = ((RectTransform)text.transform).rect;
+            var margin = text.GetType().GetProperty("margin")?.GetValue(text) is Vector4 value ? value : Vector4.zero;
+            return Rect.MinMaxRect(rect.xMin + margin.x, rect.yMin + margin.w, rect.xMax - margin.z, rect.yMax - margin.y);
+        }
+
+        private static Rect OnScreen(Component graphic)
+        {
+            var room = Room(graphic);
+            var min = graphic.transform.TransformPoint(room.min);
+            var max = graphic.transform.TransformPoint(room.max);
+            return Rect.MinMaxRect(min.x, min.y, max.x, max.y);
+        }
+
+        private static bool Fits(Component text)
+        {
+            if (Drawn(text).Length == 0) return true;
+            var bounds = (Bounds)text.GetType().GetProperty("textBounds").GetValue(text);
+            var room = Room(text);
+            return !(bool)text.GetType().GetProperty("isTextOverflowing").GetValue(text)
+                && bounds.min.x >= room.xMin - 2f && bounds.max.x <= room.xMax + 2f
+                && bounds.min.y >= room.yMin - 2f && bounds.max.y <= room.yMax + 2f;
         }
 
         private void PressBack() => Invoke(Find("GameLoop"), "OnBackPressed",
@@ -1155,7 +2616,7 @@ namespace JDG.Acceptance.PlayMode
         private static AudioSource GameSource(string field) => (AudioSource)Get(Find("Sound.AudioSystem"), "Sound.AudioSystem", field);
 
         private static Component[] WindowCards() =>
-            ((Component)OpenWindows().Single()).GetComponentsInChildren(FindType("OnHover"));
+            OpenWindows().Cast<Component>().SelectMany(window => window.GetComponentsInChildren(FindType("OnHover"))).ToArray();
 
         private static void ClickWindowCard(string title) => Invoke(WindowCards().Single(card =>
         {
@@ -1165,12 +2626,12 @@ namespace JDG.Acceptance.PlayMode
 
         private static IEnumerator PressOk()
         {
-            ((Component)OpenWindows().Single()).GetComponentsInChildren<Button>().Single(button => button.name == "OkButton").onClick.Invoke();
+            TopWindow().GetComponentsInChildren<Button>().Single(button => button.name == "OkButton").onClick.Invoke();
             yield return null;  // a closed window is gone at the end of the frame
         }
 
         private static Canvas OverlayCanvas() => Object.FindObjectsByType<Canvas>(FindObjectsSortMode.None)
-            .First(each => each.isRootCanvas && each.renderMode == RenderMode.ScreenSpaceOverlay);
+            .First(each => each.isRootCanvas && each.renderMode != RenderMode.WorldSpace);  // a ScreenPicture gives it a camera
 
         private IEnumerator CloseWindow()
         {
@@ -1386,7 +2847,7 @@ namespace JDG.Acceptance.PlayMode
             var raycast = FindType("IRaycastService");
             var stub = typeof(DispatchProxy).GetMethods().Single(method => method.Name == "Create" && method.IsGenericMethodDefinition)
                 .MakeGenericMethod(raycast, typeof(TouchedCard)).Invoke(null, null);
-            FindType("GameLoop").GetField("_raycastService", AnyInstance).SetValue(Find("TutoPlayerGameLoop"), stub);
+            FindType("GameLoop").GetField("_raycastService", AnyInstance).SetValue(Find("GameLoop"), stub);
             return (TouchedCard)stub;
         }
 
@@ -1400,8 +2861,10 @@ namespace JDG.Acceptance.PlayMode
         public class TouchedCard : DispatchProxy
         {
             public object Card;
+            public bool IsOverTheInterface;
 
-            protected override object Invoke(MethodInfo method, object[] arguments) => Card;
+            protected override object Invoke(MethodInfo method, object[] arguments) =>
+                method.ReturnType == typeof(bool) ? IsOverTheInterface : IsOverTheInterface && method.Name == "GetTouchedVisibleCard" ? null : Card;
         }
 
         private static Button AttackButton() => ButtonNamed("AttackButton");

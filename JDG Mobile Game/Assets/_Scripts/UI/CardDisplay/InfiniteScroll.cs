@@ -25,6 +25,9 @@ public class InfiniteScroll : MonoBehaviour
     [SerializeField] private GameObject prefabCard;
     [SerializeField] private Transform canvas;
 
+    // A card of the prefab is higher than the list: this is the size it had on a screen of 2400 pixels, on a canvas 1280 wide
+    private const float CardScale = 1280f / 2400f;
+
     private int numberOfSelectedCards;
     private int numberOfRareCards;
 
@@ -144,7 +147,7 @@ public class InfiniteScroll : MonoBehaviour
         numberOfRareCards = 0;
         DisplayAvailableCards(displayP1Card ? deck1AllCards : deck2AllCards);
         // The list keeps its position, which was the other player's: it opens at its first card
-        GetComponentInParent<UnityEngine.UI.ScrollRect>(true).horizontalNormalizedPosition = 0f;
+        GetComponentInParent<CardListSnap>(true).GoToStart();
     }
 
     /// <summary>
@@ -249,7 +252,8 @@ public class InfiniteScroll : MonoBehaviour
             // Phase 133: Inject IEventBus and ICardSelectionService into dynamically created OnHover
             _container?.Inject(onHover);
         }
-        newCard.transform.SetParent(transform, true);
+        newCard.transform.SetParent(transform, false);
+        newCard.transform.localScale = Vector3.one * CardScale;
         var cardDisplay = newCard.GetComponent<CardDisplay>();
         _container?.Inject(cardDisplay); // before the card: it makes the InGameCard that the selection works on
         cardDisplay.Card = card;

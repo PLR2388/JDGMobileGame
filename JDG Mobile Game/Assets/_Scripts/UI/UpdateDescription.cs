@@ -44,6 +44,7 @@ public class UpdateDescription : MonoBehaviour
     private void Awake()
     {
         cardDisplay = GetComponent<CardDisplay>();
+        titleCardText.textPreprocessor = shortDescriptionText.textPreprocessor = descriptionText.textPreprocessor = new FrenchSpacing();
     }
 
     /// <summary>
@@ -104,10 +105,15 @@ public class UpdateDescription : MonoBehaviour
         collectorImage.SetActive(card.Collector);
     }
 
+    // The panel gets its card before it is shown: without this its first frame has the texts of the scene or of the last card
+    private void OnEnable() => Refresh();
+
+    private void Update() => Refresh();
+
     /// <summary>
-    /// Called every frame, updates card details if there is a change in the card.
+    /// Updates card details if there is a change in the card.
     /// </summary>
-    private void Update()
+    private void Refresh()
     {
         card = cardDisplay.Card;
 

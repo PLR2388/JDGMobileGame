@@ -25,5 +25,10 @@ namespace JDG.Application.Services
         /// </summary>
         /// <returns>The IInGameCard seen under the touch, or null if there is none.</returns>
         IInGameCard GetTouchedVisibleCard();
+
+        /// <summary>
+        /// Tells whether the touch is on an item of the interface: a window, the hand, a button or a text.
+        /// </summary>
+        bool IsTouchOverUI();
     }
 }

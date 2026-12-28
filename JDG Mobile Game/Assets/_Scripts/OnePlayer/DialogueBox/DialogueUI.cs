@@ -30,6 +30,17 @@ public class DialogueUI : MonoBehaviour
     [SerializeField] private Transform cardsMenu;
     private int layerOverTheMenus;
 
+    // The detail of a card and the big picture of a long press: the text is hidden while one of them is shown
+    [SerializeField] private GameObject[] shownInsteadOfTheText = Array.Empty<GameObject>();
+    private bool isVisible;
+    private bool letsTouchesThrough;
+
+    // The open hand takes the middle of the screen: the text goes above its cards, in the strip they leave free
+    [SerializeField] private GameObject hand;
+    private const float HeightAboveTheHand = 240f; // three lines of text, clear of the cards up to a screen of 21:9
+    private Vector2 place;
+    private Vector2 size;
+
     private NextDialogueTrigger currentTrigger = NextDialogueTrigger.Undefined;
 
     private ResponseHandler responseHandler;
@@ -73,6 +84,8 @@ public class DialogueUI : MonoBehaviour
     {
         currentSoundIndex = 0;
         layerOverTheMenus = dialogueBox.transform.GetSiblingIndex();
+        place = ((RectTransform)dialogueBox.transform).anchoredPosition;
+        size = ((RectTransform)dialogueBox.transform).sizeDelta;
         typewriterEffect = GetComponent<TypewriterEffect>();
         responseHandler = GetComponent<ResponseHandler>();
         // Its own source: on the one of the music, each spoken line stopped the music
@@ -93,6 +106,7 @@ public class DialogueUI : MonoBehaviour
             Debug.LogWarning("DialogueUI: AudioSource not found in scene - dialogue sounds will be silent");
         }
 
+        if (textLabel != null) textLabel.textPreprocessor = new FrenchSpacing();
         CloseDialogueBox();
         ShowDialogue(testDialogue);
         // Phase 123: Subscribe via EventBus
@@ -165,6 +179,7 @@ public class DialogueUI : MonoBehaviour
             // Phase 90: Also update tutorial state service
             _tutorialStateService?.SetDialogIndex(i);
             string dialogue = dialogueObject.Dialogue[i];
+            var trigger = dialogueObject.NextDialogueTriggers?.ElementAtOrDefault(i);
 
             if (soundDialogIndex.Contains(i))
             {
@@ -187,17 +202,18 @@ public class DialogueUI : MonoBehaviour
 
             // The cards and buttons under the text answer, and their menus are drawn over it, while the line asks for a move;
             // the move brings the blocking and the order back
-            if (dialogueCanvasGroup != null && dialogueObject.NextDialogueTriggers?.ElementAtOrDefault(i)
-                    is NextDialogueTrigger.PutCard or NextDialogueTrigger.NextPhase or NextDialogueTrigger.PutEffectCard)
+            if (dialogueCanvasGroup != null
+                && trigger is NextDialogueTrigger.PutCard or NextDialogueTrigger.NextPhase or NextDialogueTrigger.PutEffectCard)
             {
-                dialogueCanvasGroup.blocksRaycasts = false;
+                letsTouchesThrough = true;
+                ShowOrHideTheText();
                 if (cardsMenu != null) dialogueBox.transform.SetSiblingIndex(cardsMenu.GetSiblingIndex());
             }
 
             // Null check for typewriterEffect
             if (typewriterEffect != null)
             {
-                yield return typewriterEffect.Run(dialogue, textLabel);
+                yield return typewriterEffect.Run(dialogue, textLabel, trigger == NextDialogueTrigger.Automatic);
             }
 
             if (i == dialogueObject.Dialogue.Length - 1 && dialogueObject.HasResponses) break;
@@ -210,8 +226,12 @@ public class DialogueUI : MonoBehaviour
                 if (nextDialogueTrigger is not (NextDialogueTrigger.Tap or NextDialogueTrigger.EndVideo or NextDialogueTrigger.Automatic))
                 {
                     // ends with the expected move: a second quick move would replace it and the wait would never end
-                    var until = Time.time + SilentReadingSeconds;
-                    yield return new WaitUntil(() => Time.time >= until || currentTrigger == nextDialogueTrigger);
+                    var readFor = 0f;
+                    yield return new WaitUntil(() =>
+                    {
+                        if (!IsCovered) readFor += Time.deltaTime;
+                        return readFor >= SilentReadingSeconds || currentTrigger == nextDialogueTrigger;
+                    });
                 }
                 yield return new WaitUntil(() => IsNextDialogueReady(nextDialogueTrigger));
             }
@@ -243,10 +263,14 @@ public class DialogueUI : MonoBehaviour
     /// <returns>True if conditions are met; otherwise, false.</returns>
     private bool IsNextDialogueReady(NextDialogueTrigger nextDialogueTrigger)
     {
+        // A window waits for its answer: the story does not go on behind it, nor with the touch that gives the answer
+        if (nextDialogueTrigger is NextDialogueTrigger.Tap or NextDialogueTrigger.Automatic or NextDialogueTrigger.EndVideo or NextDialogueTrigger.EndGame
+            && OpenDialogWindow.AnyOpen) return false;
+
         switch (nextDialogueTrigger)
         {
             case NextDialogueTrigger.Tap:
-                return InputManager.IsTap;
+                return !IsCovered && InputManager.IsTap;
             case NextDialogueTrigger.Automatic:
                 return true;
             case NextDialogueTrigger.PutCard:
@@ -373,9 +397,10 @@ public class DialogueUI : MonoBehaviour
     {
         if (dialogueCanvasGroup != null)
         {
-            dialogueCanvasGroup.alpha = visible ? 1f : 0f;
+            isVisible = visible;
+            letsTouchesThrough = false;
             dialogueCanvasGroup.interactable = visible;
-            dialogueCanvasGroup.blocksRaycasts = visible;
+            ShowOrHideTheText();
             if (visible) dialogueBox.transform.SetSiblingIndex(layerOverTheMenus);
         }
         else
@@ -383,6 +408,30 @@ public class DialogueUI : MonoBehaviour
             // Fallback for backwards compatibility (will stop coroutines if dialogueBox == this.gameObject)
             dialogueBox.SetActive(visible);
         }
+    }
+
+    private bool IsCovered => Array.Exists(shownInsteadOfTheText, panel => panel.activeInHierarchy);
+
+    // After every touch of the frame: the text and what hides it are never drawn together
+    private void LateUpdate()
+    {
+        if (dialogueCanvasGroup != null) ShowOrHideTheText();
+        if (hand != null) PlaceTheText(hand.activeInHierarchy);
+    }
+
+    private void PlaceTheText(bool aboveTheHand)
+    {
+        var box = (RectTransform)dialogueBox.transform;
+        var top = ((RectTransform)box.parent).rect.height / 2f;  // the box is anchored to the middle, by its lower edge
+        box.sizeDelta = aboveTheHand ? new Vector2(size.x, HeightAboveTheHand) : size;
+        box.anchoredPosition = aboveTheHand ? new Vector2(place.x, top - HeightAboveTheHand) : place;
+    }
+
+    private void ShowOrHideTheText()
+    {
+        var isShown = isVisible && !IsCovered;
+        dialogueCanvasGroup.alpha = isShown ? 1f : 0f;
+        dialogueCanvasGroup.blocksRaycasts = isShown && !letsTouchesThrough;
     }
 
     /// <summary>

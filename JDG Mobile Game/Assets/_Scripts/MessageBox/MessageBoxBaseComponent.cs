@@ -37,6 +37,23 @@ public static class MessageBoxBaseComponentExtensions
     /// Phase 39: Set once at initialization to remove LocalizationSystem.Instance calls.
     /// </summary>
     public static ILocalizationService LocalizationService { get; set; }
+
+    // The screen on which a window of the prefab has its size
+    private const float ReferenceWidth = 2340f;
+
+    /// <summary>
+    /// Puts a window in the middle of the canvas, at the same share of the width of every screen.
+    /// </summary>
+    public static void PlaceWindow(GameObject window, Transform canvas)
+    {
+        var rect = (RectTransform)window.transform;
+        rect.SetParent(canvas, false);
+        rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(0.5f, 0.5f);
+        rect.anchoredPosition = Vector2.zero;
+        var root = (RectTransform)canvas.GetComponentInParent<Canvas>().rootCanvas.transform;
+        rect.localScale = Vector3.one * (root.rect.width / ReferenceWidth);
+    }
+
     /// <summary>
     /// Finds a child transform within a parent game object based on the child's name.
     /// </summary>
@@ -72,6 +89,7 @@ public static class MessageBoxBaseComponentExtensions
     {
         var titleTextTransform = FindChildTransform(parent, MessageBoxBaseComponentConstants.TitleText);
         var titleText = titleTextTransform.GetComponent<TextMeshProUGUI>();
+        titleText.textPreprocessor = new FrenchSpacing();
         titleText.text = title;
     }
     

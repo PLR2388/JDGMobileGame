@@ -52,5 +52,23 @@ namespace JDG.Presentation.Tests
         {
             Assert.AreEqual(rests / 94f, CardListSnapping.Target(stops / 94f, 0f, Rate, 94f, Pitch), 1e-5f);
         }
+
+        // the finger goes left: the next card comes
+        [TestCase(30f, 30f, -2f, 0.1f, 40f, TestName = "AFlickThatTheListLost_TurnsACard_ToTheLeft")]
+        [TestCase(30f, 30f, 2f, 0.1f, 20f, TestName = "AFlickThatTheListLost_TurnsACard_ToTheRight")]
+        [TestCase(30f, 50f, -8f, 0.1f, 50f, TestName = "AFlickThatTheListFollowed_IsLeftAsItIs")]
+        [TestCase(30f, 30f, -2f, 0.5f, 30f, TestName = "AShortSlowDrag_ComesBack")]
+        [TestCase(30f, 30f, -0.5f, 0.1f, 30f, TestName = "ATapThatSlips_ComesBack")]
+        [TestCase(0f, 0f, 8f, 0.1f, 0f, TestName = "AFlickBeforeTheFirstCard_StaysThere")]
+        [TestCase(94f, 94f, -8f, 0.1f, 94f, TestName = "AFlickAfterTheEnd_StaysThere")]
+        [TestCase(90f, 90f, -8f, 0.1f, 94f, TestName = "AFlickFromTheLastCard_ReachesTheEnd")]
+        [TestCase(94f, 94f, 8f, 0.1f, 80f, TestName = "AFlickBackFromTheEnd_TurnsACard")]
+        // a second flick, begun while the list was still nearer to the card before
+        [TestCase(30f, 20f, -8f, 0.1f, 40f, TestName = "AFlickToTheLeft_DuringAMove_DoesNotGoBack")]
+        [TestCase(30f, 40f, 8f, 0.1f, 20f, TestName = "AFlickToTheRight_DuringAMove_DoesNotGoBack")]
+        public void AfterFlick(float start, float target, float finger, float seconds, float rests)
+        {
+            Assert.AreEqual(rests / 94f, CardListSnapping.AfterFlick(start / 94f, target / 94f, finger, seconds, 94f, Pitch), 1e-5f);
+        }
     }
 }

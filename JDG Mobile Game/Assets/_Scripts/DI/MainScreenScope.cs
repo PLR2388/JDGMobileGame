@@ -139,13 +139,14 @@ namespace JDG.DI
 
                 // Phase 133: Deck builder and UI components with [Inject]
                 InjectAllOfType<InfiniteScroll>(container);
-                InjectAllOfType<UpdateDescription>(container);
                 InjectAllOfType<CardSelectionManager>(container);
                 InjectAllOfType<Menu.OptionMenu>(container);
 
                 // Phase 144: Card choice components - explicit injection for consistency with GameSceneScope pattern
                 InjectAllOfType<Menu.CardChoice>(container);
                 InjectAllOfType<Menu.CardChoiceUIManager>(container);
+
+                gameObject.AddComponent<Menu.MenuBackKey>();
 
 #if UNITY_EDITOR
                 UnityEngine.Debug.Log("MainScreenScope: Injection complete");

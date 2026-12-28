@@ -28,6 +28,11 @@ public abstract class CardState
     }
 
     /// <summary>
+    /// The colour of the card in this state.
+    /// </summary>
+    public abstract Color Tint { get; }
+
+    /// <summary>
     /// Logic to be executed when a card enters a particular state.
     /// </summary>
     public abstract void EnterState();
@@ -48,9 +53,11 @@ public class DefaultCardState : CardState
     {
     }
 
+    public override Color Tint => card?.Collector == true ? Color.yellow : Color.white;
+
     public override void EnterState()
     {
-        context.SetImageColor(card?.Collector == true ? Color.yellow : Color.white);
+        context.SetImageColor(Tint);
     }
 
     public override void OnClick()
@@ -72,9 +79,11 @@ public class SelectedCardState : CardState
     {
     }
 
+    public override Color Tint => Color.green;
+
     public override void EnterState()
     {
-        context.SetImageColor(Color.green);
+        context.SetImageColor(Tint);
         // Phase 9: Use injected service instead of CardSelectionManager.Instance
         cardSelectionService?.SelectCard(card);
     }
@@ -97,16 +106,17 @@ public class NumberCardState : CardState
     {
     }
 
+    public override Color Tint => Color.green;
+
     public override void EnterState()
     {
-        context.SetImageColor(Color.green);
+        context.SetImageColor(Tint);
         context.DisplayNumber();
     }
 
     public override void OnClick()
     {
         context.SetState(new DefaultCardState(context, card, cardSelectionService));
-        context.HideNumber();
         // Phase 9: Use injected service instead of CardSelectionManager.Instance
         cardSelectionService?.UnselectCard(card);
     }

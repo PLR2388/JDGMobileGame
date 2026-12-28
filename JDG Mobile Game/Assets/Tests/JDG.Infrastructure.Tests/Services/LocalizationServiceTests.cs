@@ -47,6 +47,63 @@ namespace JDG.Infrastructure.Tests.Services
         }
 
         [Test]
+        public void WarningOfTheSixthShinyCard_KeepsTheNumberWithBothItsWords()
+        {
+            var warning = new LocalizationService().GetLocalizedValue("WARNING.LIMIT_COLLECTOR_CARD");
+
+            // the space after the number is bound when the text is drawn, as in every text
+            StringAssert.EndsWith("plus de 5 cartes\x00a0brillantes !", warning);
+        }
+
+        [TestCase("ACTION.CONFIRM_TITLE", "Confirmation")]
+        [TestCase("ACTION.CONFIRM_TRANSFER_ATK_DEF_MESSAGE", "Veux-tu transférer tes points d'ATQ et de DEF à une carte de la même famille ?")]
+        [TestCase("CARDS_SELECTOR_TITLE.CHANGE_ORDER_CARTES", "Choisis l'ordre des cartes")]
+        [TestCase("CARDS_SELECTOR_TITLE.CHOICE_RECEIVER_CARD", "Choix de la carte réceptrice")]
+        [TestCase("CARDS_SELECTOR_TITLE.CHOICE_REMOVE_CARDS_FROM_HAND", "Le joueur {0} doit enlever {1} carte{2} de sa main")]
+        [TestCase("CARDS_SELECTOR_TITLE.CHOICE_SKIP_ATTACK", "Choix de la carte à empêcher d'attaquer")]
+        [TestCase("CARDS_SELECTOR_TITLE.DEFAULT_CHOICE_CARD", "Choix d'une carte")]
+        [TestCase("CARDS_SELECTOR_TITLE.OPPONENT_CARDS", "Cartes de l'adversaire")]
+        [TestCase("INFORMATION.NO_CARD_GET_FROM_DECK_MESSAGE", "Aucune carte n'a été récupérée de la pioche.")]
+        [TestCase("QUESTION.CHOICE_SEE_DECK_MESSAGE", "Veux-tu voir les cartes de ta pioche (Oui) ou de celle de ton adversaire (Non) ?")]
+        [TestCase("QUESTION.GET_CARD_FROM_FAMILY_MESSAGE", "Veux-tu chercher une carte de la famille {0} dans ta pioche ?")]
+        [TestCase("QUESTION.GET_SPECIFIC_CARD_IN_DECK_AND_YELLOW_MESSAGE", "Veux-tu chercher directement {0} dans ta pioche ou ta poubelle jaune ?")]
+        [TestCase("QUESTION.GET_SPECIFIC_CARD_IN_DECK_MESSAGE", "Veux-tu chercher directement {0} dans ta pioche ?")]
+        [TestCase("QUESTION.GET_TYPE_CARD_MESSAGE", "Veux-tu aller chercher directement une carte de type {0} dans ta pioche ?")]
+        [TestCase("QUESTION.INVOKE_NON_COLLECTOR_BY_SACRFICE_MESSAGE", "Veux-tu sacrifier {0} pour invoquer une carte non brillante depuis la poubelle jaune ?")]
+        [TestCase("TOAST_ASK", "Si tu as des idées pour l'histoire, je t'invite à me contacter\xa0!")]
+        public void Message_ReadsAsItShould(string key, string text)
+        {
+            Assert.AreEqual(text, new LocalizationService().GetLocalizedValue(key));
+        }
+
+        [TestCase("", "0,5 étoile ?")]
+        [TestCase("s", "2 étoiles ?")]
+        public void CostOfConvocationAuLycee_AgreesWithItsNumber(string plural, string end)
+        {
+            var message = string.Format(new LocalizationService().GetLocalizedValue("ACTION.CONTINUE_APPLY_FAMILY_MESSAGE"), end.Split(' ')[0], plural);
+
+            Assert.AreEqual("Veux-tu continuer d'appliquer la famille du terrain aux cartes INVOCATION sur le terrain pour " + end, message);
+        }
+
+        [Test]
+        public void Messages_CallThePileOfAGamePioche_AndHaveNoSpaceBesideALineBreak()
+        {
+            var texts = (System.Collections.Generic.Dictionary<string, string>)typeof(LocalizationService)
+                .GetField("_localizedText", Private).GetValue(new LocalizationService());
+
+            CollectionAssert.AreEqual(new[] { "Modifie ton deck" }, texts.Values.Where(text => text.Contains("deck")));
+            CollectionAssert.IsEmpty(texts.Values.Where(text => text.Contains("\n ") || text.Contains(" \n")));
+        }
+
+        [Test]
+        public void TextsOfTheCards_SetTheNameOfWhoIsSpokenToApart_AfterOk()
+        {
+            var texts = Resources.LoadAll<global::Cards.Card>("Cards").Select(card => card.Description)
+                .Append(Resources.Load<TextAsset>("Localization/cards_fr").text);
+            foreach (var text in texts) StringAssert.DoesNotMatch(@"\bOk \p{Lu}", text);
+        }
+
+        [Test]
         public void CardDetail_WritesAttackAndDefense_WithAComma_InFrench()
         {
             var card = Resources.LoadAll<InvocationCard>("Cards")

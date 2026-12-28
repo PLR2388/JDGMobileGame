@@ -128,7 +128,7 @@ public class DeckManagementService : IDeckManagementService
             pool
         );
 
-        CardChoice.GetRandomDeck(DeckConfiguration.MaxDeckCards - player1Deck.Count, ref player1Deck, pool);
+        CardChoice.GetRandomDeck(DeckConfiguration.MaxDeckCards, ref player1Deck, pool);
         player1Deck.Reverse();
         // Phase 62: Use ICardFactory instead of static CardFactory.CreateInGameCard
         Player1DeckCards = player1Deck
@@ -162,7 +162,7 @@ public class DeckManagementService : IDeckManagementService
         var tentaculesCard = CardChoice.GetSpecificCard(CardNames.Tentacules, pool);
 
         // Get random cards (minus 1 to leave room for Tentacules)
-        CardChoice.GetRandomDeck(DeckConfiguration.MaxDeckCards - player2Deck.Count - 1, ref player2Deck, pool);
+        CardChoice.GetRandomDeck(DeckConfiguration.MaxDeckCards - 1, ref player2Deck, pool);
 
         player2Deck.Reverse();
         // Phase 62: Use ICardFactory instead of static CardFactory.CreateInGameCard

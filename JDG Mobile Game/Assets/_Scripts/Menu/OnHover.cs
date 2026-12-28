@@ -15,6 +15,7 @@ using JDG.Domain.Events;
 public class OnHover : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler, IPointerClickHandler
 {
     [SerializeField] private GameObject numberTextObject;
+    [SerializeField] private GameObject chosenMark; // a frame: the green of a chosen card cannot be told from the others by every eye
     private Text numberText;
     private int number = 0;
     private InGameCard card;
@@ -48,6 +49,8 @@ public class OnHover : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler,
     /// Indicates if the card is currently selected.
     /// </summary>
     public bool IsSelected => currentState is SelectedCardState;
+
+    private bool IsChosen => currentState is SelectedCardState or NumberCardState;
 
     /// <summary>
     /// Initialize component references and set up event listeners.
@@ -87,7 +90,7 @@ public class OnHover : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler,
         {
             SetImageColor(Color.green);
             yield return new WaitForSeconds(0.5f);
-            SetImageColor(Color.white);
+            SetImageColor(currentState.Tint);
             yield return new WaitForSeconds(0.5f);
         }
     }
@@ -152,19 +155,11 @@ public class OnHover : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler,
         // Phase 144: Add null checks
         if (card == null || cardToModify == null) return;
 
-        if (card.Title == cardToModify.Title)
+        if (card == cardToModify) // not its title: the other player may have the same card
         {
             number = numberToApply;
             SetState(new NumberCardState(this, card, _cardSelectionService));
         }
-    }
-
-    /// <summary>
-    /// Hide the number display on the card.
-    /// </summary>
-    public void HideNumber()
-    {
-        numberTextObject.SetActive(false);
     }
 
     /// <summary>
@@ -190,6 +185,9 @@ public class OnHover : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler,
     /// </summary>
     public void OnPointerClick(PointerEventData eventData)
     {
+        // A flick so quick that no drag was told moves the list: it does not choose the card under it
+        if (eventData != null && Vector2.Distance(eventData.pressPosition, eventData.position) > EventSystem.current.pixelDragThreshold) return;
+
         if (bIsInGame)
         {
             // Phase 109: Publish via EventBus instead of static event
@@ -210,6 +208,9 @@ public class OnHover : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler,
     public void SetState(CardState state)
     {
         currentState = state;
+        chosenMark.SetActive(IsChosen);
+        // the card goes back to the pool: without this the next window would show the number of this one
+        if (currentState is not NumberCardState) numberTextObject.SetActive(false);
         currentState.EnterState();
     }
 

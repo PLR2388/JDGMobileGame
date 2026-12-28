@@ -78,6 +78,13 @@ public class HightLightText : MonoBehaviour
         _highlightSubscription?.Dispose();
     }
 
+    // The pulse stops with its object: it starts again from its beginning when the object comes back
+    private void OnDisable()
+    {
+        SetTextColor(Color.white);
+        waitEndTurn = true;
+    }
+
     /// <summary>
     /// Handles HighlightRequestedEvent from EventBus.
     /// Phase 122: Replaces static UnityEvent listener.
@@ -103,7 +110,7 @@ public class HightLightText : MonoBehaviour
     /// <summary>
     /// Handles the text update on each frame.
     /// </summary>
-    private void Update()
+    private void LateUpdate() // after the coroutine and the touches of the frame: a highlight switched off never hides the text
     {
         if (isActivated)
         {
@@ -138,7 +145,7 @@ public class HightLightText : MonoBehaviour
         yield return new WaitForSeconds(pulseDuration);
         SetTextColor(Color.white);
         yield return new WaitForSeconds(pulseDuration);
-        SetTextColor(Color.clear);
+        if (isActivated) SetTextColor(Color.clear); // the highlight may have gone off during the wait
         waitEndTurn = true;
     }
 }

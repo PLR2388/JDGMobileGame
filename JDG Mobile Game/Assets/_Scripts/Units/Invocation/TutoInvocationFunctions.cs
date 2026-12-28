@@ -20,9 +20,7 @@ namespace Cards.InvocationCards
     /// </summary>
     public class TutoInvocationFunctions : InvocationFunctions
     {
-        // Phase 24-25: Injected via VContainer
-        private ICardCollectionService _cardCollectionService;
-        // Note: _dialogService is inherited from InvocationFunctions (Phase 35)
+        // Note: _cardCollectionService and _dialogService are inherited from InvocationFunctions (Phase 35)
 
         // Phase 109: EventBus subscription for card play
         private IEventBus _tutoEventBus;
@@ -44,8 +42,7 @@ namespace Cards.InvocationCards
             IDialogService dialogService)
         {
             // Call base class to inject base dependencies (including localizationService and dialogService)
-            base.Construct(cardPlacementService, eventBus, localizationService, dialogService);
-            _cardCollectionService = cardCollectionService;
+            base.Construct(cardPlacementService, cardCollectionService, eventBus, localizationService, dialogService);
             _tutoEventBus = eventBus;
         }
 
@@ -107,10 +104,10 @@ namespace Cards.InvocationCards
                 // Phase 35: Use injected _dialogService instead of MessageBox.Instance
                 var options = new MessageBoxOptions
                 {
-                    Title = _localizationService.GetLocalizedValue(LocalizationKeys.QUESTION_TITLE),
+                    Title = _localizationService.GetLocalizedValue(LocalizationKeys.INFORMATION_TITLE),
                     Message = string.Format(
-                        _localizationService.GetLocalizedValue(LocalizationKeys.QUESTION_INVOKE_SPECIFIC_CARD_MESSAGE),
-                        cardName
+                        _localizationService.GetLocalizedValue(LocalizationKeys.INFORMATION_CARD_CALLS_CARD_MESSAGE),
+                        invocationCard.Title, cardName
                     ),
                     ShowOkButton = true,
                     OnOk = () =>

@@ -267,14 +267,14 @@ namespace JDG.DI
             // DECK SEARCH ABILITIES
             registry.Register(JDG.Domain.AbilityName.AddSpatialFromDeck, () => deckSearchFactory.CreateGetSpecificCard(JDG.Domain.AbilityName.AddSpatialFromDeck, "Spatial"));
             registry.Register(JDG.Domain.AbilityName.GetNounoursFromDeck, () => deckSearchFactory.CreateGetSpecificCard(JDG.Domain.AbilityName.GetNounoursFromDeck, "Nounours"));
-            registry.Register(JDG.Domain.AbilityName.GetPetitePortionDeRizFromDeck, () => deckSearchFactory.CreateGetSpecificCard(JDG.Domain.AbilityName.GetPetitePortionDeRizFromDeck, "Petite Portion de Riz"));
-            registry.Register(JDG.Domain.AbilityName.GetLycéeMagiqueGeorgesPompidouFromDeck, () => deckSearchFactory.CreateGetSpecificCard(JDG.Domain.AbilityName.GetLycéeMagiqueGeorgesPompidouFromDeck, "Lycée Magique Georges Pompidou"));
+            registry.Register(JDG.Domain.AbilityName.GetPetitePortionDeRizFromDeck, () => deckSearchFactory.CreateGetSpecificCard(JDG.Domain.AbilityName.GetPetitePortionDeRizFromDeck, "Petite portion de « riz »"));
+            registry.Register(JDG.Domain.AbilityName.GetLycéeMagiqueGeorgesPompidouFromDeck, () => deckSearchFactory.CreateGetSpecificCard(JDG.Domain.AbilityName.GetLycéeMagiqueGeorgesPompidouFromDeck, "Lycée magique Georges Pompidou"));
             registry.Register(JDG.Domain.AbilityName.GetZozanKebabFromDeck, () => deckSearchFactory.CreateGetSpecificCard(JDG.Domain.AbilityName.GetZozanKebabFromDeck, "Zozan Kebab"));
-            registry.Register(JDG.Domain.AbilityName.GetConvocationAuLyceeFromDeck, () => deckSearchFactory.CreateGetSpecificCard(JDG.Domain.AbilityName.GetConvocationAuLyceeFromDeck, "Convocation au Lycée"));
-            registry.Register(JDG.Domain.AbilityName.GetCanardSignal, () => deckSearchFactory.CreateGetSpecificCard(JDG.Domain.AbilityName.GetCanardSignal, "Canard Signal"));
-            registry.Register(JDG.Domain.AbilityName.GetForetElfesSylvains, () => deckSearchFactory.CreateGetSpecificCard(JDG.Domain.AbilityName.GetForetElfesSylvains, "Forêt des Elfes Sylvains"));
-            registry.Register(JDG.Domain.AbilityName.GetBenzaieJeuneFromDeck, () => deckSearchFactory.CreateGetSpecificCard(JDG.Domain.AbilityName.GetBenzaieJeuneFromDeck, "Benzaie Jeune"));
-            registry.Register(JDG.Domain.AbilityName.GetPatronInfogramesFromDeckYellowTrash, () => deckSearchFactory.CreateGetSpecificCard(JDG.Domain.AbilityName.GetPatronInfogramesFromDeckYellowTrash, "Patron Infogrames"));
+            registry.Register(JDG.Domain.AbilityName.GetConvocationAuLyceeFromDeck, () => deckSearchFactory.CreateGetSpecificCard(JDG.Domain.AbilityName.GetConvocationAuLyceeFromDeck, "Convocation au lycée"));
+            registry.Register(JDG.Domain.AbilityName.GetCanardSignal, () => deckSearchFactory.CreateGetSpecificCard(JDG.Domain.AbilityName.GetCanardSignal, "Canard-signal"));
+            registry.Register(JDG.Domain.AbilityName.GetForetElfesSylvains, () => deckSearchFactory.CreateGetSpecificCard(JDG.Domain.AbilityName.GetForetElfesSylvains, "Forêt des elfes sylvains"));
+            registry.Register(JDG.Domain.AbilityName.GetBenzaieJeuneFromDeck, () => deckSearchFactory.CreateGetSpecificCard(JDG.Domain.AbilityName.GetBenzaieJeuneFromDeck, "Benzaie jeune"));
+            registry.Register(JDG.Domain.AbilityName.GetPatronInfogramesFromDeckYellowTrash, () => deckSearchFactory.CreateGetSpecificCard(JDG.Domain.AbilityName.GetPatronInfogramesFromDeckYellowTrash, "Patron D'Infogrames"));
             registry.Register(JDG.Domain.AbilityName.GetEquipmentCardWithoutAttack, () => specialFactory.CreateSearchEquipment());
 
             // SACRIFICE ABILITIES
@@ -298,7 +298,7 @@ namespace JDG.DI
 
             // INVOKE ABILITIES
             registry.Register(JDG.Domain.AbilityName.InvokeTentacules, () => sacrificeFactory.CreateInvokeSpecificCard(JDG.Domain.AbilityName.InvokeTentacules, "Tentacules"));
-            registry.Register(JDG.Domain.AbilityName.InvokeDresseurBidulmon, () => sacrificeFactory.CreateInvokeSpecificCard(JDG.Domain.AbilityName.InvokeDresseurBidulmon, "Dresseur Bidulmon"));
+            registry.Register(JDG.Domain.AbilityName.InvokeDresseurBidulmon, () => sacrificeFactory.CreateInvokeSpecificCard(JDG.Domain.AbilityName.InvokeDresseurBidulmon, "Dresseur de Bidulmon"));
             registry.Register(JDG.Domain.AbilityName.InvokeSebOrJDG, () => sacrificeFactory.CreateInvokeSpecificCard(JDG.Domain.AbilityName.InvokeSebOrJDG, "Seb Du Grenier"));
 
             // STAT MODIFIER ABILITIES
@@ -308,7 +308,7 @@ namespace JDG.DI
             registry.Register(JDG.Domain.AbilityName.Win1Atk1DefDeveloper, () => statModifierFactory.CreateGiveFamilyStats(JDG.Domain.AbilityName.Win1Atk1DefDeveloper, JDG.Domain.Enums.CardFamily.Developer, 1, 1));
             registry.Register(JDG.Domain.AbilityName.Win1Atk1DefFistiland, () => statModifierFactory.CreateGiveFamilyStats(JDG.Domain.AbilityName.Win1Atk1DefFistiland, JDG.Domain.Enums.CardFamily.Fistiland, 1, 1));
             registry.Register(JDG.Domain.AbilityName.Win1ATK1DefJaponWith2ATK2DEFCondition, () => statModifierFactory.CreateConditionalStats(JDG.Domain.AbilityName.Win1ATK1DefJaponWith2ATK2DEFCondition, JDG.Domain.Enums.CardFamily.Japan, 2, 2, 1, 1));
-            registry.Register(JDG.Domain.AbilityName.CopyBenzaieJeune, () => statModifierFactory.CreateCopyStats(JDG.Domain.AbilityName.CopyBenzaieJeune, "Benzaie Jeune"));
+            registry.Register(JDG.Domain.AbilityName.CopyBenzaieJeune, () => statModifierFactory.CreateCopyStats(JDG.Domain.AbilityName.CopyBenzaieJeune, "Benzaie jeune"));
 
             // PROTECTION ABILITIES
             registry.Register(JDG.Domain.AbilityName.CantBeAttackIfComics, () => protectionFactory.CreateCantBeAttacked(JDG.Domain.AbilityName.CantBeAttackIfComics, JDG.Domain.Enums.CardFamily.Comics));
@@ -318,12 +318,12 @@ namespace JDG.DI
             registry.Register(JDG.Domain.AbilityName.CanOnlyAttackItself, () => protectionFactory.CreateCanOnlyAttackItself());
 
             // DEPENDENCY ABILITIES
-            registry.Register(JDG.Domain.AbilityName.CantLiveWithoutBenzaieOrBenzaieJeune, () => protectionFactory.CreateDependency(JDG.Domain.AbilityName.CantLiveWithoutBenzaieOrBenzaieJeune, "Benzaie", "Benzaie Jeune"));
+            registry.Register(JDG.Domain.AbilityName.CantLiveWithoutBenzaieOrBenzaieJeune, () => protectionFactory.CreateDependency(JDG.Domain.AbilityName.CantLiveWithoutBenzaieOrBenzaieJeune, "Benzaie", "Benzaie jeune"));
             registry.Register(JDG.Domain.AbilityName.CantLiveWithoutJDG, () => protectionFactory.CreateDependency(JDG.Domain.AbilityName.CantLiveWithoutJDG, "Joueur Du Grenier"));
             registry.Register(JDG.Domain.AbilityName.CantLiveWithoutComics, () => protectionFactory.CreateDependency(JDG.Domain.AbilityName.CantLiveWithoutComics, "Comics"));
             registry.Register(JDG.Domain.AbilityName.CantLiveWithoutHuman, () => protectionFactory.CreateDependency(JDG.Domain.AbilityName.CantLiveWithoutHuman, "Human"));
             registry.Register(JDG.Domain.AbilityName.CantLiveWithoutJapon, () => protectionFactory.CreateDependency(JDG.Domain.AbilityName.CantLiveWithoutJapon, "Japon"));
-            registry.Register(JDG.Domain.AbilityName.CantLiveWithoutGranolaxOrMechaGranolax, () => protectionFactory.CreateDependency(JDG.Domain.AbilityName.CantLiveWithoutGranolaxOrMechaGranolax, "Granolax", "Mecha Granolax"));
+            registry.Register(JDG.Domain.AbilityName.CantLiveWithoutGranolaxOrMechaGranolax, () => protectionFactory.CreateDependency(JDG.Domain.AbilityName.CantLiveWithoutGranolaxOrMechaGranolax, "Granolax", "Mecha-Granolax"));
 
             // LIFECYCLE ABILITIES
             registry.Register(JDG.Domain.AbilityName.SurviveOneTurn, () => protectionFactory.CreateLimitedLifetime(JDG.Domain.AbilityName.SurviveOneTurn, 1));

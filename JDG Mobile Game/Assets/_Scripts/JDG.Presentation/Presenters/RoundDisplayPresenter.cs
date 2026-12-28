@@ -114,6 +114,9 @@ namespace JDG.Presentation.Presenters
 
         private void UpdateDisplay()
         {
+            // The questions of the end of a turn are asked in this phase: the name of the one that ends stays until the next turn
+            if (_currentPhase == Phase.End) return;
+
             // Update phase text based on current phase
             // Note: LocalizationKeys is an enum, need to convert to string
             string phaseText = _currentPhase switch
@@ -121,7 +124,6 @@ namespace JDG.Presentation.Presenters
                 Phase.Draw => _localizationService.GetLocalizedValue(LocalizationKeys.PHASE_DRAW.ToString()),
                 Phase.Choose => _localizationService.GetLocalizedValue(LocalizationKeys.PHASE_CHOOSE.ToString()),
                 Phase.Attack => _localizationService.GetLocalizedValue(LocalizationKeys.PHASE_ATTACK.ToString()),
-                Phase.End => "", // PHASE_END not in LocalizationKeys enum
                 _ => ""
             };
 

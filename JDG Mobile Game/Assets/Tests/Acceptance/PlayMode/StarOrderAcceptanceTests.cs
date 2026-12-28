@@ -46,7 +46,7 @@ namespace JDG.Acceptance.PlayMode
         private const string Sangoku = "Sangoku";
         private const string MauvaisDoublage = "Mauvais doublage";
         private const string QuartDeSmiley = "Quart de smiley sur la main";
-        private const string QuestionTransfer = "Veux-tu transférer tes points d'ATK et de DEF à une carte de la même famille ?";
+        private const string QuestionTransfer = "Veux-tu transférer tes points d'ATQ et de DEF à une carte de la même famille ?";
         private const BindingFlags AnyInstance = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance;
 
         /// <summary>What the scene gives, found once the game is entered.</summary>

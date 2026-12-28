@@ -371,7 +371,7 @@ public class EffectCardScreen : IEffectCardScreen
 
     /// <summary>
     /// F64: a player draws or discards until holding five cards. A short pile does not end the game. More than five:
-    /// the player chooses the cards to discard; a wrong number of cards is told and the window stays.
+    /// the player chooses the cards to discard.
     /// </summary>
     private void LimitHand(PlayerCards side, object canvas, System.Action next)
     {
@@ -399,11 +399,7 @@ public class EffectCardScreen : IEffectCardScreen
             OnOkMultiple = chosen =>
             {
                 var cards = chosen.OfType<InGameCard>().ToList();
-                if (cards.Count != excess)
-                {
-                    Warn(canvas, string.Format(Text(LocalizationKeys.WARNING_MUST_CHOOSE_CARDS), excess));
-                    return;
-                }
+                if (cards.Count != excess) return;
 
                 foreach (var card in cards) Discard(side, card);
                 next?.Invoke();
@@ -436,7 +432,7 @@ public class EffectCardScreen : IEffectCardScreen
             _dialogs.ShowMessageBox(canvas, new MessageBoxOptions
             {
                 Title = Text(LocalizationKeys.ACTION_TITLE),
-                Message = string.Format(Text(LocalizationKeys.ACTION_CONTINUE_APPLY_FAMILY_MESSAGE), "0,5"),
+                Message = string.Format(Text(LocalizationKeys.ACTION_CONTINUE_APPLY_FAMILY_MESSAGE), "0,5", FamilyKeepCost < 2f ? "" : "s"),
                 ShowPositiveButton = true,
                 ShowNegativeButton = true,
                 OnPositive = () => ChangeLife(p, -FamilyKeepCost),
@@ -526,11 +522,7 @@ public class EffectCardScreen : IEffectCardScreen
             ShowOrder = true,
             OnOkMultiple = ordered =>
             {
-                if (ordered.Count != count)
-                {
-                    Warn(canvas, LocalizationKeys.WARNING_MUST_ORDER_CARDS);
-                    return;
-                }
+                if (ordered.Count != count) return;
 
                 var cards = ordered.OfType<InGameCard>().ToList();
                 foreach (var card in cards) pile.Deck.Remove(card);
@@ -798,7 +790,7 @@ public class EffectCardScreen : IEffectCardScreen
 
     private string Text(LocalizationKeys key) => _text.GetLocalizedValue(key);
 
-    /// <summary>« Joueur 1 doit enlever 2 cartes de sa main »: the player and the number of that moment.</summary>
+    /// <summary>« Le joueur 1 doit enlever 2 cartes de sa main »: the player and the number of that moment.</summary>
     private string DiscardTitle(PlayerCards side, int count) =>
         string.Format(Text(LocalizationKeys.CARDS_SELECTOR_TITLE_CHOICE_REMOVE_CARDS_FROM_HAND),
             Who(side) == JDG.Domain.CardOwner.Player1 ? "1" : "2", count, count == 1 ? "" : "s");
@@ -806,7 +798,7 @@ public class EffectCardScreen : IEffectCardScreen
     private void Choose(object canvas, LocalizationKeys title, IEnumerable<InGameCard> cards, System.Action<InGameCard> chosen) =>
         Choose(canvas, Text(title), cards, chosen);
 
-    /// <summary>A choice window of one card, OK only. Nothing chosen: the player is told to choose and the window stays.</summary>
+    /// <summary>A choice window of one card, OK only.</summary>
     private void Choose(object canvas, string title, IEnumerable<InGameCard> cards, System.Action<InGameCard> chosen)
     {
         _dialogs.ShowCardSelector(canvas, new CardSelectorOptions
@@ -818,20 +810,7 @@ public class EffectCardScreen : IEffectCardScreen
             OnOkSingle = card =>
             {
                 if (card is InGameCard picked) chosen(picked);
-                else Warn(canvas, LocalizationKeys.WARNING_MUST_CHOOSE_CARD);
             }
-        });
-    }
-
-    private void Warn(object canvas, LocalizationKeys message) => Warn(canvas, Text(message));
-
-    private void Warn(object canvas, string message)
-    {
-        _dialogs.ShowMessageBox(canvas, new MessageBoxOptions
-        {
-            Title = Text(LocalizationKeys.WARNING_TITLE),
-            Message = message,
-            ShowOkButton = true
         });
     }
 
