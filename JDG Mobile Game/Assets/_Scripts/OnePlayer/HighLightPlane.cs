@@ -27,7 +27,7 @@ namespace OnePlayer
         [SerializeField] private HighlightElement element;
 
         private const float PulseDuration = 0.5f;
-        private static readonly Color PulseColor = new Color(0f, 1f, 0f, 0.5f); // the name of the zone and its cards are read through it
+        private static readonly Color PulseColor = new Color(0f, 4f, 0f, 0.25f); // brighter than green, so that a green zone pulses too; the name of the zone and its cards are read through it
 
         private bool isActivated;
         private bool waitEndTurn = true;

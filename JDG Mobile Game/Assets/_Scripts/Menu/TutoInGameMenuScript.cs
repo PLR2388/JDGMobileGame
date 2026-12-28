@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Linq;
 using Cards;
 using JDG.Application;
 using JDG.Application.Services;
@@ -21,6 +22,8 @@ using VContainer;
 public class TutoInGameMenuScript : InGameMenuScript
 {
     private const int CardDialogChangeIndex = 36;
+    private const int LineOfTheInvocation = 13;
+    private const int LineOfTheEffect = 38;
     private const int PutCardIndex = 38;
 
     // Phase 90: Tutorial state service replaces DialogueTutoHandler singleton
@@ -228,6 +231,33 @@ public class TutoInGameMenuScript : InGameMenuScript
             HandCards = playerCards.HandCards
         });
         ShowFirstCardOfHand();
+        ShowTheAskedCard(playerCards.HandCards.ToList().FindIndex(card => card.Title == AskedCard()), playerCards.HandCards.Count);
+    }
+
+    /// <summary>
+    /// The card that the current line waits for; null when it waits for none.
+    /// </summary>
+    private string AskedCard() => _tutorialStateService?.CurrentDialogIndex switch
+    {
+        LineOfTheInvocation => CardNameMappings.CardNameMap[CardNames.ClichéRaciste],
+        LineOfTheEffect => CardNameMappings.CardNameMap[CardNames.MusiqueDeMegaDrive],
+        _ => null
+    };
+
+    /// <summary>
+    /// A card that is not whole on the screen comes to the right end of it: the list moves no further.
+    /// </summary>
+    private void ShowTheAskedCard(int index, int count)
+    {
+        if (index < 0 || !handScreen.TryGetComponent<ScrollRect>(out var handList)) return;
+
+        LayoutRebuilder.ForceRebuildLayoutImmediate(handList.content); // the cards have just been created
+        var view = (RectTransform)handList.transform;
+        var card = (RectTransform)handList.content.GetChild(index);
+        if (view.InverseTransformPoint(card.TransformPoint(card.rect.max)).x <= view.rect.xMax) return;
+
+        var width = handList.content.rect.width * handList.content.localScale.x;
+        handList.horizontalNormalizedPosition = (width / count * (index + 1) - view.rect.width) / (width - view.rect.width);
     }
 
     /// <summary>

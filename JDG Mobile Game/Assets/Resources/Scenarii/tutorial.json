@@ -69,8 +69,12 @@
       "putCard": "Fistiland"
     },
     {
+      "index": 25,
+      "image": "tuto.png"
+    },
+    {
       "index": 26,
-      "image": "tuto1.png"
+      "image": "tuto.png"
     },
     {
       "index": 27
@@ -82,7 +86,7 @@
     },
     {
       "index": 29,
-      "video": "tuto1.mp4"
+      "video": "tuto.mp4"
     },
     {
       "index": 32,

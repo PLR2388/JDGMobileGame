@@ -70,8 +70,9 @@ namespace JDG.Application.Services
         /// </summary>
         public int NumberCardSelection { get; set; } = 1;
         public bool ShowOrder { get; set; }
-        /// <summary>When set, Ok with a card it refuses unselects the card and warns as without a card.</summary>
+        /// <summary>When set, Ok with a card it refuses unselects the card and warns with <see cref="RefusedMessage"/>.</summary>
         public Func<object, bool> Accepts { get; set; }
+        public string RefusedMessage { get; set; }
         /// <summary>The window does not give its card objects back to the pool when it closes.</summary>
         public bool KeepCardsOnClose { get; set; }
     }

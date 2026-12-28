@@ -331,7 +331,8 @@ namespace JDG.Infrastructure.Services
                 LookOnly = options.NumberCardSelection == 0,
                 Accepts = options.Accepts == null ? null : card => options.Accepts(card),
                 KeepCardsOnClose = options.KeepCardsOnClose,
-                OnMissingChoice = () => WarnThatAChoiceIsMissing(canvas, options.NumberCardSelection)
+                OnMissingChoice = () => WarnThatAChoiceIsMissing(canvas, options.NumberCardSelection),
+                OnRefusedChoice = () => Warn(canvas, options.RefusedMessage)
             };
 
             // Phase 134: Add null check for CardSelector
@@ -344,14 +345,16 @@ namespace JDG.Infrastructure.Services
             CardSelector.CreateCardSelection(canvasTransform, config);
         }
 
+        private void Warn(object canvas, string message) =>
+            ShowWarning(canvas, MessageBoxBaseComponentExtensions.LocalizationService.GetLocalizedValue(LocalizationKeys.WARNING_TITLE.ToString()), message);
+
         /// <summary>
         /// The one answer of every choice window to a confirmation without its cards.
         /// </summary>
         private void WarnThatAChoiceIsMissing(object canvas, int number)
         {
             var text = MessageBoxBaseComponentExtensions.LocalizationService;
-            ShowWarning(canvas,
-                text.GetLocalizedValue(LocalizationKeys.WARNING_TITLE.ToString()),
+            Warn(canvas,
                 number == 1
                     ? text.GetLocalizedValue(LocalizationKeys.WARNING_MUST_CHOOSE_CARD.ToString())
                     : string.Format(text.GetLocalizedValue(LocalizationKeys.WARNING_MUST_CHOOSE_CARDS.ToString()), number));

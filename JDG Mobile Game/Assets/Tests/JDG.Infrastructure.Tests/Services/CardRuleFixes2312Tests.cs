@@ -261,6 +261,7 @@ namespace JDG.Infrastructure.Tests.Services
 
             PutDown(Koaloutre);
 
+            StringAssert.StartsWith("window \"2 cartes à sacrifier\":", _game.Shown.First(line => line.StartsWith("window")));
             CollectionAssert.AreEquivalent(Of(ghost, raciste), _game.YellowBin(1));
             Assert.IsNull(_game.FieldCard(2));
             CollectionAssert.Contains(_game.YellowBin(2), Zozan);
@@ -303,8 +304,20 @@ namespace JDG.Infrastructure.Tests.Services
 
             PutDown("Georges Tuséki");
 
+            StringAssert.StartsWith("window \"1 carte à sacrifier\":", _game.Shown.First(line => line.StartsWith("window")));
             CollectionAssert.AreEquivalent(Of("Prof de SVT"), _game.YellowBin(1));
             CollectionAssert.AreEquivalent(Of(Texas, "Georges Tuséki"), _game.Invocations(1));
+        }
+
+        [Test]
+        public void MjCorrompu_AsksWhichPile_WithButtonsThatNameIt()
+        {
+            _game.Start(Of("MJ corrompu"), Of());
+
+            PutDown("MJ corrompu");
+
+            CollectionAssert.Contains(_game.Shown,
+                "message \"Choix\": \"Veux-tu voir les cartes de ta pioche ou de celle de ton adversaire ?\" [Ma pioche | Pioche adverse]");
         }
 
         [Test]

@@ -273,7 +273,9 @@ public class EffectCardScreen : IEffectCardScreen
                     Title = Text(LocalizationKeys.QUESTION_CHOICE_TITLE),
                     Message = Text(LocalizationKeys.QUESTION_CHOICE_SEE_DECK_MESSAGE),
                     ShowPositiveButton = true,
+                    PositiveButtonText = Text(LocalizationKeys.BUTTON_MY_DECK),
                     ShowNegativeButton = true,
+                    NegativeButtonText = Text(LocalizationKeys.BUTTON_OPPONENT_DECK),
                     OnPositive = () => LookAndOrder(p, canvas),
                     OnNegative = () => LookAndOrder(o, canvas)
                 });

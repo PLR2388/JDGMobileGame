@@ -459,7 +459,8 @@ namespace OnePlayer
             });
 
             // Phase 143: Set card to highlight in selector
-            DisplayCards.CardToHighlight = CardNameMappings.CardNameMap[CardNames.JeanMichelBruitages];
+            var expected = CardNameMappings.CardNameMap[CardNames.JeanMichelBruitages];
+            DisplayCards.CardToHighlight = expected;
 
             void PositiveAction(IInGameInvocationCard invocationCard)
             {
@@ -469,7 +470,7 @@ namespace OnePlayer
                 // Phase 143: Clear the card to highlight
                 DisplayCards.CardToHighlight = null;
 
-                if (invocationCard?.Title == CardNameMappings.CardNameMap[CardNames.JeanMichelBruitages])
+                if (invocationCard?.Title == expected)
                 {
                     // Phase 166: Opponent is now IInGameInvocationCard, no cast needed
                     _combatService.Opponent = invocationCard;
@@ -496,7 +497,8 @@ namespace OnePlayer
                 Cards = cardObjects,
                 ShowOkButton = true,
                 // The story goes on only with this target: another one is unselected and the window waits
-                Accepts = card => (card as IInGameInvocationCard)?.Title == CardNameMappings.CardNameMap[CardNames.JeanMichelBruitages],
+                Accepts = card => (card as IInGameInvocationCard)?.Title == expected,
+                RefusedMessage = string.Format(_localizationService.GetLocalizedValue(LocalizationKeys.WARNING_MUST_CHOOSE_THIS_CARD), expected),
                 OnOkSingle = (card) =>
                 {
                     PositiveAction(card as IInGameInvocationCard);

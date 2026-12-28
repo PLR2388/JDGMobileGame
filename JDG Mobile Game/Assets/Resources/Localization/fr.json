@@ -12,9 +12,11 @@
     "DETAILS": "Détails",
     "EQUIP_INVOCATION": "Équiper une invocation",
     "HAND": "Cartes en main",
+    "MY_DECK": "Ma pioche",
     "MY_FIELD": "Mon terrain",
     "NO": "Non",
     "OK": "Ok",
+    "OPPONENT_DECK": "Pioche adverse",
     "OPPONENT_FIELD": "Terrain adverse",
     "PUT_CARD": "Poser la carte",
     "YES": "Oui"
@@ -42,8 +44,8 @@
     "CHOICE_PROTECTOR": "Choisis l'invocation qui protège {0}",
     "CHOICE_RECEIVER_CARD": "Choix de la carte réceptrice",
     "CHOICE_REMOVE_CARDS_FROM_HAND": "Le joueur {0} doit enlever {1} carte{2} de sa main",
-    "CHOICE_SACRIFICE": "Carte à sacrifier",
-    "CHOICE_SACRIFICES": "Cartes à sacrifier",
+    "CHOICE_SACRIFICE": "1 carte à sacrifier",
+    "CHOICE_SACRIFICES": "{0} cartes à sacrifier",
     "CHOICE_SET_FIELD": "Carte terrain à poser",
     "CHOICE_SKIP_ATTACK": "Choix de la carte à empêcher d'attaquer",
     "CHOOSE_OPPONENT": "Choisis ton adversaire",
@@ -103,7 +105,7 @@
     "TWO": "Joueur 2"
   },
   "QUESTION": {
-    "CHOICE_SEE_DECK_MESSAGE": "Veux-tu voir les cartes de ta pioche (Oui) ou de celle de ton adversaire (Non) ?",
+    "CHOICE_SEE_DECK_MESSAGE": "Veux-tu voir les cartes de ta pioche ou de celle de ton adversaire ?",
     "CHOICE_TITLE": "Choix",
     "DESTROY_OPPONENT_INVOCATION_MESSAGE": "Veux-tu détruire une carte invocation de l'adversaire ?",
     "DIVIDE_TO_DESTROY_FIELD_MESSAGE": "Veux-tu diviser {0} par {1} pour détruire un terrain ?",
@@ -143,6 +145,7 @@
     "MUST_CHOOSE_FIELD_CARD": "Tu dois choisir une carte terrain !",
     "MUST_CHOOSE_SACRIFICE": "Tu dois choisir une carte à sacrifier !",
     "MUST_CHOOSE_SACRIFICES": "Tu dois choisir {0} cartes à sacrifier !",
+    "MUST_CHOOSE_THIS_CARD": "Choisis {0} !",
     "MUST_ORDER_CARDS": "Tu dois ordonner toutes les cartes !",
     "MUST_REMOVE_CARDS": "Tu dois enlever des cartes !",
     "TITLE": "Attention"

@@ -250,7 +250,7 @@ namespace Services
 
             _dialogs.ShowCardSelector(canvas, new CardSelectorOptions
             {
-                Title = Text(price.Count == 1 ? LocalizationKeys.CARDS_SELECTOR_TITLE_CHOICE_SACRIFICE : LocalizationKeys.CARDS_SELECTOR_TITLE_CHOICE_SACRIFICES),
+                Title = string.Format(Text(price.Count == 1 ? LocalizationKeys.CARDS_SELECTOR_TITLE_CHOICE_SACRIFICE : LocalizationKeys.CARDS_SELECTOR_TITLE_CHOICE_SACRIFICES), price.Count),
                 Cards = candidates.Cast<object>().ToList(),
                 ShowOkButton = true,
                 NumberCardSelection = price.Count,

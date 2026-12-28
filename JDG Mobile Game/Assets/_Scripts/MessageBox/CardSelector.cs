@@ -190,7 +190,7 @@ public class CardSelector : MonoBehaviour, IMessageBoxBaseComponent
         if (isRefused) _cardSelectionService.ClearSelection();
         if (!isComplete || isRefused)
         {
-            config.OnMissingChoice?.Invoke();
+            (isRefused ? config.OnRefusedChoice : config.OnMissingChoice)?.Invoke();
             return;
         }
 

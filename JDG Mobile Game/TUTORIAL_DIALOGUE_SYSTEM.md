@@ -162,8 +162,8 @@ Execute actions: Highlight, PutCard, Attack, Image, Video, Action
 | **putCard (equip)** | `"putCard": "Equipment>Target"` | AI equips card to invocation |
 | **attack** | `"attack": "Fisti>Cliché Raciste"` | AI attacks opponent's card |
 | **attack (direct)** | `"attack": "Pyro-Barbare>"` | AI attacks player directly |
-| **image** | `"image": "tuto1.png"` | Displays image overlay |
-| **video** | `"video": "tuto1.mp4"` | Plays video |
+| **image** | `"image": "tuto.png"` | Displays image overlay |
+| **video** | `"video": "tuto.mp4"` | Plays video |
 | **action** | `"action": "next_phase"` | Calls `NextPhase()` to advance game phase |
 
 ### Highlight Mapping:
@@ -238,15 +238,15 @@ Execute actions: Highlight, PutCard, Attack, Image, Video, Action
 | 22 | Auto | - | |
 | 23 | Tap | - | |
 | 24 | Tap | - | |
-| 25 | Tap | - | |
-| 26 | Tap | image: tuto1.png | |
+| 25 | Tap | image: tuto.png | |
+| 26 | Tap | image: tuto.png | |
 | 27 | Tap | - | |
 | 28 | Tap | putCard: equipment>Fisti, action: next_phase | |
 
 ### Indices 29-38: Video & Combat
 | Idx | Trigger | Scenario | Notes |
 |-----|---------|----------|-------|
-| 29 | EndVideo | video: tuto1.mp4 | Waits for video |
+| 29 | EndVideo | video: tuto.mp4 | Waits for video |
 | 30 | Auto | - | |
 | 31 | Tap | - | |
 | 32 | Tap | attack: Fisti>Cliché Raciste | AI attacks |

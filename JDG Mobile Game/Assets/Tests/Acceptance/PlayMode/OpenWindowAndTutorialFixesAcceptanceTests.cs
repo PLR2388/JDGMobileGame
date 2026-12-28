@@ -396,7 +396,7 @@ namespace JDG.Acceptance.PlayMode
 
             ClickWindowCard("Fisti");
             yield return PressOk();
-            yield return CloseTheWarning("Tu dois choisir une carte !");
+            yield return CloseTheWarning("Choisis Jean-Michel Bruitages !");
             Assert.AreEqual(1, OpenWindowCount(), "the window closed on the wrong target");
             Assert.AreEqual(2, WindowCards().Length, "the window lost its cards");
             Assert.IsTrue(TargetIsOnTheBoard(), "setup: Jean-Michel Bruitages is not a target");
@@ -543,9 +543,49 @@ namespace JDG.Acceptance.PlayMode
             yield return EnterTutorial();
             var loop = Find("TutoPlayerGameLoop");
             var panel = (GameObject)Get(loop, "TutoPlayerGameLoop", "tutoImage");
+            panel.GetComponent<Image>().sprite = null;
 
-            Invoke(loop, "TriggerScenarioAction", 26);  // the line that names tuto1.png
+            Invoke(loop, "TriggerScenarioAction", 26);  // a line that names a picture
             Assert.IsFalse(panel.activeSelf, "a white panel covers the dialogue");
+        }
+
+        [UnityTest, Timeout(180000)]
+        public IEnumerator test_Tutorial_PictureOfTheFamilies_LeavesItsTextAndTheBadgesInSight()
+        {
+            yield return EnterTutorial();
+            using var screen = new ScreenPicture(2400, 1080);
+            yield return null;
+            var loop = Find("TutoPlayerGameLoop");
+            var panel = (GameObject)Get(loop, "TutoPlayerGameLoop", "tutoImage");
+            var picture = panel.GetComponent<Image>();
+
+            var script = Resources.Load<TextAsset>("Scenarii/tutorial").text;
+            string[] Named(string kind) => Regex.Matches(script, $"\"{kind}\"\\s*:\\s*\"([^\"]*)\"").Cast<Match>().Select(match => match.Groups[1].Value).Distinct().ToArray();
+            Assert.IsNotNull(picture.sprite, "the panel has no picture");
+            CollectionAssert.AreEqual(new[] { picture.sprite.texture.name + ".png" }, Named("image"), "the script names a picture the scene does not have");
+            var clip = ((GameObject)Get(loop, "TutoPlayerGameLoop", "tutoVideo")).GetComponent<VideoPlayer>().clip;
+            Assert.IsNotNull(clip, "the scene has no video");
+            CollectionAssert.AreEqual(new[] { System.IO.Path.GetFileName(clip.originalPath) }, Named("video"), "the script names a video the scene does not have");
+
+            Invoke(loop, "TriggerScenarioAction", 26);
+            yield return null;
+            Assert.IsTrue(panel.activeSelf, "the picture is not shown");
+            var box = ((Component)Find("DialogueUI")).transform;
+            Assert.Less(panel.transform.GetSiblingIndex(), box.GetSiblingIndex(), "the picture is drawn over the text of its line");
+            var room = OnScreen(picture);
+            var shape = picture.sprite.rect.width / picture.sprite.rect.height;
+            Assert.AreEqual(1920f / 1080f, shape, 0.01f, "the picture was given another shape");
+            Assert.IsTrue(picture.preserveAspect || Mathf.Abs(room.width / room.height - shape) < 0.01f, "the picture is stretched");
+            var size = new Vector2(Mathf.Min(room.width, room.height * shape), Mathf.Min(room.height, room.width / shape));
+            var text = OnScreen(box.Find("Image").GetComponent<Image>());
+            foreach (var badge in new[] { new Vector2(0.308f, 0.85f), new Vector2(0.875f, 0.895f) })  // « Japon », on each card
+            {
+                var place = room.center + Vector2.Scale(badge - Vector2.one / 2f, size);
+                Assert.Greater(place.y - 0.04f * size.y, text.yMax, "the text covers a badge");
+                Assert.IsTrue(new Rect(0f, 0f, 2400f, 1080f).Contains(place), "a badge is out of the screen");
+            }
+            Invoke(loop, "TriggerScenarioAction", 27);
+            Assert.IsFalse(panel.activeSelf, "the picture stays after its lines");
         }
 
         [UnityTest, Timeout(180000)]
@@ -768,7 +808,8 @@ namespace JDG.Acceptance.PlayMode
                 EventSystem.current.RaycastAll(finger, hits);
                 touched.AddRange(hits.Select(hit => hit.gameObject));
             }
-            var card = ((List<GameObject>)Get(Find("TutoHandCardDisplay"), "HandCardDisplay", "CreatedCards")).First();
+            var asked = CardsOf("GetCurrentPlayerCards", "HandCards").Select(TitleOf).ToList().IndexOf("Cliché Raciste");
+            var card = ((List<GameObject>)Get(Find("TutoHandCardDisplay"), "HandCardDisplay", "CreatedCards"))[asked];
             Assert.IsTrue(TouchedFirst(card.transform.position).IsChildOf(card.transform), "the card does not take its touch");
 
             Assert.AreEqual(13, Line(), "setup: the line is over");
@@ -1041,6 +1082,46 @@ namespace JDG.Acceptance.PlayMode
         }
 
         [UnityTest, Timeout(180000)]
+        public IEnumerator test_Tutorial_Hand_OpensWithTheCardTheLineAsksFor([Values(0, 13, 38)] int line)
+        {
+            switch (line)
+            {
+                case 0:
+                    yield return EnterTutorial();
+                    break;
+                case 13:
+                    yield return EnterTutorialWithShortLines();
+                    yield return WaitForLine(13);
+                    break;
+                default:
+                    yield return EnterTutorialUpToTheAttack();
+                    yield return AttackIfTheGameLetsIt();
+                    Press(NextPhaseButton());
+                    yield return WaitForLine(38);
+                    break;
+            }
+            using var screen = new ScreenPicture(2400, 1080);
+            yield return null;
+            yield return null;
+
+            var menu = Find("TutoInGameMenuScript");
+            Invoke(menu, "ClickHandCard");
+            yield return null;
+            yield return null;
+            var hand = CardsOf("GetCurrentPlayerCards", "HandCards").Select(TitleOf).ToArray();
+            var view = OnScreen(((GameObject)Get(menu, "InGameMenuScript", "handScreen")).transform);
+            var cards = ((List<GameObject>)Get(Find("TutoHandCardDisplay"), "HandCardDisplay", "CreatedCards")).Select(card => OnScreen(card.transform)).ToArray();
+            Debug.Log($"[hand] line {line}: " + string.Join(", ", hand.Select((title, slot) => FormattableString.Invariant($"{title}@{cards[slot].center.x / 2400f:0.000},{1f - cards[slot].center.y / 1080f:0.000}"))));
+
+            var asked = line == 13 ? "Cliché Raciste" : line == 38 ? "Musique de Mega Drive" : hand[0];
+            var place = cards[Array.IndexOf(hand, asked)];
+            Assert.IsTrue(place.xMin >= view.xMin && place.xMax <= view.xMax, $"{asked} goes from {place.xMin} to {place.xMax}, the list from {view.xMin} to {view.xMax}");
+            var next = cards[1].xMin - cards[0].xMin;
+            if (line == 13) Assert.Less(view.xMax - place.xMax, next - place.width, "the list moved further than needed");
+            else Assert.AreEqual(0.174f, cards[0].center.x / 2400f, 0.002f, "the hand does not open at its first card");
+        }
+
+        [UnityTest, Timeout(180000)]
         public IEnumerator test_Tutorial_ClicheRaciste_PutDown_BringsTentaculesOnce_AndWritesNoWarning()
         {
             yield return EnterTutorialWithShortLines();
@@ -1106,7 +1187,7 @@ namespace JDG.Acceptance.PlayMode
             var highlight = target.AddComponent(FindType(type));
             Color Colour() => onTheBoard ? target.GetComponent<MeshRenderer>().material.color : target.GetComponent<Graphic>().color;
             // what it points at is still seen: a zone lets its name and its cards through, a text only changes its colour
-            var lit = type == "HighLightPlane" ? new Color(0f, 1f, 0f, 0.5f) : Color.green;
+            var lit = type == "HighLightPlane" ? new Color(0f, 4f, 0f, 0.25f) : Color.green;
             bool IsLit() => Colour() == lit;
             var drawn = new List<bool>();
             void Look() => drawn.Add(IsLit());
@@ -1148,6 +1229,54 @@ namespace JDG.Acceptance.PlayMode
             yield return WaitUntilLit("it does not pulse once its object has come back");
         }
 
+        [UnityTest, Timeout(180000)]
+        public IEnumerator test_Tutorial_PulseOfEveryZone_IsPlainlySeen_AndItsNameStaysReadable()
+        {
+            yield return EnterTutorial();
+            using var screen = new ScreenPicture(2400, 1080);
+            Camera.main.aspect = 2400f / 1080f;
+            Time.captureDeltaTime = 1f / 60f;
+            var wrong = new List<string>();
+            foreach (var zone in Object.FindObjectsByType(FindType("HighLightPlane"), FindObjectsSortMode.None).Cast<Component>())
+            {
+                var name = Get(zone, "HighLightPlane", "element").ToString();
+                if (name is "Deck" or "Space") continue;  // no name is written there
+                var plane = zone.GetComponent<MeshRenderer>();
+                Vector2 At(Vector3 corner) => Vector2.Scale(Camera.main.WorldToViewportPoint(corner), new Vector2(2400f, 1080f));
+                var (one, other) = (Vector2Int.RoundToInt(At(plane.bounds.min)), Vector2Int.RoundToInt(At(plane.bounds.max)));
+                var part = new RectInt();
+                part.SetMinMax(Vector2Int.Max(Vector2Int.Min(one, other), Vector2Int.zero), Vector2Int.Min(Vector2Int.Max(one, other), new Vector2Int(2400, 1080)));
+                Color[] Look()
+                {
+                    var picture = screen.Take();
+                    var seen = picture.GetPixels(part.x, part.y, part.width, part.height);
+                    Object.Destroy(picture);
+                    return seen;
+                }
+
+                var off = Look();
+                Set(zone, "isActivated", true);
+                for (var until = Time.time + 3f; plane.material.color.a <= 0f && Time.time < until;) yield return null;
+                Assert.Greater(plane.material.color.a, 0f, "setup: it does not pulse, " + name);
+                var lit = Look();
+                Set(zone, "isActivated", false);
+                yield return null;
+
+                // the letters are the lightest part of a zone at rest
+                var byLight = Enumerable.Range(0, off.Length).OrderBy(pixel => off[pixel].grayscale).ToArray();
+                var letters = byLight.Skip(byLight.Length * 98 / 100).ToArray();
+                var ground = byLight.Skip(byLight.Length / 4).Take(byLight.Length / 2).ToArray();
+                Vector3 Mean(Color[] seen, int[] pixels) => pixels.Aggregate(Vector3.zero, (sum, pixel) => sum + new Vector3(seen[pixel].r, seen[pixel].g, seen[pixel].b)) * 255f / pixels.Length;
+                float Contrast(Color[] seen) => letters.Average(pixel => seen[pixel].grayscale) - ground.Average(pixel => seen[pixel].grayscale);
+                var change = Vector3.Distance(Mean(off, ground), Mean(lit, ground));
+                var kept = Contrast(lit) / Contrast(off);
+                Debug.Log(FormattableString.Invariant($"[pulse] {name}: {part}, {Mean(off, ground)} to {Mean(lit, ground)}, change {change:0}, name {kept:0.00} of {Contrast(off) * 255f:0}"));
+                if (change < 25f) wrong.Add($"{name}: its colour only changes by {change:0}");
+                if (kept < 0.6f) wrong.Add($"{name}: its name keeps {kept:0.00} of its contrast");
+            }
+            CollectionAssert.IsEmpty(wrong);
+        }
+
         /// <summary>The zones of the board and the life points: the buttons, Tentacules and the hand follow the moves, see WrongLights.</summary>
         [UnityTest, Timeout(180000)]
         public IEnumerator test_Tutorial_EveryLine_LightsWhatItSpeaksOf_AndNothingElse()
@@ -1167,11 +1296,14 @@ namespace JDG.Acceptance.PlayMode
             var finger = PutAFingerOnTheBoard();
             var seen = new SortedDictionary<int, HashSet<string>>();
             var wrongButtons = new HashSet<string>();
+            var pictured = new SortedSet<int>();
+            var picture = (GameObject)Get(Find("TutoPlayerGameLoop"), "TutoPlayerGameLoop", "tutoImage");
             var nextMove = 0f;
 
             for (var until = Time.time + 120f; SceneManager.GetActiveScene().name == "TutoPlayerGame" && Time.time < until;)
             {
                 wrongButtons.UnionWith(WrongLights());
+                if (picture.activeInHierarchy) pictured.Add(Line());
                 if (!seen.TryGetValue(Line(), out var atThisLine)) seen[Line()] = atThisLine = new HashSet<string>();
                 atThisLine.Add(string.Join("+", lights.Where(light => (bool)Get(light.each, light.type, "isActivated"))
                     .Select(light => Get(light.each, light.type, "element").ToString())));
@@ -1188,6 +1320,7 @@ namespace JDG.Acceptance.PlayMode
             Assert.IsEmpty(seen.Where(line => !line.Value.SetEquals(new[] { wanted.GetValueOrDefault(line.Key, "") }))
                 .Select(line => $"line {line.Key}: [{string.Join("], then [", line.Value)}], wanted [{wanted.GetValueOrDefault(line.Key, "")}]"));
             Assert.IsEmpty(wrongButtons, "a button pulses at a line that does not wait for it");
+            CollectionAssert.AreEqual(new[] { 25, 26 }, pictured, "the lines with the picture of the families");
         }
 
         [UnityTest, Timeout(60000)]
@@ -1853,6 +1986,14 @@ namespace JDG.Acceptance.PlayMode
             var panel = (Component)Find("UpdateDescription");
             var card = FindType("CardDisplay").GetProperty("Card");
             Component Shown(string field) => (Component)Get(panel, "UpdateDescription", field);
+            var window = ((GameObject)Get(menu, "InGameMenuScript", "detailCardPanel")).transform;
+            var label = TextNamed(window, "DescriptionLabel");
+            var star = OnScreen(((GameObject)Get(panel, "UpdateDescription", "collectorImage")).transform);
+            float WrittenSize(Component text)
+            {
+                Characters(text);
+                return (float)text.GetType().GetProperty("fontSize").GetValue(text) * text.transform.lossyScale.x;
+            }
             var sizes = new Dictionary<string, List<float>> { ["shortDescriptionText"] = new List<float>(), ["descriptionText"] = new List<float>() };
             var wrong = new List<string>();
             var cards = Resources.LoadAll<ScriptableObject>("Cards");
@@ -1869,6 +2010,11 @@ namespace JDG.Acceptance.PlayMode
                     wrong.AddRange(BadLines(text).Select(line => $"{TitleOf(each)}: {field}: {line}"));
                     if (sizes.TryGetValue(field, out var list)) list.Add((float)text.GetType().GetProperty("fontSize").GetValue(text));
                 }
+                if (WrittenSize(Shown("titleCardText")) < WrittenSize(label)) wrong.Add($"{TitleOf(each)}: the title is smaller than « Description »");
+                var title = Ink(Shown("titleCardText"));
+                if (title.yMin < Ink(label).yMax) wrong.Add($"{TitleOf(each)}: the title runs into « Description »");
+                if (title.xMax > star.xMin) wrong.Add($"{TitleOf(each)}: the title runs into the star");
+                if (title.yMax > OnScreen(window.GetComponent<Image>()).yMax) wrong.Add($"{TitleOf(each)}: the title is out of the window");
             }
             foreach (var pair in sizes)
             {
@@ -1880,6 +2026,35 @@ namespace JDG.Acceptance.PlayMode
             Assert.GreaterOrEqual(sizes["descriptionText"].Count(size => size == 32f), 135, "most rule texts do not have the same size");
             Assert.LessOrEqual(sizes["descriptionText"].Max(), 32f, "a rule text is larger than the others");
             Assert.GreaterOrEqual(sizes["descriptionText"].Min(), 27f, "a rule text is much smaller than the others");
+        }
+
+        [UnityTest, Timeout(180000)]
+        public IEnumerator test_CardDetail_StartsEveryTextAtOneLeftEdge_AwayFromThePicture_OnEveryScreen([Values("Game", "TutoPlayerGame")] string scene)
+        {
+            yield return scene == "Game" ? EnterTwoPlayerGame() : EnterTutorial();
+            var menu = Find(scene == "Game" ? "InGameMenuScript" : "TutoInGameMenuScript");
+            Set(menu, "CurrentSelectedCard", Invoke(Resolve("JDG.Application.Services.ICardFactory"), "CreateInvocationCard",
+                Asset("Koaloutre-Ornithambas Lapinzord nain de Californie"), Owner("Player1")));
+            Invoke(menu, "DetailCardClick");
+            var panel = ((GameObject)Get(menu, "InGameMenuScript", "detailCardPanel")).transform;
+            var wrong = new List<string>();
+            foreach (var (width, height) in new[] { (2560, 1600), (2340, 1080), (2400, 1080), (2520, 1080) })
+            {
+                using var screen = new ScreenPicture(width, height);
+                yield return null;
+                yield return null;
+                var unit = panel.lossyScale.x;
+                var picture = OnScreen(panel.GetComponentInChildren(FindType("CardDisplay")));
+                if (Mathf.Abs(picture.width / picture.height - 300f / 415f) > 0.005f) wrong.Add($"{width}x{height}: the picture is {picture.width / picture.height:0.000} wide for 1 high, its scan 0.723");
+                foreach (var name in new[] { "Title Text", "DescriptionLabel", "ShortDescriptionText", "FamilyLabel", "CardTypeText", "DetailDescriptionText" })
+                {
+                    var text = TextNamed(panel, name);
+                    var pen = (float)CharacterField(Characters(text).First(each => (bool)CharacterField(each, "isVisible")), "origin");
+                    var margin = (text.transform.TransformPoint(pen, 0f, 0f).x - picture.xMax) / unit;
+                    if (Mathf.Abs(margin - 43f) > 1.5f) wrong.Add($"{width}x{height}: {name} starts {margin:0.#} from the picture instead of 43");
+                }
+            }
+            CollectionAssert.IsEmpty(wrong);
         }
 
         [UnityTest, Timeout(180000)]
