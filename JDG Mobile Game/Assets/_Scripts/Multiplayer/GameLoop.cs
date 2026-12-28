@@ -315,6 +315,7 @@ public class GameLoop : MonoBehaviour
         if (_cardMenu != null && _cardMenu.IsDetailOpen) return;
 
         _pressBeganOnTheBoard = true;
+        var closesAMenu = _cardMenu != null && _cardMenu.IsMenuOfACardOpen;
         HideCardMenus();
         var cardTouch = _raycastService.GetTouchedCard();
         var currentOwner = _gameStateService.CurrentPlayer.ToCardOwner();
@@ -335,6 +336,31 @@ public class GameLoop : MonoBehaviour
                     break;
             }
         }
+        else if (!closesAMenu)
+        {
+            ShowTouchedYellowBin();
+        }
+    }
+
+    /// <summary>
+    /// Shows the cards of the touched yellow bin, of either player, the last one thrown away first. Nothing can be chosen.
+    /// </summary>
+    protected virtual void ShowTouchedYellowBin()
+    {
+        if (_isGameOverTriggered || _gameStateService.CurrentPhase is not (JDG.Domain.Phase.Choose or JDG.Domain.Phase.Attack)) return;
+        if (_raycastService.GetTouchedFaceDownCard() is not InGameCard card) return;
+
+        var side = new[] { _cardCollectionService.GetCurrentPlayerCards(), _cardCollectionService.GetOpponentPlayerCards() }
+            .FirstOrDefault(each => each.YellowCards.Contains(card));
+        if (side == null) return;
+
+        _dialogService.ShowCardSelector(_canvasProvider.GetGameCanvas(), new CardSelectorOptions
+        {
+            Title = string.Format(_localizationService.GetLocalizedValue(LocalizationKeys.CARDS_SELECTOR_TITLE_YELLOW_BIN), side.IsPlayerOne ? 1 : 2),
+            Cards = side.YellowCards.Reverse().Cast<object>().ToList(),
+            ShowOkButton = true,
+            NumberCardSelection = 0 // only to look at the cards
+        });
     }
 
     /// <summary>

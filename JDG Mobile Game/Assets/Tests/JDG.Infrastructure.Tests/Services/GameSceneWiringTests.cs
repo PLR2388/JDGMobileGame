@@ -172,6 +172,17 @@ namespace JDG.Infrastructure.Tests.Services
         }
 
         [Test]
+        public void TheCreditLines_AreAllWrittenAsARoleAndAName_WithoutAWordInCapitals()
+        {
+            InScene("Assets/Scenes/MainScreen.unity", behaviours =>
+            {
+                var lines = System.Array.Find(behaviours, each => each.name == "Dev").transform.parent;
+                foreach (var name in new[] { "Dev", "Graphiste", "Musique", "Sound Effect", "Musique2" })
+                    StringAssert.IsMatch(@"^\p{Lu}[\p{Ll} ]+ - (?!.*\p{Lu}{2}).+$", lines.Find(name).GetComponent<UnityEngine.UI.Text>().text);
+            });
+        }
+
+        [Test]
         public void TheCreditLines_AreEvenlySpaced()
         {
             InScene("Assets/Scenes/MainScreen.unity", behaviours =>
@@ -205,7 +216,7 @@ namespace JDG.Infrastructure.Tests.Services
             });
         }
 
-        [TestCase("Assets/Scenes/Game.unity", "PutCardButton", "DetailCardButton", "AttackButton", "SpecialButton")]
+        [TestCase("Assets/Scenes/Game.unity", "PutCardButton", "DetailCardButton", "AttackButton", "SpecialButton", "NextActionButton", "InHandButton")]
         [TestCase("Assets/Scenes/TutoPlayerGame.unity", "PutCardButton", "DetailCardButton", "AttackButton", "SpecialButton", "NextActionButton", "InHandButton")]
         public void AButtonThatIsOff_IsOpaque_AndLooksOff(string scenePath, params string[] buttons)
         {
@@ -213,10 +224,11 @@ namespace JDG.Infrastructure.Tests.Services
             {
                 foreach (var name in buttons)
                 {
-                    var colors = System.Array.Find(behaviours, each => each.name == name && each is UnityEngine.UI.Button)
-                        .GetComponent<UnityEngine.UI.Button>().colors;
+                    var button = System.Array.Find(behaviours, each => each.name == name && each is UnityEngine.UI.Button)
+                        .GetComponent<UnityEngine.UI.Button>();
+                    var (colors, drawn) = (button.colors, button.targetGraphic.color);  // the colour of the state multiplies the one of the graphic: black stays black
                     Assert.AreEqual(1f, colors.disabledColor.a, $"what is under {name} shows through it");
-                    Assert.LessOrEqual(colors.disabledColor.grayscale, colors.normalColor.grayscale - 0.25f, $"{name} looks as if it could be pressed");
+                    Assert.LessOrEqual((drawn * colors.disabledColor).grayscale, (drawn * colors.normalColor).grayscale - 0.25f, $"{name} looks as if it could be pressed");
                 }
             });
         }

@@ -27,6 +27,12 @@ namespace JDG.Application.Services
         IInGameCard GetTouchedVisibleCard();
 
         /// <summary>
+        /// Retrieves the face-down card under the touch: the top of a deck or of a yellow bin.
+        /// </summary>
+        /// <returns>The IInGameCard being touched, or null if no face-down card is detected.</returns>
+        IInGameCard GetTouchedFaceDownCard();
+
+        /// <summary>
         /// Tells whether the touch is on an item of the interface: a window, the hand, a button or a text.
         /// </summary>
         bool IsTouchOverUI();

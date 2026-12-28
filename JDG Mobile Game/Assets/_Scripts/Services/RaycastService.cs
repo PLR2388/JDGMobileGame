@@ -71,6 +71,19 @@ public class RaycastService : IRaycastService
         return card == null ? null : card.Card;
     }
 
+    /// <summary>
+    /// Retrieves the face-down card under the touch: the top of a deck or of a yellow bin.
+    /// </summary>
+    [CanBeNull]
+    public IInGameCard GetTouchedFaceDownCard()
+    {
+        var touchPosition = GetTouchPosition();
+        if (_mainCamera == null || touchPosition == null) return null;
+
+        var card = DisplaysUnder(touchPosition.Value).FirstOrDefault(display => display.IsFaceHidden);
+        return card == null ? null : card.Card;
+    }
+
     public bool IsTouchOverUI() => GetTouchPosition() is { } touchPosition && IsOverUI(touchPosition);
 
     /// <summary>
@@ -92,11 +105,16 @@ public class RaycastService : IRaycastService
     /// the ray crosses the whole pile.
     /// </summary>
     private IEnumerable<PhysicalCardDisplay> CardsUnder(Vector3 screenPosition) =>
+        DisplaysUnder(screenPosition)
+            .Where(display => !display.IsFaceHidden)
+            .OrderByDescending(display => display.SortingOrder);
+
+    /// <summary>All the cards under a point of the screen, the nearest first.</summary>
+    private IEnumerable<PhysicalCardDisplay> DisplaysUnder(Vector3 screenPosition) =>
         Physics.RaycastAll(_mainCamera.ScreenPointToRay(screenPosition))
             .OrderBy(hit => hit.distance)
             .Select(hit => hit.transform.GetComponent<PhysicalCardDisplay>())
-            .Where(display => display != null && !display.IsFaceHidden)
-            .OrderByDescending(display => display.SortingOrder);
+            .Where(display => display != null);
 
     private Vector3? GetTouchPosition()
     {

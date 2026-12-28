@@ -2170,7 +2170,7 @@ namespace JDG.Acceptance.PlayMode
 
         [UnityTest, Timeout(180000)]
         public IEnumerator test_Tutorial_Text_LeavesTheCardsOfTheHandFree_AndComesBackWhenItCloses(
-            [Values("2340x1080", "2400x1080", "1920x1080", "2520x1080")] string size)
+            [Values("2340x1080", "2400x1080", "1920x1080", "2520x1080", "2640x1080", "3120x1284")] string size)
         {
             yield return EnterTutorialWithShortLines();
             yield return WaitForLine(13);
@@ -2406,6 +2406,325 @@ namespace JDG.Acceptance.PlayMode
             Assert.IsFalse(AnyWindowOpen());
             Assert.AreEqual(("Choose", "Player1"), PhaseAndPlayer(), "the turn did not pass once");
             Assert.AreEqual("Joueur 1", PlayerLabel());
+        }
+
+        [UnityTest, Timeout(180000)]
+        public IEnumerator test_CardMenus_HaveWholeButtons_ClearOfEachOther_OnEveryScreen([Values("Game", "TutoPlayerGame")] string scene)
+        {
+            yield return scene == "Game" ? EnterTwoPlayerGame() : EnterTutorial();
+            const float least = 45f * 2340f / 780f;  // MinimumTouchTarget, in units of the canvas
+            var camera = Camera.main;
+            var script = Find("InGameMenuScript");
+            var (board, hand) = (AttackMenu().transform, ((GameObject)Get(script, "InGameMenuScript", "miniMenuCard")).transform);
+            var card = ((Component)Object.FindFirstObjectByType(FindType("PhysicalCardDisplay"))).GetComponent<Renderer>().bounds.size;
+            // the player who plays has his row at the bottom of the screen
+            var row = PlacesOf("Player1Locations", "InvocationCards");
+            var wrong = new List<string>();
+            foreach (var (width, height) in new[] { (1280, 720), (1920, 1080), (2340, 1080), (2400, 1080), (2520, 1080) })
+            {
+                using var screen = new ScreenPicture(width, height);
+                yield return null;
+                yield return null;
+                camera.aspect = (float)width / height;
+                var unit = OverlayCanvas().transform.lossyScale.x;
+
+                void Check(Transform menu, string where)
+                {
+                    foreach (Transform button in menu) button.gameObject.SetActive(true);
+                    Canvas.ForceUpdateCanvases();
+                    var places = menu.Cast<RectTransform>().Select(button => (button.name, rect: OnScreen(button))).ToArray();
+                    foreach (var (name, rect) in places)
+                    {
+                        if (rect.width < least * unit - 0.5f || rect.height < least * unit - 0.5f) wrong.Add($"{width}x{height}: {name} is {rect.width / unit:0}x{rect.height / unit:0}");
+                        if (rect.xMin < 0f || rect.yMin < 0f || rect.xMax > width || rect.yMax > height) wrong.Add($"{width}x{height}: {name} is out of the screen, {where}: {rect}");
+                    }
+                    if (places[0].rect.Overlaps(places[1].rect)) wrong.Add($"{width}x{height}: {places[0].name} {places[0].rect} and {places[1].name} {places[1].rect} overlap");
+                    foreach (Transform button in menu)
+                    {
+                        var label = TextNamed(button, "Text (TMP)");
+                        if (!Fits(label) || Lines(label).Count != 1) wrong.Add($"{width}x{height}: the label of {button.name} is cut or broken");
+                        var (written, room) = (Ink(label), OnScreen(button));
+                        if (written.xMin < room.xMin + 10f * unit || written.xMax > room.xMax - 10f * unit) wrong.Add($"{width}x{height}: the label of {button.name} touches its edges");
+                    }
+                }
+
+                foreach (var slot in new[] { row[0], row[3] })
+                foreach (var corner in new[] { new Vector3(-0.5f, 0f, -0.5f), new Vector3(0.5f, 0f, -0.5f), new Vector3(-0.5f, 0f, 0.5f), new Vector3(0.5f, 0f, 0.5f) })
+                {
+                    var touch = camera.WorldToViewportPoint(slot + Vector3.Scale(corner, card));
+                    if (scene == "TutoPlayerGame" && touch.y > 0.5f) touch = Vector3.one - touch;
+                    ((Behaviour)Find("InvocationMenuManager")).GetType().GetMethod("ShowMenu").Invoke(Find("InvocationMenuManager"), new object[] { new Vector3(touch.x * width, touch.y * height) });
+                    Check(board, $"touched at {touch.x:0.00},{touch.y:0.00}");
+                }
+                AttackMenu().SetActive(false);
+                hand.gameObject.SetActive(true);
+                hand.position = new Vector3(width, height) / 2f;
+                Check(hand, "in the middle");
+                foreach (var (name, labels) in new[] { ("PutCardButton", new[] { "Poser la carte", "Équiper une invocation", "Contrer" }), ("DetailCardButton", new[] { "Retour", "Détails" }) })
+                foreach (var written in labels)
+                {
+                    var label = TextNamed(hand.Find(name), "Text (TMP)");
+                    Write(label, written);
+                    if (!Fits(label)) wrong.Add($"{width}x{height}: « {written} » is cut");
+                }
+                hand.gameObject.SetActive(false);
+                camera.ResetAspect();
+            }
+
+            // the menu of the hand comes back inside the screen of the phone, which a picture does not replace
+            foreach (var touch in new[] { Vector3.zero, new Vector3(Screen.width, 0f), new Vector3(0f, Screen.height), new Vector3(Screen.width, Screen.height) })
+            {
+                Invoke(script, "DisplayMiniMenuCardAtPosition", touch);
+                foreach (var button in hand.Cast<RectTransform>().Select(each => (each.name, rect: OnScreen(each))))
+                    if (button.rect.xMin < -1f || button.rect.yMin < -1f || button.rect.xMax > Screen.width + 1f || button.rect.yMax > Screen.height + 1f)
+                        wrong.Add($"{button.name} is out of the screen for a touch at {touch}: {button.rect}");
+            }
+            CollectionAssert.IsEmpty(wrong);
+        }
+
+        [UnityTest, Timeout(180000)]
+        public IEnumerator test_ChoiceWindow_HasItsCardsInItsMiddle_AndALongListStartsAndEndsAtItsEdges()
+        {
+            yield return EnterTwoPlayerGame();
+            var cards = CardsOf("GetCurrentPlayerCards", "Deck");
+            var wrong = new List<string>();
+            foreach (var (width, height) in new[] { (1280, 720), (2340, 1080), (2400, 1080), (2520, 1080) })
+            {
+                using var screen = new ScreenPicture(width, height);
+                yield return null;
+                foreach (var count in new[] { 1, 2, 3, 4, 12 })
+                {
+                    ShowCards(cards.Take(count));
+                    yield return null;
+                    yield return null;
+                    var list = ((Component)OpenWindows().Single()).GetComponentInChildren<ScrollRect>();
+                    var view = OnScreen(list.viewport != null ? list.viewport : (RectTransform)list.transform);
+                    Rect[] Shown() => WindowCards().Select(card => OnScreen(card.transform)).OrderBy(rect => rect.xMin).ToArray();
+                    var shown = Shown();
+                    Assert.AreEqual(count, shown.Length, "setup: the cards of the window");
+                    Debug.Log($"PLACES {width}x{height}, {count}: " + string.Join(" ", shown.Select(rect => $"{rect.center.x / width:0.0000},{1f - rect.center.y / height:0.0000}")));
+                    if (count <= 3)
+                    {
+                        if (Mathf.Abs((shown[0].xMin + shown[count - 1].xMax) / 2f - view.center.x) > 1f) wrong.Add($"{width}x{height}: {count} card(s) from {shown[0].xMin:0} to {shown[count - 1].xMax:0}, in a window from {view.xMin:0} to {view.xMax:0}");
+                    }
+                    else
+                    {
+                        if (Mathf.Abs(shown[0].xMin - view.xMin) > 1f) wrong.Add($"{width}x{height}: {count} cards start at {shown[0].xMin:0}, the window at {view.xMin:0}");
+                        if (!list.horizontalScrollbar.isActiveAndEnabled) wrong.Add($"{width}x{height}: no bar with {count} cards");
+                        list.horizontalNormalizedPosition = 1f;
+                        yield return null;
+                        var end = Shown()[count - 1].xMax;
+                        if (Mathf.Abs(end - view.xMax) > 1f) wrong.Add($"{width}x{height}: {count} cards end at {end:0}, the window at {view.xMax:0}");
+                    }
+                    yield return PressOk();
+                }
+            }
+            CollectionAssert.IsEmpty(wrong);
+        }
+
+        [UnityTest, Timeout(180000)]
+        public IEnumerator test_YellowBin_Touched_ShowsItsCards_AndChangesNothing()
+        {
+            yield return EnterTwoPlayerGame();
+            yield return PressNextPhaseUntil(() => PhaseAndPlayer().Item1 == "Choose");
+            var (one, two) = (Get(Find("CardLocation"), "CardLocation", "player1Cards"), Get(Find("CardLocation"), "CardLocation", "player2Cards"));
+            var (binOne, binTwo) = (PlacesOf("Player1Locations", "YellowTrash")[0], PlacesOf("Player2Locations", "YellowTrash")[0]);
+            yield return TouchTheBoard(binOne);
+            yield return TouchTheBoard(binTwo);
+            Assert.IsFalse(AnyWindowOpen(), "an empty bin answered");
+
+            yield return Bury(one, 3);
+            yield return Bury(two, 5);
+            string State() => PhaseAndPlayer() + string.Join("|", new[] { one, two }.SelectMany(side => new[] { "Deck", "HandCards", "InvocationCards", "EffectCards", "YellowCards" }
+                .Select(pile => string.Join(",", PileOf(side, pile).Cast<object>().Select(TitleOf)))));
+            var before = State();
+            yield return TouchTheBoard(PlacesOf("Player1Locations", "Deck")[0]);
+            Assert.IsFalse(AnyWindowOpen(), "the deck showed its cards");
+
+            foreach (var (side, bin, title) in new[] { (one, binOne, "Poubelle jaune du joueur 1"), (two, binTwo, "Poubelle jaune du joueur 2") })
+            {
+                yield return TouchTheBoard(bin);
+                Assert.AreEqual(1, OpenWindowCount(), title);
+                var window = ((Component)OpenWindows().Single()).transform;
+                var written = TextNamed(window, "TitleText");
+                Assert.AreEqual(title, written.GetType().GetProperty("text").GetValue(written));
+                CollectionAssert.AreEqual(PileOf(side, "YellowCards").Cast<object>().Select(TitleOf).Reverse(),
+                    WindowCards().OrderBy(card => card.transform.GetSiblingIndex()).Select(card => TitleOf(FindType("CardDisplay").GetProperty("InGameCard").GetValue(card.GetComponent(FindType("CardDisplay"))))),
+                    "the last card thrown away is not the first shown");
+                CollectionAssert.AreEqual(new[] { "OkButton" }, window.GetComponentsInChildren<Button>().Select(button => button.name));
+                foreach (var card in WindowCards()) Invoke(card, "OnPointerClick", new object[] { null });
+                Assert.IsFalse(WindowCards().Any(card => (bool)FindType("OnHover").GetProperty("IsSelected").GetValue(card)), "a card can be chosen");
+                yield return TouchTheBoard(bin);
+                Assert.AreEqual(1, OpenWindowCount(), "the bin answers behind a window");
+                yield return PressOk();
+                Assert.IsFalse(AnyWindowOpen(), "Ok did not close the list");
+                Assert.AreEqual(before, State(), "looking at a bin changed the game");
+            }
+
+            // Both bins show beside the open hand: they answer there, as the cards of the board do
+            var hand = (GameObject)Get(Find("InGameMenuScript"), "InGameMenuScript", "handScreen");
+            Invoke(Find("InGameMenuScript"), "ClickHandCard");
+            yield return null;
+            foreach (var bin in new[] { binOne, binTwo })
+            {
+                yield return TouchTheBoard(bin);
+                Assert.AreEqual(1, OpenWindowCount(), "the bin beside the hand did not answer");
+                Assert.IsTrue(TouchedFirst(RectTransformUtility.WorldToScreenPoint(null, hand.transform.position)).IsChildOf(((Component)TopWindow()).transform), "the hand is over the list");
+                yield return PressOk();
+                Assert.IsFalse(AnyWindowOpen(), "Ok did not close the list over the hand");
+                Assert.IsTrue(hand.activeInHierarchy, "looking at a bin closed the hand");
+                Assert.AreEqual(before, State(), "looking at a bin from the hand changed the game");
+            }
+            Assert.IsTrue(TouchedFirst(RectTransformUtility.WorldToScreenPoint(null, hand.transform.position)).IsChildOf(hand.transform), "the hand does not answer any more");
+            PressBack();
+            yield return null;
+            Assert.IsFalse(hand.activeSelf, "setup: the hand did not close");
+
+            var attacker = PlaceInvocation("Fantôme De Japonaise", Owner("Player1"));
+            Invoke(Find("GameLoop"), "HandleSingleTouch", attacker, Owner("Player1"), true);
+            Assert.IsTrue(AttackMenu().activeSelf, "setup: the menu of the card did not open");
+            yield return TouchTheBoard(binTwo);
+            Assert.IsFalse(AttackMenu().activeSelf, "the touch did not close the menu");
+            Assert.IsFalse(AnyWindowOpen(), "the touch that closes a menu also opened the bin");
+
+            var state = Resolve("JDG.Infrastructure.Services.GameStateService");
+            var phase = FindType("JDG.Domain.Phase");
+            foreach (var (name, answers) in new[] { ("End", false), ("Draw", false), ("Attack", true) })
+            {
+                Invoke(state, "SetPhase", Enum.Parse(phase, name));
+                yield return TouchTheBoard(binTwo);
+                Assert.AreEqual(answers, AnyWindowOpen(), $"phase {name}");
+            }
+            yield return PressOk();
+        }
+
+        [UnityTest, Timeout(180000)]
+        public IEnumerator test_Tutorial_YellowBin_Touched_DoesNotAnswer()
+        {
+            yield return EnterTutorialWithShortLines();
+            yield return WaitForLine(13);
+            yield return null;
+            foreach (var (side, place) in new[] { ("player1Cards", "Player1Locations"), ("player2Cards", "Player2Locations") })
+            {
+                yield return Bury(Get(Find("CardLocation"), "CardLocation", side), 2);
+                yield return TouchTheBoard(PlacesOf(place, "YellowTrash")[0]);
+                Assert.IsNotNull(Invoke(Resolve("IRaycastService"), "GetTouchedFaceDownCard"), "setup: the finger is not on the bin");
+                Assert.IsFalse(AnyWindowOpen(), "a bin opens a window over the script");
+                Assert.AreEqual(13, Line());
+            }
+        }
+
+        [UnityTest, Timeout(180000)]
+        public IEnumerator test_Pile_OfAnySize_IsWholeOnEveryScreen_AndIsFoundByTheTouch(
+            [Values("Game", "TutoPlayerGame")] string scene, [Values(30, 60)] int count)
+        {
+            yield return scene == "Game" ? EnterTwoPlayerGame() : EnterTutorial();
+            if (scene == "TutoPlayerGame") ((Component)Find("DialogueUI")).gameObject.SetActive(false);
+            var location = Find("CardLocation");
+            var sides = new[] { "player1Cards", "player2Cards" }.Select(side => Get(location, "CardLocation", side)).ToArray();
+            var camera = Camera.main;
+            var size = ((Component)Object.FindFirstObjectByType(FindType("PhysicalCardDisplay"))).GetComponent<Renderer>().bounds.size;
+            var wrong = new List<string>();
+            foreach (var (owner, bin) in new[] { (0, PlacesOf("Player1Locations", "YellowTrash")[0]), (1, PlacesOf("Player2Locations", "YellowTrash")[0]) })
+            {
+                var cards = new List<object>();
+                foreach (var pile in sides.SelectMany(side => new[] { "Deck", "HandCards", "YellowCards" }.Select(name => Silent(PileOf(side, name)))))
+                {
+                    cards.AddRange(pile.Cast<object>());
+                    while (pile.Count > 0) pile.RemoveAt(pile.Count - 1);
+                }
+                Assert.GreaterOrEqual(cards.Count, count, "setup: not enough cards");
+                foreach (var card in cards.Take(count)) Silent(PileOf(sides[owner], "YellowCards")).Add(card);
+                foreach (var card in cards.Skip(count).Take(30)) PileOf(sides[owner], "Deck").Add(card);
+                Invoke(location, "UpdateCardLocation");
+                yield return new WaitForFixedUpdate();
+                yield return null;
+
+                var laid = Object.FindObjectsByType(FindType("PhysicalCardDisplay"), FindObjectsSortMode.None).Cast<Component>().Where(card => card.transform.position.x < 500f).ToArray();
+                var heap = laid.Where(card => Mathf.Abs(card.transform.position.x - bin.x) < 0.1f && Mathf.Abs(card.transform.position.z - bin.z) < 0.1f).OrderBy(card => card.transform.position.y).ToArray();
+                Assert.AreEqual(count, heap.Length, "setup: the cards of the bin");
+                CollectionAssert.AreEqual(PileOf(sides[owner], "YellowCards"), heap.Select(card => FindType("PhysicalCardDisplay").GetProperty("Card").GetValue(card)), "the last card is not on top");
+                for (var i = 1; i < count; i++) Assert.Greater(heap[i].transform.position.y - heap[i - 1].transform.position.y, 0.01f, "two cards at one height");
+
+                foreach (var (width, height) in new[] { (800, 480), (2560, 1600), (1280, 720), (2340, 1080), (2400, 1080), (2520, 1080) })
+                {
+                    camera.aspect = (float)width / height;
+                    for (var side = 1; side <= 2; side++)
+                    {
+                        foreach (var card in laid)
+                        foreach (var corner in new[] { new Vector3(-0.5f, 0f, -0.5f), new Vector3(0.5f, 0f, 0.5f) })
+                        {
+                            var seen = camera.WorldToViewportPoint(card.transform.position + Vector3.Scale(corner, size));
+                            var cut = Mathf.Max(-seen.y, seen.y - 1f) * height;
+                            if (cut > 0f || seen.x < 0f || seen.x > 1f) wrong.Add($"{width}x{height}, side {side}, bin {owner + 1}: {card.name} is cut by {cut:0.0} px");
+                        }
+                        var touched = Physics.RaycastAll(camera.ViewportPointToRay(camera.WorldToViewportPoint(heap[count - 1].transform.position))).OrderBy(hit => hit.distance).First();
+                        if (touched.transform != heap[count - 1].transform) wrong.Add($"{width}x{height}: the touch finds {touched.transform.name}, not the top of the bin");
+                        camera.transform.Rotate(0f, 0f, 180f);  // the screen turns with the player
+                    }
+                    camera.ResetAspect();
+                }
+            }
+            Assert.IsEmpty(wrong, wrong.Count + " faults, the first ones: " + string.Join("; ", wrong.Take(6)));
+        }
+
+        /// <summary>The places of a kind of card on the board, only one for a pile or the field.</summary>
+        private static Vector3[] PlacesOf(string player, string kind)
+        {
+            var all = FindType("CardLocation").GetField(player, BindingFlags.NonPublic | BindingFlags.Static).GetValue(null);
+            var places = all.GetType().GetField(kind).GetValue(all);
+            return places is Vector3 one ? new[] { one } : (Vector3[])places;
+        }
+
+        private static IList PileOf(object side, string name) => (IList)side.GetType().GetField(name).GetValue(side);
+
+        /// <summary>The list under a pile: a change of it is told to nobody.</summary>
+        private static IList Silent(IList pile) => (IList)(pile.GetType().GetProperty("Items", BindingFlags.NonPublic | BindingFlags.Instance)?.GetValue(pile) ?? pile);
+
+        /// <summary>The first cards of the deck go to the yellow bin of its player.</summary>
+        private static IEnumerator Bury(object side, int count)
+        {
+            var deck = PileOf(side, "Deck");
+            foreach (var card in deck.Cast<object>().Take(count).ToArray())
+            {
+                deck.Remove(card);
+                Silent(PileOf(side, "YellowCards")).Add(card);  // some cards leave the bin by their own rule
+            }
+            Invoke(Find("CardLocation"), "UpdateCardLocation");
+            yield return new WaitForFixedUpdate();  // the touch finds the cards where the last step of the physics saw them
+            yield return null;
+        }
+
+        /// <summary>A window that only shows cards, opened through the dialog service of the game.</summary>
+        private void ShowCards(IEnumerable<object> cards)
+        {
+            var type = FindType("JDG.Application.Services.CardSelectorOptions");
+            var options = Activator.CreateInstance(type);
+            foreach (var (property, value) in new (string, object)[] { ("Title", "Test"), ("Cards", cards.ToList()), ("ShowOkButton", true), ("NumberCardSelection", 0) })
+                type.GetProperty(property).SetValue(options, value);
+            Invoke(Resolve("JDG.Application.Services.IDialogService"), "ShowCardSelector", OverlayCanvas().transform, options);
+        }
+
+        /// <summary>A finger on a place of the board: the game finds by itself what lies there.</summary>
+        private IEnumerator TouchTheBoard(Vector3 place)
+        {
+            var input = FindType("IInputService");
+            var position = Nullable.GetUnderlyingType(input.GetMethod("GetCurrentTouchPosition").ReturnType);
+            var finger = typeof(DispatchProxy).GetMethods().Single(method => method.Name == "Create" && method.IsGenericMethodDefinition)
+                .MakeGenericMethod(input, typeof(Finger)).Invoke(null, null);
+            var pixel = Camera.main.WorldToScreenPoint(place);
+            ((Finger)finger).Place = Activator.CreateInstance(position, pixel.x, pixel.y);
+            Set(Resolve("IRaycastService"), "_inputService", finger);
+            Publish("TouchStartedEvent");
+            Publish("TouchEndedEvent");
+            yield return null;
+        }
+
+        public class Finger : DispatchProxy
+        {
+            public object Place;
+
+            protected override object Invoke(MethodInfo method, object[] arguments) => method.Name == "GetCurrentTouchPosition" ? Place : null;
         }
 
         private static string PlayerLabel() => TurnLabel("playerText");
@@ -2794,15 +3113,16 @@ namespace JDG.Acceptance.PlayMode
             foreach (var pile in new[] { "InvocationCards", "EffectCards", "YellowCards" })
             foreach (var card in CardsOf(side, pile))
             {
+                void Aim() => (finger.Card, finger.FaceDownCard) = pile == "YellowCards" ? ((object)null, card) : (card, null);
                 moves["touch:" + TitleOf(card)] = () =>
                 {
-                    finger.Card = card;
+                    Aim();
                     Publish("TouchStartedEvent");
                     Publish("TouchEndedEvent");
                 };
                 moves["hold:" + TitleOf(card)] = () =>
                 {
-                    finger.Card = card;
+                    Aim();
                     Publish("TouchStartedEvent");
                 };
             }
@@ -2861,10 +3181,13 @@ namespace JDG.Acceptance.PlayMode
         public class TouchedCard : DispatchProxy
         {
             public object Card;
+            public object FaceDownCard;
             public bool IsOverTheInterface;
 
             protected override object Invoke(MethodInfo method, object[] arguments) =>
-                method.ReturnType == typeof(bool) ? IsOverTheInterface : IsOverTheInterface && method.Name == "GetTouchedVisibleCard" ? null : Card;
+                method.ReturnType == typeof(bool) ? IsOverTheInterface
+                : method.Name == "GetTouchedFaceDownCard" ? FaceDownCard
+                : IsOverTheInterface && method.Name == "GetTouchedVisibleCard" ? null : Card;
         }
 
         private static Button AttackButton() => ButtonNamed("AttackButton");

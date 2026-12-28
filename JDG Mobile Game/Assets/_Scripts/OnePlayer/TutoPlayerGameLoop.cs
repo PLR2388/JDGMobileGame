@@ -118,6 +118,9 @@ namespace OnePlayer
         // The tutorial has its own scripted ending: a game that ends goes back to the menu at once, as before
         protected override void AnnounceWinner(JDG.Domain.CardOwner winner) => _sceneLoaderService.LoadMainScreen();
 
+        // The lines and the moves of the script wait while a window is open: only the script opens one
+        protected override void ShowTouchedYellowBin() { }
+
         /// <summary>
         /// The scenario only knows the attack of Tentacules: no other card gets the attack menu.
         /// </summary>

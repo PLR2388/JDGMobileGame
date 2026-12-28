@@ -50,7 +50,8 @@
     "DEFAULT_CHOICE_CARD": "Choix d'une carte",
     "OPPONENT_CARDS": "Cartes de l'adversaire",
     "REMOVE_CARD_FROM_HAND": "Carte à défausser",
-    "REMOVE_CARD_FROM_OPPONENT_HAND": "Carte de l'adversaire à défausser"
+    "REMOVE_CARD_FROM_OPPONENT_HAND": "Carte de l'adversaire à défausser",
+    "YELLOW_BIN": "Poubelle jaune du joueur {0}"
   },
   "FAMILY": {
     "COMICS": "Comics",

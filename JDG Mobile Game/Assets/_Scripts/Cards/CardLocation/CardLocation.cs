@@ -21,6 +21,8 @@ namespace Cards
         [SerializeField] private GameObject player2;
 
         private const float CardYOffset = 0.5f;
+        private const float CardStep = 0.1f;
+        private const int CardsAtFullStep = 20; // a higher yellow bin would leave the screen as it rises towards the camera
         private const float HiddenCardPosition = 1000f;
         private readonly Vector3 secretHide = new Vector3(HiddenCardPosition, HiddenCardPosition, HiddenCardPosition);
 
@@ -303,10 +305,11 @@ namespace Cards
         /// </summary>
         /// <param name="baseLocation"></param>
         /// <param name="index"></param>
+        /// <param name="step">The height between two cards.</param>
         /// <returns></returns>
-        private Vector3 ComputeNewCardPosition(Vector3 baseLocation, int index)
+        private Vector3 ComputeNewCardPosition(Vector3 baseLocation, int index, float step = CardStep)
         {
-            return new Vector3(baseLocation.x, baseLocation.y + 0.1f * index, baseLocation.z);
+            return new Vector3(baseLocation.x, baseLocation.y + step * index, baseLocation.z);
         }
 
         /// <summary>
@@ -317,13 +320,13 @@ namespace Cards
         /// <param name="cardTag"></param>
         private void DisplayYellowTrashCards(bool isPlayerOne, ObservableCollection<InGameCard> yellowTrash, string cardTag)
         {
-
+            var step = CardStep * Mathf.Min(1f, (CardsAtFullStep - 1f) / Mathf.Max(1, yellowTrash.Count - 1));
             for (var i = 0; i < yellowTrash.Count; i++)
             {
                 if (yellowTrash[i] == null) continue;
                 var cardGameObject = GetPhysicalCard(yellowTrash[i], yellowTrash[i].CardOwner == CardOwner.Player1);
                 var yellowTrashLocation = isPlayerOne ? Player1Locations.YellowTrash : Player2Locations.YellowTrash;
-                var newCardYellowPosition = ComputeNewCardPosition(yellowTrashLocation, i);
+                var newCardYellowPosition = ComputeNewCardPosition(yellowTrashLocation, i, step);
                 UpdateCardDisplay(cardGameObject, newCardYellowPosition, false, cardTag);
             }
         }

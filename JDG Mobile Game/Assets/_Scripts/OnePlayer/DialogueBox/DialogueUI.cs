@@ -37,7 +37,7 @@ public class DialogueUI : MonoBehaviour
 
     // The open hand takes the middle of the screen: the text goes above its cards, in the strip they leave free
     [SerializeField] private GameObject hand;
-    private const float HeightAboveTheHand = 240f; // three lines of text, clear of the cards up to a screen of 21:9
+    private const float HeightAboveTheHand = 240f; // three lines of text, clear of the cards on every screen: past 20:9 the canvas only gets wider
     private Vector2 place;
     private Vector2 size;
 

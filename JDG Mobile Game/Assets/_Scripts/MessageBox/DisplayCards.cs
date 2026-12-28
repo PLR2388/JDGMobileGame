@@ -6,6 +6,7 @@ using System.Collections.Specialized;
 using Cards;
 using JDG.Infrastructure.Cards;
 using UnityEngine;
+using UnityEngine.UI;
 using VContainer;
 using JDG.Application.Services;
 
@@ -186,6 +187,8 @@ public class DisplayCards : MonoBehaviour
     private void UpdateRectSize()
     {
         var rectTransform = GetComponent<RectTransform>();
-        rectTransform.sizeDelta = new Vector2(300 * _cardsList.Count, rectTransform.sizeDelta.y);
+        var grid = GetComponent<GridLayoutGroup>();
+        // The very width of the row: the window centres a list narrower than itself, and a longer one ends at its last card
+        rectTransform.sizeDelta = new Vector2((grid.cellSize.x + grid.spacing.x) * _cardsList.Count - grid.spacing.x, rectTransform.sizeDelta.y);
     }
 }
