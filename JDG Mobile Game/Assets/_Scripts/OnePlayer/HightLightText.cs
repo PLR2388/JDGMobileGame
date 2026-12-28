@@ -110,7 +110,7 @@ public class HightLightText : MonoBehaviour
     /// <summary>
     /// Handles the text update on each frame.
     /// </summary>
-    private void LateUpdate() // after the coroutine and the touches of the frame: a highlight switched off never hides the text
+    private void LateUpdate() // after the coroutine and the touches of the frame: a highlight switched off is never drawn lit
     {
         if (isActivated)
         {
@@ -145,7 +145,7 @@ public class HightLightText : MonoBehaviour
         yield return new WaitForSeconds(pulseDuration);
         SetTextColor(Color.white);
         yield return new WaitForSeconds(pulseDuration);
-        if (isActivated) SetTextColor(Color.clear); // the highlight may have gone off during the wait
+        if (isActivated) SetTextColor(Color.green); // never hidden: the line speaks of what is written here; the highlight may have gone off during the wait
         waitEndTurn = true;
     }
 }

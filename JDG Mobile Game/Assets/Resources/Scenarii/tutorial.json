@@ -17,7 +17,19 @@
       "highlight": "field"
     },
     {
+      "index": 5,
+      "highlight": "field"
+    },
+    {
+      "index": 6,
+      "highlight": "field"
+    },
+    {
       "index": 7,
+      "highlight": "invocation_cards"
+    },
+    {
+      "index": 8,
       "highlight": "invocation_cards"
     },
     {
@@ -78,6 +90,14 @@
     },
     {
       "index": 33,
+      "highlight": "life_point"
+    },
+    {
+      "index": 36,
+      "highlight": "life_point"
+    },
+    {
+      "index": 37,
       "highlight": "life_point"
     },
     {

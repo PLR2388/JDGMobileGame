@@ -128,6 +128,7 @@ Player Action (e.g., places card)
   { "index": 1, "highlight": "space" },
   { "index": 2, "highlight": "deck" },
   { "index": 7, "highlight": "invocation_cards" },
+  { "index": 8, "highlight": "invocation_cards" },
   { "index": 11, "putCard": "Fisti;Jean-Michel Bruitages" },
   { "index": 19, "highlight": "tentacules" },
   { "index": 20, "putCard": "Merde magique>Fisti" },
@@ -141,7 +142,7 @@ Player Action (e.g., places card)
 | Field | Format | Description |
 |-------|--------|-------------|
 | `index` | int | Dialogue line that triggers this action |
-| `highlight` | string | Element to highlight (space, deck, tentacules, etc.) |
+| `highlight` | string | Element to highlight (space, deck, tentacules, etc.) while this line is shown; the next line names it again if it still speaks of it |
 | `putCard` | string | Cards to place: "Card1;Card2" or "Equipment>Target" |
 | `attack` | string | Attack: "Attacker>Defender" or "Attacker>" (direct attack) |
 | `action` | string | "next_phase" to advance game phase |
@@ -159,6 +160,7 @@ OnDialogueIndexChanged(DialogueIndexChangedEvent evt)
 TriggerScenarioAction(int index)
   │
   ├─► Find ActionScenario where scenario.Index == index
+  │     └─► None: the highlight of the line before goes off, nothing else happens
   │
   ├─► HandleHighlight(scenario.Highlight)
   │     └─► Publish HighlightRequestedEvent
@@ -229,7 +231,11 @@ All highlight components:
 
 #### HighLightPlane.cs
 - Highlights board areas with semi-transparent green overlay
-- Pulses between `Color.green` and `Color.clear`
+- Pulses between a green that lets the zone be read and `Color.clear`
+
+#### HightLightText.cs
+- Highlights the life points of player two
+- Pulses between green and white: the number is never hidden
 
 #### HighLightPhysicalCard.cs
 - Highlights specific 3D cards (e.g., Tentacules)

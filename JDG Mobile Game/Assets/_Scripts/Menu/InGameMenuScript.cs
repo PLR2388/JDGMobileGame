@@ -272,7 +272,6 @@ public class InGameMenuScript : MonoBehaviour, ICardMenuView
     /// <summary>The menu of a card of the hand or of the board.</summary>
     public bool IsMenuOfACardOpen => miniMenuCard.activeSelf || invocationMenu.activeSelf;
 
-    private const float HandMove = 10f; // less is a tap that slips, not a player who moves the list
     private ScrollRect _handList;
     private float _handPlace;
 
@@ -287,6 +286,7 @@ public class InGameMenuScript : MonoBehaviour, ICardMenuView
         drag.Began += RememberThePlaceOfTheHand;
         drag.Moved += CloseTheMenuOfACardThatMoved;
         drag.Ended += KeepTheHandUnderItsMenu;
+        drag.Flicked += HideMiniMenuCard;
 
         // A press beside the handle moves the list at once: its place is taken when the finger arrives, just before
         var bar = handList.horizontalScrollbar.gameObject.AddComponent<EventTrigger>();
@@ -309,7 +309,7 @@ public class InGameMenuScript : MonoBehaviour, ICardMenuView
 
     private void CloseTheMenuOfACardThatMoved()
     {
-        if (Mathf.Abs(_handList.content.anchoredPosition.x - _handPlace) > HandMove) HideMiniMenuCard();
+        if (Mathf.Abs(_handList.content.anchoredPosition.x - _handPlace) > ListDrag.LeastMove) HideMiniMenuCard();
     }
 
     /// <summary>A finger that hardly moved the list would still throw it, and it would slide on under the menu.</summary>

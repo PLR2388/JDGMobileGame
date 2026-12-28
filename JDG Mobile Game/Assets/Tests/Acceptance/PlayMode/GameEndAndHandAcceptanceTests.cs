@@ -5,6 +5,7 @@ using System.Linq;
 using System.Reflection;
 using NUnit.Framework;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
 using UnityEngine.UI;
@@ -74,9 +75,23 @@ namespace JDG.Acceptance.PlayMode
 
             yield return PressNextPhaseUntil(() => PhaseAndPlayer().Item2 == "Player2");
 
-            yield return AssertGameOverBox("Joueur 1 a gagné !");
+            yield return AssertGameOverBox("Joueur 1 a gagné !", "Phase de pioche");
             Assert.AreEqual("GameOver", PhaseAndPlayer().Item1, "the turn went on behind the end of the game");
             yield return PressOk();
+        }
+
+        [UnityTest, Timeout(180000)]
+        public IEnumerator test_Tutorial_PlayerAtZeroLife_GoesBackToTheMenu_WithItsPhaseStillNamed()
+        {
+            yield return EnterMainScreen();
+            Invoke(Find("SceneLoader"), "GoToTutorial");
+            yield return WaitForGame("TutoPlayerGame");
+            SpyOnTheSceneLoader();
+
+            yield return Die("Player2");
+
+            Assert.AreEqual(1, _loader.MainScreenLoads, "the tutorial did not leave for the menu");
+            Assert.AreEqual("Phase de pose", PhaseLabel(), "the phase label while the scene leaves");
         }
 
         [UnityTest, Timeout(180000)]
@@ -519,7 +534,27 @@ namespace JDG.Acceptance.PlayMode
             yield return null;
         }
 
-        private IEnumerator AssertGameOverBox(string message)
+        private static string PhaseLabel()
+        {
+            var label = Get(Find("RoundDisplayManager"), "RoundDisplayManager", "roundText");
+            return (string)label.GetType().GetProperty("text").GetValue(label);
+        }
+
+        /// <summary>The window takes the touch of the button, and the button does nothing even when it is pressed.</summary>
+        private void AssertDoesNotAnswer(Button button)
+        {
+            var touch = new PointerEventData(EventSystem.current) { position = button.transform.position };
+            var touched = new List<RaycastResult>();
+            EventSystem.current.RaycastAll(touch, touched);
+            Assert.IsNotNull(touched.First().gameObject.GetComponentInParent(FindType("OpenDialogWindow")), $"a touch reaches {button.name} through the window");
+
+            var before = PhaseAndPlayer();
+            button.onClick.Invoke();
+            Assert.AreEqual(before, PhaseAndPlayer(), $"{button.name} passes the phase of a game that is over");
+            Assert.IsFalse(((GameObject)Get(Find("InGameMenuScript"), "InGameMenuScript", "handScreen")).activeSelf, $"{button.name} opens the hand of a game that is over");
+        }
+
+        private IEnumerator AssertGameOverBox(string message, string phase = "Phase de pose")
         {
             yield return new WaitForSeconds(2f);  // the board used to leave after about a second
             Assert.AreEqual(0, _loader.MainScreenLoads, "the main screen was asked before anybody read the result");
@@ -529,6 +564,9 @@ namespace JDG.Acceptance.PlayMode
             CollectionAssert.Contains(texts, "Fin de la partie");
             CollectionAssert.Contains(texts, message);
             Assert.IsFalse(InvocationMenu().activeSelf, "the menu of a card stays behind the end of the game");
+            Assert.AreEqual(phase, PhaseLabel(), "the label does not name the phase the game ended in");
+            AssertDoesNotAnswer(NextPhaseButton());
+            AssertDoesNotAnswer(HandButton());
         }
 
         private IEnumerator PressOk()

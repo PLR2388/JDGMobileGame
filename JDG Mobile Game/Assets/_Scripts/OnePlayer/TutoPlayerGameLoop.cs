@@ -172,7 +172,11 @@ namespace OnePlayer
             try
             {
                 var actionScenario = actionScenarios.FirstOrDefault(elt => elt.Index == index);
-                if (actionScenario == null) return; // No scenario action defined for this dialogue index
+                if (actionScenario == null)
+                {
+                    UnsetHighlight(); // a highlight lasts for its line: the next one names it again if it still speaks of it
+                    return;
+                }
                 var highlight = actionScenario.Highlight;
                 var putCard = actionScenario.PutCard;
                 var image = actionScenario.Image;

@@ -1105,8 +1105,9 @@ namespace JDG.Acceptance.PlayMode
             if (type == "HighLightButton") target.AddComponent<Button>();
             var highlight = target.AddComponent(FindType(type));
             Color Colour() => onTheBoard ? target.GetComponent<MeshRenderer>().material.color : target.GetComponent<Graphic>().color;
-            // the text blinks: its pulse is to disappear
-            bool IsLit() => Colour() == (type == "HightLightText" ? Color.clear : Color.green);
+            // what it points at is still seen: a zone lets its name and its cards through, a text only changes its colour
+            var lit = type == "HighLightPlane" ? new Color(0f, 1f, 0f, 0.5f) : Color.green;
+            bool IsLit() => Colour() == lit;
             var drawn = new List<bool>();
             void Look() => drawn.Add(IsLit());
             AtEachDrawnFrame(Look);
@@ -1145,6 +1146,48 @@ namespace JDG.Acceptance.PlayMode
             yield return new WaitForSeconds(0.3f);
             CollectionAssert.DoesNotContain(drawn, true, "it does not start again from its beginning");
             yield return WaitUntilLit("it does not pulse once its object has come back");
+        }
+
+        /// <summary>The zones of the board and the life points: the buttons, Tentacules and the hand follow the moves, see WrongLights.</summary>
+        [UnityTest, Timeout(180000)]
+        public IEnumerator test_Tutorial_EveryLine_LightsWhatItSpeaksOf_AndNothingElse()
+        {
+            var wanted = new Dictionary<int, string>
+            {
+                [1] = "Space", [2] = "Deck", [3] = "YellowTrash",
+                [4] = "Field", [5] = "Field", [6] = "Field",
+                [7] = "Invocations", [8] = "Invocations", [9] = "Effect",
+                [33] = "LifePoints", [36] = "LifePoints", [37] = "LifePoints"
+            };
+            Time.captureDeltaTime = 1f / 30f;
+            yield return EnterTutorialWithShortLines();
+            var lights = new[] { "OnePlayer.HighLightPlane", "HightLightText" }.SelectMany(type =>
+                Object.FindObjectsByType(FindType(type), FindObjectsSortMode.None).Select(each => (type, each))).ToArray();
+            Assert.AreEqual(7, lights.Length, "setup: the six zones and the life points");
+            var finger = PutAFingerOnTheBoard();
+            var seen = new SortedDictionary<int, HashSet<string>>();
+            var wrongButtons = new HashSet<string>();
+            var nextMove = 0f;
+
+            for (var until = Time.time + 120f; SceneManager.GetActiveScene().name == "TutoPlayerGame" && Time.time < until;)
+            {
+                wrongButtons.UnionWith(WrongLights());
+                if (!seen.TryGetValue(Line(), out var atThisLine)) seen[Line()] = atThisLine = new HashSet<string>();
+                atThisLine.Add(string.Join("+", lights.Where(light => (bool)Get(light.each, light.type, "isActivated"))
+                    .Select(light => Get(light.each, light.type, "element").ToString())));
+
+                if (Time.time >= nextMove && AskedMove() is { } asked && MovesInReach(finger).TryGetValue(asked, out var move))
+                {
+                    move();
+                    nextMove = Time.time + 0.2f;
+                }
+                yield return null;
+            }
+
+            CollectionAssert.AreEqual(Enumerable.Range(0, 43), seen.Keys, "setup: not every line was read");
+            Assert.IsEmpty(seen.Where(line => !line.Value.SetEquals(new[] { wanted.GetValueOrDefault(line.Key, "") }))
+                .Select(line => $"line {line.Key}: [{string.Join("], then [", line.Value)}], wanted [{wanted.GetValueOrDefault(line.Key, "")}]"));
+            Assert.IsEmpty(wrongButtons, "a button pulses at a line that does not wait for it");
         }
 
         [UnityTest, Timeout(60000)]
@@ -2173,6 +2216,30 @@ namespace JDG.Acceptance.PlayMode
             Assert.IsFalse(miniMenu.activeSelf, "the menu floats over another card while the other finger moves the hand");
         }
 
+        [UnityTest, Timeout(180000)]
+        public IEnumerator test_CardMenu_StaysOpen_WhenTheFingerThatDraggedTheHandLeaves_JustAfterAnotherOneOpenedIt(
+            [Values("Game", "TutoPlayerGame")] string scene)
+        {
+            object card = null;
+            GameObject miniMenu = null;
+            ScrollRect hand = null;
+            yield return OpenAHandOfEight(scene, (first, itsMenu, list) => (card, miniMenu, hand) = (first, itsMenu, list));
+            var finger = PutAFingerOn(hand, hand.transform.position);
+            finger.pointerId = 0;
+            yield return Move(finger, hand, new Vector2(-200f, 0f));
+            yield return new WaitForSecondsRealtime(0.5f);
+
+            Vector2 place = hand.transform.position;
+            var second = new PointerEventData(EventSystem.current) { pointerId = 1, pressPosition = place, position = place };
+            ExecuteEvents.Execute(hand.gameObject, second, ExecuteEvents.initializePotentialDrag);
+            ClickCard(card);
+            var before = hand.content.anchoredPosition.x;
+            ExecuteEvents.Execute(hand.gameObject, finger, ExecuteEvents.endDragHandler);
+            yield return new WaitForSecondsRealtime(1f);
+            Assert.AreEqual(before, hand.content.anchoredPosition.x, 10f, "the list goes on after a slow drag, as after a flick");
+            Assert.IsTrue(miniMenu.activeSelf, "the menu closed though the list did not move");
+        }
+
         private const BindingFlags AnyStatic = BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
 
         private static PropertyInfo SimulatedTouches => typeof(Input).GetProperty("simulateTouchEnabled", AnyStatic);
@@ -2185,13 +2252,120 @@ namespace JDG.Acceptance.PlayMode
                 .Invoke(null, new object[] { new Touch { fingerId = finger, phase = phase, position = place } });
         }
 
+        private void LiftEveryFingerAtTheEnd() => _cleanUp.Add(() =>
+        {
+            foreach (var touch in Input.touches) PutOnTheGlass(touch.fingerId, TouchPhase.Ended, touch.position);
+            SimulatedTouches.SetValue(null, false);
+        });
+
+        /// <summary>A place where a finger touches a card of the list, and not a menu or the text over it.</summary>
+        private static Vector2 FreePlaceOf(ScrollRect list)
+        {
+            var room = OnScreen(list);
+            var touched = new List<RaycastResult>();
+            for (var y = 0.2f; y < 0.9f; y += 0.1f)
+            for (var x = 0.8f; x > 0.2f; x -= 0.05f)
+            {
+                var place = new Vector2(Screen.width * x, room.yMin + room.height * y);
+                EventSystem.current.RaycastAll(new PointerEventData(EventSystem.current) { position = place }, touched);
+                if (touched.Count > 0 && touched[0].gameObject.transform.IsChildOf(list.content)) return place;
+            }
+            Assert.Fail("setup: no card of the list can be touched");
+            return default;
+        }
+
+        /// <summary>
+        /// The real input module, with the few frames a phone draws during a flick: none between the press and the release, where no
+        /// drag is told, or one, where the drag begins and the list has not followed it yet.
+        /// </summary>
+        private static IEnumerator FlickOnTheGlass(ScrollRect list, float pixels, int framesOfTheMove)
+        {
+            var from = FreePlaceOf(list);
+            PutOnTheGlass(0, TouchPhase.Began, from);
+            yield return null;
+            for (var frame = 0; frame < framesOfTheMove; frame++)
+            {
+                PutOnTheGlass(0, TouchPhase.Moved, from + new Vector2(pixels / 2f, 0f));
+                yield return null;
+            }
+            PutOnTheGlass(0, TouchPhase.Ended, from + new Vector2(pixels, 0f));
+            yield return new WaitForSecondsRealtime(3f);
+        }
+
+        [UnityTest, Timeout(180000)]
+        public IEnumerator test_ChoiceWindow_ListFollowsAQuickFlick_AndNoCardIsChosen([Values(0, 1)] int framesOfTheMove)
+        {
+            yield return EnterTwoPlayerGame();
+            LiftEveryFingerAtTheEnd();
+            ShowCards(CardsOf("GetCurrentPlayerCards", "Deck").Take(12));
+            yield return new WaitForSecondsRealtime(0.5f);
+            var list = ((Component)OpenWindows().Single()).GetComponentInChildren<ScrollRect>();
+            var length = 0.15f * Screen.width;
+            var expected = length / list.transform.lossyScale.x;
+
+            var start = list.content.anchoredPosition.x;
+            yield return FlickOnTheGlass(list, -length, framesOfTheMove);
+            Assert.AreEqual(start - expected, list.content.anchoredPosition.x, 0.2f * expected, "a flick to the left");
+            yield return FlickOnTheGlass(list, length, framesOfTheMove);
+            Assert.AreEqual(start, list.content.anchoredPosition.x, 0.2f * expected, "a flick to the right");
+            Assert.IsFalse(WindowCards().Any(card => (bool)card.GetType().GetProperty("IsSelected").GetValue(card)), "a flick chose the card under it");
+            yield return PressOk();
+        }
+
+        [UnityTest, Timeout(180000)]
+        public IEnumerator test_Hand_FollowsAQuickFlick_AndATapMovesNothing(
+            [Values("Game", "TutoPlayerGame")] string scene, [Values(0, 1)] int framesOfTheMove)
+        {
+            object card = null;
+            GameObject miniMenu = null;
+            ScrollRect hand = null;
+            yield return OpenAHandOfEight(scene, (first, itsMenu, list) => (card, miniMenu, hand) = (first, itsMenu, list));
+            LiftEveryFingerAtTheEnd();
+            var length = 0.15f * Screen.width;
+            var expected = length / hand.transform.lossyScale.x;
+            float Place() => hand.content.anchoredPosition.x;
+            IEnumerator Flick(float pixels) => FlickOnTheGlass(hand, pixels, framesOfTheMove);
+
+            var start = Place();
+            yield return Flick(-length);
+            Assert.AreEqual(start - expected, Place(), 0.2f * expected, "a flick to the left");
+            Assert.IsFalse(miniMenu.activeSelf, "the flick opened the menu of the card under it");
+            yield return Flick(-length);
+            Assert.AreEqual(start - 2f * expected, Place(), 0.4f * expected, "a second flick to the left");
+            var before = Place();
+            yield return Flick(length);
+            Assert.AreEqual(before + expected, Place(), 0.2f * expected, "a flick to the right");
+
+            before = Place();
+            ClickCard(card);
+            Assert.IsTrue(miniMenu.activeSelf, "setup: no menu");
+            yield return Flick(-length);
+            Assert.AreEqual(before - expected, Place(), 0.2f * expected, "a flick beside an open menu");
+            Assert.IsFalse(miniMenu.activeSelf, "the menu floats over another card");
+
+            hand.horizontalNormalizedPosition = 1f;
+            before = Place();
+            ClickCard(card);
+            yield return Flick(-length);
+            Assert.AreEqual(before, Place(), 2f, "the list left its end");
+            Assert.IsTrue(miniMenu.activeSelf, "the menu closed though the list did not move");
+            miniMenu.SetActive(false);
+
+            hand.horizontalNormalizedPosition = 0f;
+            yield return null;
+            before = Place();
+            var tapped = OnScreen(hand.content.GetChild(0)).center;
+            PutOnTheGlass(0, TouchPhase.Began, tapped);
+            yield return null;
+            PutOnTheGlass(0, TouchPhase.Ended, tapped + new Vector2(3f, 0f));
+            yield return new WaitForSecondsRealtime(1f);
+            Assert.IsTrue(miniMenu.activeSelf, "a tap does not open the menu of the card");
+            Assert.AreEqual(before, Place(), 0.5f, "a tap moves the list");
+        }
+
         private IEnumerator RestAFinger(Vector2 place)
         {
-            _cleanUp.Add(() =>
-            {
-                foreach (var touch in Input.touches) PutOnTheGlass(touch.fingerId, TouchPhase.Ended, touch.position);
-                SimulatedTouches.SetValue(null, false);
-            });
+            LiftEveryFingerAtTheEnd();
             PutOnTheGlass(0, TouchPhase.Began, place);
             yield return null;
             yield return null;

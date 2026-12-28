@@ -114,8 +114,9 @@ namespace JDG.Presentation.Presenters
 
         private void UpdateDisplay()
         {
-            // The questions of the end of a turn are asked in this phase: the name of the one that ends stays until the next turn
-            if (_currentPhase == Phase.End) return;
+            // The questions of the end of a turn are asked in this phase: the name of the one that ends stays until the next turn,
+            // and behind the end of the game that of the phase it ended in
+            if (_currentPhase is Phase.End or Phase.GameOver) return;
 
             // Update phase text based on current phase
             // Note: LocalizationKeys is an enum, need to convert to string
