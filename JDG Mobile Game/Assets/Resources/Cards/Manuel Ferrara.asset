@@ -13,9 +13,9 @@ MonoBehaviour:
   m_Name: Manuel Ferrara
   m_EditorClassIdentifier: 
   title: Manuel Ferrara
-  description: Je vous mets une carte de membre ? Membre, comme ma...
+  description: Je vous mets une carte de membre ? " Membre ", comme ma...
   detailedDescription: "Au moment de l'invocation de cette carte sur votre terrain,
-    vous pouvez faire sauter sa phase d'attaque pour ajouter une carte EQUIPEMENT
+    vous pouvez faire sauter sa phase d'attaque pour ajouter une carte \xC9QUIPEMENT
     de votre pioche \xE0 votre main, sauf en cas d'invocation sp\xE9ciale."
   type: 4
   materialCard: {fileID: 2100000, guid: 61d2a27b53f64754ca444f677ac707a5, type: 2}

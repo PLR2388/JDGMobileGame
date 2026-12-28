@@ -15,9 +15,9 @@ MonoBehaviour:
   title: Tentacules
   description: "Parce que forc\xE9ment \xE7a devait arriver."
   detailedDescription: "Cette carte ne peut \xEAtre invoqu\xE9e et subsister sur
-    votre terrain que si s'y trouve une autre carte de type \" Japon \". Tant que
-    cette carte reste sur le terrain, les cartes INVOCATION adverses ne peuvent pas
-    attaquer d'autre carte que celle-ci."
+    votre terrain que si s'y trouve au moins une autre carte de type \xAB Japon \xBB.
+    Tant que cette carte reste sur le terrain, les cartes INVOCATION adverses ne
+    peuvent pas attaquer d'autre carte que celle-ci."
   type: 4
   materialCard: {fileID: 2100000, guid: 778f3bf8428a5f84da0f5f505129f3f8, type: 2}
   collector: 0

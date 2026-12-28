@@ -13,8 +13,8 @@ MonoBehaviour:
   m_Name: Karim
   m_EditorClassIdentifier: 
   title: Karim
-  description: "Humano\xEFde le plus dr\xF4le de la terre."
-  detailedDescription: "Non s\xE9rieusement, allez voir Chroma."
+  description: "Humano\xEFde le plus dr\xF4le de la Terre."
+  detailedDescription: "Non, s\xE9rieusement, allez voir Chroma."
   type: 4
   materialCard: {fileID: 2100000, guid: fa21bb51d5f1c94409942387aeb2f828, type: 2}
   collector: 0

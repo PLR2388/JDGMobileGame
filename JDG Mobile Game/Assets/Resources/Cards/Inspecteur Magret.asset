@@ -15,8 +15,8 @@ MonoBehaviour:
   title: Inspecteur Magret
   description: Une carte assez chouette... 'Chouette', z'avez compris ?
   detailedDescription: "Invoquer cette carte sur votre terrain vous permet d'aller
-    chercher dans votre pioche la carte \" Canard-signal \" pour l'ajouter \xE0 votre
-    main."
+    chercher dans votre pioche la carte \xAB Canard-signal \xBB pour l'ajouter \xE0
+    votre main."
   type: 4
   materialCard: {fileID: 2100000, guid: 51871a87da1812046919d4237280c02b, type: 2}
   collector: 0

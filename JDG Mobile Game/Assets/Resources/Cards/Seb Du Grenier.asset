@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: Seb Du Grenier
   m_EditorClassIdentifier: 
   title: Seb Du Grenier
-  description: "En m\xE9tal \xE7a aurait eu la classe !"
+  description: "En m\xE9tal, \xE7a aurait eu la classe !"
   detailedDescription: "Sa voix change parfois. Mais \xE7a n'apporte aucun effet
     sp\xE9cifique."
   type: 4

@@ -16,8 +16,8 @@ MonoBehaviour:
   description: Une carte qui va faire fureur.
   detailedDescription: "Cette carte ne peut \xEAtre invoqu\xE9e directement sur le
     terrain. Invocable par invocation sp\xE9ciale, ou en sacrifiant sur votre terrain
-    2 cartes INVOCATION de la famille \" Incarnation \". Cette carte a la capacit\xE9
-    de d\xE9truire une carte TERRAIN sur le terrain le tour de son invocation en
+    2 cartes INVOCATION de la famille \xAB Incarnation \xBB. Cette carte a la capacit\xE9
+    de d\xE9truire une carte TERRAIN sur le terrain, le tour de son invocation, en
     sautant son tour d'attaque et en divisant sa DEF par 2."
   type: 4
   materialCard: {fileID: 2100000, guid: 8bd316b65b1e8e74ba8d13d629385739, type: 2}

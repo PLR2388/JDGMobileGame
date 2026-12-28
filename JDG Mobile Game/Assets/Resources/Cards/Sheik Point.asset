@@ -17,7 +17,7 @@ MonoBehaviour:
     n'a pas souhait\xE9 \xEAtre cr\xE9dit\xE9e..."
   detailedDescription: "Vous pouvez pendant votre phase de pose choisir de sacrifier
     cette carte pour faire l'invocation sp\xE9ciale sur votre terrain d'une autre
-    carte INVOCATION non-brillante depuis votre poubelle jaune."
+    carte INVOCATION non brillante depuis votre poubelle jaune."
   type: 4
   materialCard: {fileID: 2100000, guid: 60924881a4773104f8c96c09778cc36a, type: 2}
   collector: 0

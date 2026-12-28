@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: Merde magique en plastique rose
   m_EditorClassIdentifier: 
   title: Merde magique en plastique rose
-  description: Pour vous les filles !
+  description: Pour vous, les filles !
   detailedDescription: "Ajoute \xE0 une INVOCATION 1 \xE9toile de plus en ATQ et
     en DEF."
   type: 2

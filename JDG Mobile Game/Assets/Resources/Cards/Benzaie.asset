@@ -16,7 +16,8 @@ MonoBehaviour:
   description: Oh ! Bonjour et bienvenue dans le Hard Corner !
   detailedDescription: "Cette carte ne peut \xEAtre invoqu\xE9e directement sur le
     terrain. Invocable par invocation sp\xE9ciale, ou en sacrifiant sur votre terrain
-    une carte \" Benzaie jeune \" \xE9quip\xE9e d'une carte \" Cassette VHS \"."
+    une carte \xAB Benzaie jeune \xBB \xE9quip\xE9e d'une carte \xAB Cassette VHS
+    \xBB."
   type: 4
   materialCard: {fileID: 2100000, guid: 0a85140be21898743934ba4fd4208a18, type: 2}
   collector: 1

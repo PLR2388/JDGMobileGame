@@ -13,11 +13,11 @@ MonoBehaviour:
   m_Name: La Mort
   m_EditorClassIdentifier: 
   title: La Mort
-  description: Mdr !
+  description: Mdr
   detailedDescription: "Cette carte ne peut \xEAtre invoqu\xE9e et subsister sur
     votre terrain que si se trouvent au moins 10 cartes INVOCATION dans votre poubelle
-    jaune. Invoquer cette carte vous permet le tour de son invocation d'envoyer une
-    carte INVOCATION du terrain de votre adversaire \xE0 la poubelle jaune."
+    jaune. Invoquer cette carte vous permet, le tour de son invocation, d'envoyer
+    une carte INVOCATION du terrain de votre adversaire \xE0 la poubelle jaune."
   type: 4
   materialCard: {fileID: 2100000, guid: e8a1aa1aba87cb447847ca9e161400d7, type: 2}
   collector: 0

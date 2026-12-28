@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: "Studio de sc\xE9naristes Canadien"
   m_EditorClassIdentifier: 
   title: "Studio de sc\xE9naristes Canadien"
-  description: "De 13h \xE0 15h ils font la sieste."
+  description: "De 13\xA0h \xE0 15\xA0h, ils font la sieste."
   detailedDescription: "Cette carte doit \xEAtre d\xE9truite/sacrifi\xE9e cinq fois
     pour partir \xE0 la poubelle jaune. Le d\xE9compte des \xE9toiles se fait normalement."
   type: 4

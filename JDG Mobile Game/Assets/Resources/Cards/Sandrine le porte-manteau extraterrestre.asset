@@ -15,7 +15,7 @@ MonoBehaviour:
   title: Sandrine le porte-manteau extraterrestre
   description: Un de nos meilleurs personnages.
   detailedDescription: "Si cette carte est d\xE9truite lors d'une phase d'attaque
-    contre une autre INVOCATION, apr\xE8s calcul de la diff\xE9rence d'\xE9toiles
+    contre une autre INVOCATION, apr\xE8s calcul de la diff\xE9rence d'\xE9toiles,
     ce sont les deux cartes qui partent \xE0 la poubelle jaune."
   type: 4
   materialCard: {fileID: 2100000, guid: 8cfc767c6f84a5d44a4d4c5961da1890, type: 2}

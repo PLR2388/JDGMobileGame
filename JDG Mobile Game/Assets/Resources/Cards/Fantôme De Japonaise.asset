@@ -15,7 +15,7 @@ MonoBehaviour:
   title: "Fant\xF4me De Japonaise"
   description: Attendez, c'est pas Benzaie ?
   detailedDescription: "Et si tu arrives \xE0 imiter sa voix en posant cette carte,
-    eh bien super ! Mais tu ne gagnes rien de particulier ..."
+    eh bien super ! Mais tu ne gagnes rien de particulier..."
   type: 4
   materialCard: {fileID: 2100000, guid: 37cbfe955d81b634c82532e61a3abc0a, type: 2}
   collector: 0

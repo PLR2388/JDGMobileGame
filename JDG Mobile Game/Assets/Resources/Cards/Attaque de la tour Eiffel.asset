@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: Attaque de la tour Eiffel
   m_EditorClassIdentifier: 
   title: Attaque de la tour Eiffel
-  description: Des passes quoi...
+  description: Des passes, quoi...
   detailedDescription: "Cette carte vous permet ce tour de combiner ensemble 2 cartes
     INVOCATION pr\xE9sentes sur votre terrain. Leurs \xE9toiles d'ATQ et de DEF sont
     additionn\xE9es, et les cartes combin\xE9es comptent comme une seule carte. Si

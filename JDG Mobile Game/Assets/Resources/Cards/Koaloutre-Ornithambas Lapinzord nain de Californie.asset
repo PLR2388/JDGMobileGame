@@ -16,9 +16,9 @@ MonoBehaviour:
   description: "Je parie que vous aviez oubli\xE9 l'existence de ce truc."
   detailedDescription: "Cette carte ne peut \xEAtre invoqu\xE9e directement sur le
     terrain. Invocable par invocation sp\xE9ciale, ou en sacrifiant sur votre terrain
-    2 cartes INVOCATION de la famille \" Japon \". Cette carte a la capacit\xE9 de
-    d\xE9truire une carte TERRAIN sur le terrain le tour de son invocation en sautant
-    son tour d'attaque et en divisant son ATQ par 2."
+    2 cartes INVOCATION de la famille \xAB Japon \xBB. Cette carte a la capacit\xE9
+    de d\xE9truire une carte TERRAIN sur le terrain, le tour de son invocation, en
+    sautant son tour d'attaque et en divisant son ATQ par 2."
   type: 4
   materialCard: {fileID: 2100000, guid: a978ba873330dac4a9c3e9f92194547c, type: 2}
   collector: 0

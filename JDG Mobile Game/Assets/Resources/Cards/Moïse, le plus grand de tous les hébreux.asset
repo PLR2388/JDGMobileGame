@@ -15,7 +15,8 @@ MonoBehaviour:
   title: "Mo\xEFse, le plus grand de tous les H\xE9breux"
   description: "J'vais ouvrir ta m\xE8re en deux !"
   detailedDescription: "Cette carte ne peut \xEAtre invoqu\xE9e et subsister sur
-    votre terrain que si s'y trouve au moins une autre carte de type \" Humain \"."
+    votre terrain que si s'y trouve au moins une autre carte de type \xAB Humain
+    \xBB."
   type: 4
   materialCard: {fileID: 2100000, guid: bf06fac9869aa004f97e89c7308f6e12, type: 2}
   collector: 0

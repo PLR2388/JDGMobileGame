@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: Jeu pourri
   m_EditorClassIdentifier: 
   title: Jeu pourri
-  description: Bouge avec deux fils de nylon. Parle avec la voix de Seb.
+  description: Bouge avec deux fils de nylon, parle avec la voix de Seb.
   detailedDescription: Agrougrou les vieilles intrigues !
   type: 4
   materialCard: {fileID: 2100000, guid: 54db782a5957953409dee0fdeb1cceeb, type: 2}

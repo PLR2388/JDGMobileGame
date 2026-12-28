@@ -12,7 +12,7 @@
         ],
         "conditions": [],
         "field_family": "",
-        "description": "\"N'oubliez pas votre justificatif de domicile et le ch\\xE8que de 42\\u20AC",
+        "description": "\"N'oubliez pas votre justificatif de domicile et le ch\\xE8que de 42\\xA0\\u20AC pour la vie scolaire.\"",
         "is_collector": true
       },
       {
@@ -26,7 +26,7 @@
         ],
         "conditions": [],
         "field_family": "",
-        "description": "\"\\xAB Benzaie wins. \\xBB. NOTE: c'est un pav\\xE9 de saumon \\xE0 l'image\"",
+        "description": "\"\\xAB Benzaie wins. \\xBB NOTE : c'est un pav\\xE9 de saumon \\xE0 l'image.\"",
         "is_collector": false
       },
       {
@@ -66,7 +66,7 @@
         ],
         "conditions": [],
         "field_family": "",
-        "description": "\"C'est qu'une petite carte. Y'a 150 endroits o\\xF9 elle pourrait se",
+        "description": "\"C'est qu'une petite carte, y'a 150 endroits o\\xF9 elle pourrait se la mettre !\"",
         "is_collector": false
       },
       {
@@ -94,7 +94,7 @@
         ],
         "conditions": [],
         "field_family": "",
-        "description": "\"Ok mec ! \\xC7a va ! J'suis plus mort !\"",
+        "description": "\"Ok, mec ! \\xC7a va ! J'suis plus mort !\"",
         "is_collector": false
       },
       {
@@ -108,7 +108,7 @@
         ],
         "conditions": [],
         "field_family": "",
-        "description": "\"Ajoutez du poivre... Et voil\\xE0 c'est pr\\xEAt !\"",
+        "description": "\"Ajoutez du poivre... Et voil\\xE0, c'est pr\\xEAt !\"",
         "is_collector": false
       },
       {
@@ -120,7 +120,7 @@
         "abilities": [],
         "conditions": [],
         "field_family": "",
-        "description": "Des passes quoi...",
+        "description": "Des passes, quoi...",
         "is_collector": false
       },
       {
@@ -132,7 +132,7 @@
         "abilities": [],
         "conditions": [],
         "field_family": "",
-        "description": "\"Tous les sujets sont accept\\xE9s... Par contre \\xE0 ne pas faire",
+        "description": "\"Tous les sujets sont accept\\xE9s... Par contre, \\xE0 ne pas faire avec tout le monde.\"",
         "is_collector": true
       },
       {
@@ -244,7 +244,7 @@
         ],
         "conditions": [],
         "field_family": "",
-        "description": "\"Agenouillez-vous devant la surpuissance de ce kebab au go\\xFBt si",
+        "description": "\"Agenouillez-vous devant la surpuissance de ce kebab au go\\xFBt si exceptionnel.\"",
         "is_collector": false
       },
       {
@@ -300,7 +300,7 @@
         ],
         "conditions": [],
         "field_family": "",
-        "description": "Mes oreilles viennent de vomir je crois.",
+        "description": "Mes oreilles viennent de vomir, je crois.",
         "is_collector": false
       },
       {
@@ -342,7 +342,7 @@
         ],
         "conditions": [],
         "field_family": "",
-        "description": "On s'en sert pour ouvrir la porte... enfin je crois.",
+        "description": "On s'en sert pour ouvrir la porte... enfin, je crois.",
         "is_collector": true
       },
       {
@@ -428,7 +428,7 @@
         ],
         "conditions": [],
         "field_family": "",
-        "description": "Quoi ?! Game Over ?!!",
+        "description": "Quoi ?! 'Game Over' ?!!",
         "is_collector": false
       },
       {
@@ -471,7 +471,7 @@
         ],
         "conditions": [],
         "field_family": "",
-        "description": "\"La douleur me signale la pr\\xE9sence d'un jeu de merde de puissance",
+        "description": "\"La douleur me signale la pr\\xE9sence d'un jeu de merde de puissance 5 !\"",
         "is_collector": false
       },
       {
@@ -513,7 +513,7 @@
         ],
         "conditions": [],
         "field_family": "",
-        "description": "Ok Bibiche, je vais me raser et me mettre au sport !",
+        "description": "Ok, Bibiche, je vais me raser et me mettre au sport !",
         "is_collector": false
       },
       {
@@ -528,7 +528,7 @@
         ],
         "conditions": [],
         "field_family": "",
-        "description": "\"Mais ils ont pris de la drogue ces d\\xE9veloppeurs ?!?\"",
+        "description": "\"Mais ils ont pris de la drogue, ces d\\xE9veloppeurs ?!?\"",
         "is_collector": true
       },
       {
@@ -570,7 +570,7 @@
         ],
         "conditions": [],
         "field_family": "",
-        "description": "Pour vous les filles !",
+        "description": "Pour vous, les filles !",
         "is_collector": false
       },
       {
@@ -584,7 +584,7 @@
         ],
         "conditions": [],
         "field_family": "",
-        "description": "Pour vous les mecs !",
+        "description": "Pour vous, les mecs !",
         "is_collector": false
       },
       {
@@ -598,7 +598,7 @@
         ],
         "conditions": [],
         "field_family": "",
-        "description": "\"Taille 12 ans \\xE9videmment.\"",
+        "description": "\"Taille 12 ans, \\xE9videmment.\"",
         "is_collector": false
       },
       {
@@ -643,7 +643,7 @@
         ],
         "conditions": [],
         "field_family": "",
-        "description": "Pour une bonne digestion !",
+        "description": "Pour une bonne digestion.",
         "is_collector": false
       },
       {
@@ -692,7 +692,7 @@
         ],
         "conditions": [],
         "field_family": "",
-        "description": "Attende, c'est pas Benzaie ?",
+        "description": "Attendez, c'est pas Benzaie ?",
         "is_collector": false
       },
       {
@@ -740,7 +740,7 @@
         ],
         "conditions": [],
         "field_family": "",
-        "description": "\"J'adore mon job, c'est pay\\xE9 en passion et en exposition pour mon",
+        "description": "\"J'adore mon job, c'est pay\\xE9 en passion et en exposition pour mon travail.\"",
         "is_collector": false
       },
       {
@@ -804,7 +804,7 @@
         ],
         "conditions": [],
         "field_family": "",
-        "description": "'Une suite pour LOL ? MDR '",
+        "description": "Une suite pour LOL ? MDR !",
         "is_collector": false
       },
       {
@@ -820,7 +820,7 @@
         ],
         "conditions": [],
         "field_family": "",
-        "description": "\"De 13h \\xE0 15h ils font la sieste.\"",
+        "description": "\"De 13\\xA0h \\xE0 15\\xA0h, ils font la sieste.\"",
         "is_collector": false
       },
       {
@@ -836,7 +836,7 @@
         ],
         "conditions": [],
         "field_family": "",
-        "description": "\"Adopt\\xE9 ? Mais alors c'est pour \\xE7a que j'ai pas l'accent du",
+        "description": "\"Adopt\\xE9 ? Mais alors c'est pour \\xE7a que j'ai pas l'accent du Poitou !\"",
         "is_collector": false
       },
       {
@@ -1065,7 +1065,7 @@
         ],
         "conditions": [],
         "field_family": "",
-        "description": "Pro labs gaming, c'est les prix qui te retournent comme une chaussette",
+        "description": "Pro labs gaming, c'est les prix qui te retournent comme une chaussette !",
         "is_collector": false
       },
       {
@@ -1163,7 +1163,7 @@
         ],
         "conditions": [],
         "field_family": "",
-        "description": "Un poing c'est tout !",
+        "description": "Un poing, c'est tout !",
         "is_collector": false
       },
       {
@@ -1179,7 +1179,7 @@
         ],
         "conditions": [],
         "field_family": "",
-        "description": "\"Je suis presque s\\xFBr que \\xE7a sera un vrai pok\\xE9mon un jour.\"",
+        "description": "\"Je suis presque s\\xFBr que \\xE7a sera un vrai Pok\\xE9mon un jour.\"",
         "is_collector": false
       },
       {
@@ -1324,7 +1324,7 @@
         ],
         "conditions": [],
         "field_family": "",
-        "description": "C'est Jean-Guillaume enfin ! En deux syllabes !",
+        "description": "C'est Jean-Guillaume, enfin ! En deux syllabes !",
         "is_collector": true
       },
       {
@@ -1404,7 +1404,7 @@
         "abilities": [],
         "conditions": [],
         "field_family": "",
-        "description": "Bouge avec deux fils de nylon. Parle avec la voix de Seb.",
+        "description": "Bouge avec deux fils de nylon, parle avec la voix de Seb.",
         "is_collector": false
       },
       {
@@ -1420,7 +1420,7 @@
         ],
         "conditions": [],
         "field_family": "",
-        "description": "Une carte originale !",
+        "description": "Une carte originale.",
         "is_collector": false
       },
       {
@@ -1436,7 +1436,7 @@
         ],
         "conditions": [],
         "field_family": "",
-        "description": "\"Humano\\xEFde le plus dr\\xF4le de la terre.\"",
+        "description": "\"Humano\\xEFde le plus dr\\xF4le de la Terre.\"",
         "is_collector": false
       },
       {
@@ -1517,7 +1517,7 @@
         ],
         "conditions": [],
         "field_family": "",
-        "description": "\"Il a toujours la p\\xEAche... Les jeux de mots dans cette s\\xE9rie",
+        "description": "\"Il a toujours la p\\xEAche... Les jeux de mots dans cette s\\xE9rie de cartes d\\xE9foncent tout !\"",
         "is_collector": false
       },
       {
@@ -1533,7 +1533,7 @@
         ],
         "conditions": [],
         "field_family": "",
-        "description": "Mdr !",
+        "description": "Mdr",
         "is_collector": false
       },
       {
@@ -1567,7 +1567,7 @@
         ],
         "conditions": [],
         "field_family": "",
-        "description": "\"Ne l'\\xE9coutez pas quand il vous dit qu'il est humain !\"",
+        "description": "\"Ne l'\\xE9coutez pas quand il vous dit qu'il est humain.\"",
         "is_collector": false
       },
       {
@@ -1664,7 +1664,7 @@
         ],
         "conditions": [],
         "field_family": "",
-        "description": "\"Benzou ! L\\xE2che cette console ou j'appelle un de tes cinq beaux-p\\xE8res",
+        "description": "\"Benzou ! L\\xE2che cette console ou j'appelle un de tes cinq beaux-p\\xE8res !\"",
         "is_collector": false
       },
       {
@@ -1680,7 +1680,7 @@
         ],
         "conditions": [],
         "field_family": "",
-        "description": "Je vous mets une carte de membre ? Membre, comme ma...",
+        "description": "Je vous mets une carte de membre ? \" Membre \", comme ma...",
         "is_collector": false
       },
       {
@@ -1712,7 +1712,7 @@
         ],
         "conditions": [],
         "field_family": "",
-        "description": "\"Effectivement il ressemble \\xE0... Non \\xE0 rien en fait.\"",
+        "description": "\"Effectivement il ressemble \\xE0... Non, \\xE0 rien en fait.\"",
         "is_collector": false
       },
       {
@@ -1728,7 +1728,7 @@
         ],
         "conditions": [],
         "field_family": "",
-        "description": "\"Se d\\xE9place \\xE0 bord de sa N.E.M. (Nano-Electro-Machine).\"",
+        "description": "\"Se d\\xE9place \\xE0 bord de sa N.E.M. (Nano-\\xC9lectro-Machine).\"",
         "is_collector": true
       },
       {
@@ -1777,7 +1777,7 @@
         ],
         "conditions": [],
         "field_family": "",
-        "description": "\"Et la description de la carte \\xE7a sera pour une prochaine fois.\"",
+        "description": "\"Et la description de la carte, \\xE7a sera pour une prochaine fois.\"",
         "is_collector": false
       },
       {
@@ -1825,7 +1825,7 @@
         ],
         "conditions": [],
         "field_family": "",
-        "description": "Attends mon Benzou. Je me fais le maillot !",
+        "description": "Attends, mon Benzou, je me fais le maillot !",
         "is_collector": false
       },
       {
@@ -1837,7 +1837,7 @@
         "abilities": [],
         "conditions": [],
         "field_family": "",
-        "description": "detailedDescription:",
+        "description": "",
         "is_collector": false
       },
       {
@@ -1933,7 +1933,7 @@
         ],
         "conditions": [],
         "field_family": "",
-        "description": "Oui c'est le comptable de Fistiland. Je sais, ce jeu est bizarre.",
+        "description": "Oui, c'est le comptable de Fistiland. Je sais, ce jeu est bizarre.",
         "is_collector": false
       },
       {
@@ -1949,7 +1949,7 @@
         ],
         "conditions": [],
         "field_family": "",
-        "description": "\"En m\\xE9tal \\xE7a aurait eu la classe !\"",
+        "description": "\"En m\\xE9tal, \\xE7a aurait eu la classe !\"",
         "is_collector": false
       },
       {
@@ -1965,7 +1965,7 @@
         ],
         "conditions": [],
         "field_family": "",
-        "description": "\"Je d\\xE9die cette blague \\xE0 toute l'\\xE9quipe d'\\xE9criture... qui",
+        "description": "\"Je d\\xE9die cette blague \\xE0 toute l'\\xE9quipe d'\\xE9criture... qui n'a pas souhait\\xE9 \\xEAtre cr\\xE9dit\\xE9e...\"",
         "is_collector": false
       },
       {
@@ -2015,7 +2015,7 @@
         ],
         "conditions": [],
         "field_family": "",
-        "description": "\"O\\xF9 est l'office du tourisme ?\"",
+        "description": "\"O\\xF9 est l'office de tourisme ?\"",
         "is_collector": false
       },
       {
@@ -2064,7 +2064,7 @@
         ],
         "conditions": [],
         "field_family": "",
-        "description": "\"Pour m\\xE9diter avec lui, appelez le 0835837512 num\\xE9ro payant",
+        "description": "\"Pour m\\xE9diter avec lui, appelez le 0835837512, num\\xE9ro payant 1,30\\xA0\\u20AC/min.\"",
         "is_collector": true
       }
     ],
@@ -2174,7 +2174,7 @@
         "abilities": [],
         "conditions": [],
         "field_family": "",
-        "description": "Silence femme.",
+        "description": "Silence, femme.",
         "is_collector": true
       },
       {
@@ -2270,7 +2270,7 @@
         "abilities": [],
         "conditions": [],
         "field_family": "",
-        "description": "\"\\xC0 utiliser dans toutes les situations !\"",
+        "description": "\"\\xC0 utiliser dans toutes les situations.\"",
         "is_collector": false
       },
       {
@@ -2306,7 +2306,7 @@
         "abilities": [],
         "conditions": [],
         "field_family": "",
-        "description": "\"Apparemment \\xE7a parle de tennis.\"",
+        "description": "\"Apparemment, \\xE7a parle de tennis.\"",
         "is_collector": false
       },
       {
@@ -2318,7 +2318,7 @@
         "abilities": [],
         "conditions": [],
         "field_family": "",
-        "description": "\"Tu peux faire un pr\\xE9l\\xE9vement ?\"",
+        "description": "\"Tu peux faire un pr\\xE9l\\xE8vement ?\"",
         "is_collector": true
       },
       {
@@ -2432,7 +2432,7 @@
         ],
         "conditions": [],
         "field_family": "Fistiland",
-        "description": "\"Une pile de jeux et un \\xE9cran sur une planche, et paf : des millions",
+        "description": "\"Une pile de jeux et un \\xE9cran sur une planche, et paf : des millions de vues !\"",
         "is_collector": false
       },
       {
@@ -2474,7 +2474,7 @@
         ],
         "conditions": [],
         "field_family": "Rpg",
-        "description": "\"Meilleur Kebab de l'h\\xE9misph\\xE8re nord.\"",
+        "description": "\"Meilleur kebab de l'h\\xE9misph\\xE8re nord.\"",
         "is_collector": false
       }
     ]

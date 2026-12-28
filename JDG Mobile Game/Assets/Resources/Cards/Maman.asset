@@ -16,7 +16,7 @@ MonoBehaviour:
   description: "Benzou ! L\xE2che cette console ou j'appelle un de tes cinq beaux-p\xE8res
     !"
   detailedDescription: "Invoquer cette carte vous permet d'ajouter \xE0 votre main
-    la carte \" Benzaie jeune \" depuis votre pioche."
+    la carte \xAB Benzaie jeune \xBB depuis votre pioche."
   type: 4
   materialCard: {fileID: 2100000, guid: 5affe114eb07cf84d93bf3b676a2983e, type: 2}
   collector: 0

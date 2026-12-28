@@ -3,16 +3,16 @@
     "alpha-man": {
       "title": "Alpha Man",
       "description": "Est-ce que j'ai l'air de m'appeler Alpha Girl ?",
-      "detailed": "Cette carte ne peut être invoquée et subsister sur le terrain que si s'y trouve une carte \" Benzaie jeune \" ou \" Benzaie \". Tant que cette carte reste sur le terrain, les cartes INVOCATION adverses ne peuvent pas attaquer d'autre carte que celle-ci."
+      "detailed": "Cette carte ne peut être invoquée et subsister sur le terrain que si s'y trouve une carte « Benzaie jeune » ou « Benzaie ». Tant que cette carte reste sur le terrain, les cartes INVOCATION adverses ne peuvent pas attaquer d'autre carte que celle-ci."
     },
     "alpha-v-de-gelganech": {
       "title": "Alpha V De Gelganech",
       "description": "De la planète Gelganox.",
-      "detailed": "Cette carte ne peut être invoquée directement sur le terrain. Invocable par invocation spéciale, ou en sacrifiant sur votre terrain la carte \" Archibald von Grenier \" sur le terrain \" Zozan Kebab \". Invoquer cette carte vous permet d'ajouter à votre main une autre carte de type \" Spatial \" depuis votre pioche."
+      "detailed": "Cette carte ne peut être invoquée directement sur le terrain. Invocable par invocation spéciale, ou en sacrifiant sur votre terrain la carte « Archibald von Grenier » sur le TERRAIN « Zozan Kebab ». Invoquer cette carte vous permet d'ajouter à votre main une autre carte de type « Spatial » depuis votre pioche."
     },
     "amiral-omega-3": {
       "title": "Amiral Oméga 3",
-      "description": "Pour une bonne digestion !",
+      "description": "Pour une bonne digestion.",
       "detailed": "Le bonus pour toi, c'est un bon transit intestinal ! Félicitations !"
     },
     "archibald-von-grenier": {
@@ -22,7 +22,7 @@
     },
     "armure-trop-lourde": {
       "title": "Armure trop lourde",
-      "description": "Quoi ?! Game Over ?!!",
+      "description": "Quoi ?! 'Game Over' ?!!",
       "detailed": "La DEF de l'INVOCATION équipée est multipliée par deux, mais elle ne peut plus attaquer tant que cette carte lui est équipée."
     },
     "assist-": {
@@ -32,13 +32,13 @@
     },
     "attaque-de-la-tour-eiffel": {
       "title": "Attaque de la tour Eiffel",
-      "description": "Des passes quoi...",
+      "description": "Des passes, quoi...",
       "detailed": "Cette carte vous permet ce tour de combiner ensemble 2 cartes INVOCATION présentes sur votre terrain. Leurs étoiles d'ATQ et de DEF sont additionnées, et les cartes combinées comptent comme une seule carte. Si votre combinaison est détruite, toutes les cartes qui la composent le sont."
     },
     "babs": {
       "title": "Babs",
       "description": "Tout roule pour elle !",
-      "detailed": "Cette carte ne peut être attaquée par une autre INVOCATION si sur le même terrain qu'elle se trouve une autre INVOCATION de la famille \" Comics \". De plus, elle fait gagner 0,5 étoile d'ATQ et de DEF à chaque autre carte INVOCATION de type \" Comics \" sur votre terrain."
+      "detailed": "Cette carte ne peut être attaquée par une autre INVOCATION si, sur le même terrain qu'elle, se trouve une autre INVOCATION de la famille « Comics ». De plus, elle fait gagner 0,5 étoile d'ATQ et de DEF à chaque autre carte INVOCATION de type « Comics » sur votre terrain."
     },
     "barry-redfield": {
       "title": "Barry Redfield",
@@ -48,22 +48,22 @@
     "benzaie": {
       "title": "Benzaie",
       "description": "Oh ! Bonjour et bienvenue dans le Hard Corner !",
-      "detailed": "Cette carte ne peut être invoquée directement sur le terrain. Invocable par invocation spéciale, ou en sacrifiant sur votre terrain une carte \" Benzaie jeune \" équipée d'une carte \" Cassette VHS \"."
+      "detailed": "Cette carte ne peut être invoquée directement sur le terrain. Invocable par invocation spéciale, ou en sacrifiant sur votre terrain une carte « Benzaie jeune » équipée d'une carte « Cassette VHS »."
     },
     "benzaie-jeune": {
       "title": "Benzaie jeune",
       "description": "Wow ! Alors là on les voit bien les 16-bits !",
-      "detailed": "Invoquer cette carte vous permet d'ajouter à votre main la carte \" Nounours \" depuis votre pioche."
+      "detailed": "Invoquer cette carte vous permet d'ajouter à votre main la carte « Nounours » depuis votre pioche."
     },
     "blague-interdite": {
       "title": "Blague interdite",
-      "description": "Tous les sujets sont acceptés... Par contre à ne pas faire avec tout le monde.",
+      "description": "Tous les sujets sont acceptés... Par contre, à ne pas faire avec tout le monde.",
       "detailed": "Cette carte ne peut être contrée. Cette carte empêche l'utilisation de cartes CONTRE pendant ce tour."
     },
     "bloue-touche": {
       "title": "Bloue touche",
       "description": "Tiens ! Bloue touche-toi avec ça !",
-      "detailed": "Chaque joueur pioche ou se défausse d'autant de cartes nécessaires pour en avoir un total de cinq dans sa main."
+      "detailed": "Chaque joueur pioche ou se défausse d'autant de cartes que nécessaire pour en avoir un total de cinq dans sa main."
     },
     "bolossage-gratuit": {
       "title": "Bolossage gratuit",
@@ -88,22 +88,22 @@
     "canard-signal": {
       "title": "Canard-signal",
       "description": "La justice m'appelle !",
-      "detailed": "Si vous n'avez pas de carte INVOCATION sur votre terrain et qu'une INVOCATION adverse attaque directement vos étoiles de vie, vous pouvez faire l'invocation spéciale sur votre terrain d'une carte INVOCATION de votre choix depuis votre main ou votre pioche pour faire barrage à cette attaque."
+      "detailed": "Si vous n'avez pas de cartes INVOCATION sur votre terrain et qu'une INVOCATION adverse attaque directement vos étoiles de vie, vous pouvez faire l'invocation spéciale sur votre terrain d'une carte INVOCATION de votre choix depuis votre main ou votre pioche pour faire barrage à cette attaque."
     },
     "canardcity": {
       "title": "Canardcity",
       "description": "À poser avec une voix exagérément grave.",
-      "detailed": "Toutes les cartes INVOCATION de la famille \" Comics \" sur ce terrain gagnent 2 étoiles d'ATQ et perdent 1 étoile de DEF."
+      "detailed": "Toutes les cartes INVOCATION de la famille « Comics » sur ce terrain gagnent 2 étoiles d'ATQ et perdent 1 étoile de DEF."
     },
     "canardman": {
       "title": "Canardman",
       "description": "Pas le héros dont on a besoin mais le héros qu'on mérite.",
-      "detailed": "Cette carte ne peut être invoquée directement sur le terrain. Invocable par invocation spéciale, ou en sacrifiant sur votre terrain une carte \" Joueur du grenier \" équipée d'une carte \" Canarang \"."
+      "detailed": "Cette carte ne peut être invoquée directement sur le terrain. Invocable par invocation spéciale, ou en sacrifiant sur votre terrain une carte « Joueur du Grenier » équipée d'une carte « Canarang »."
     },
     "captain-iglou": {
       "title": "Cap'tain Iglou",
       "description": "Ne faites pas sauter son sursis.",
-      "detailed": "Le bonus, c'est 150 calories. Ça ne va pas t'aider à gagner cette partie cela dit."
+      "detailed": "Le bonus, c'est 150 calories. Ça ne va pas t'aider à gagner cette partie, cela dit."
     },
     "captain-urssaf": {
       "title": "Captain URSSAF",
@@ -113,7 +113,7 @@
     "carole-du-service-marketing": {
       "title": "Carole du service marketing",
       "description": "Une vraie bombe sexuelle.",
-      "detailed": "Invoquer cette carte sur votre terrain vous permet d'aller chercher dans votre pioche une carte \" Petite portion de 'riz' \" pour l'ajouter à votre main."
+      "detailed": "Invoquer cette carte sur votre terrain vous permet d'aller chercher dans votre pioche une carte « Petite portion de 'riz' » pour l'ajouter à votre main."
     },
     "cassette-vhs": {
       "title": "Cassette VHS",
@@ -132,7 +132,7 @@
     },
     "claquement-de-doigts": {
       "title": "Claquement de doigts",
-      "description": "Silence femme.",
+      "description": "Silence, femme.",
       "detailed": "Annule une carte CONTRE et l'envoie à la poubelle jaune."
     },
     "classe-de-segpa": {
@@ -143,7 +143,7 @@
     "cliche-raciste": {
       "title": "Cliché Raciste",
       "description": "En plus elle est même pas japonaise.",
-      "detailed": "Invoquer cette carte sur votre terrain vous permet d'y invoquer également la carte \" Tentacules \" depuis votre pioche."
+      "detailed": "Invoquer cette carte sur votre terrain vous permet d'y invoquer également la carte « Tentacules » depuis votre pioche."
     },
     "clochette-de-10-grammes": {
       "title": "Clochette de 10 grammes",
@@ -153,17 +153,17 @@
     "clodo-du-coin": {
       "title": "Clodo du coin",
       "description": "Hey, une p'tite pièce, c'est bon, vazy !",
-      "detailed": "Invoquer cette carte sur votre terrain vous permet d'aller chercher dans votre pioche la carte \" Lycée magique Georges Pompidou \" pour l'ajouter à votre main."
+      "detailed": "Invoquer cette carte sur votre terrain vous permet d'aller chercher dans votre pioche la carte « Lycée magique Georges Pompidou » pour l'ajouter à votre main."
     },
     "convocation-au-lycee": {
       "title": "Convocation au lycée",
-      "description": "N'oubliez pas votre justificatif de domicile et le chèque de 42€ pour la vie scolaire !",
+      "description": "N'oubliez pas votre justificatif de domicile et le chèque de 42 € pour la vie scolaire.",
       "detailed": "Cette carte vous permet d'attribuer la famille d'INVOCATION affiliée à votre TERRAIN à toutes les cartes INVOCATION présentes sur votre terrain tant que cette carte y subsiste. Vous pouvez la conserver pour le tour suivant en sacrifiant 0,5 de vos étoiles de vie à la fin de chaque tour."
     },
     "cosplay-pourri": {
       "title": "Cosplay pourri",
       "description": "Voilà ce qui arrive quand la costumière est malade.",
-      "detailed": "Enlève à une invocation une étoile en ATQ et une étoile en DEF."
+      "detailed": "Enlève à une INVOCATION une étoile en ATQ et une étoile en DEF."
     },
     "croisement-des-effluves": {
       "title": "Croisement des effluves",
@@ -178,7 +178,7 @@
     "daffy": {
       "title": "Daffy",
       "description": "Pro labs gaming, c'est les prix qui te retournent comme une chaussette !",
-      "detailed": "Si cette carte est invoquée sur votre TERRAIN \" Hard Corner \" et que vous y sacrifiez une carte \" Seb du grenier \", ses statistiques passent à 4,5 d'ATQ et 4,5 de DEF."
+      "detailed": "Si cette carte est invoquée sur votre TERRAIN « Hard Corner » et que vous y sacrifiez une carte « Seb du Grenier », ses statistiques passent à 4,5 d'ATQ et 4,5 de DEF."
     },
     "danse-de-la-victoire": {
       "title": "Danse de la victoire",
@@ -188,12 +188,12 @@
     "david-gnouf": {
       "title": "David Gnouf",
       "description": "Mais c'est ce que recherchent tous ces cons...ommateurs !",
-      "detailed": "Cette carte gagne 1 étoile en ATQ et en DEF pour chaque autre carte INVOCATION de la famille \" Développeur \" présente sur votre terrain."
+      "detailed": "Cette carte gagne 1 étoile en ATQ et en DEF pour chaque autre carte INVOCATION de la famille « Développeur » présente sur votre terrain."
     },
     "david-goodenough": {
       "title": "David Goodenough",
       "description": "Le personnage que tout le monde attendait.",
-      "detailed": "Ok, elle fait rien mais elle est pas si mal cette carte non ?"
+      "detailed": "Ok, elle fait rien mais elle est pas si mal cette carte, non ?"
     },
     "deltaplane": {
       "title": "Deltaplane",
@@ -213,21 +213,21 @@
     "dresseur-de-bidulmon": {
       "title": "Dresseur de Bidulmon",
       "description": "Expert en braconnage depuis 1997.",
-      "detailed": "Ajoutez 1 étoile d'ATQ et de DEF à cette carte pour chaque autre carte de type \" Japon \" présente sur le terrain dont les statistiques d'ATQ et de DEF de base sont égales à 2."
+      "detailed": "Ajoutez 1 étoile d'ATQ et de DEF à cette carte pour chaque autre carte de type « Japon » présente sur le terrain dont les statistiques d'ATQ et de DEF de base sont égales à 2."
     },
     "enfant-de-juron": {
       "title": "Enfant De Juron",
       "description": "Fils de P*** !!",
-      "detailed": "Cette carte ne peut être invoquée directement sur le terrain. Invocable par invocation spéciale, ou en sacrifiant la carte \" Joueur du grenier \" sur le TERRAIN \" Forêt des elfes sylvains \"."
+      "detailed": "Cette carte ne peut être invoquée directement sur le terrain. Invocable par invocation spéciale, ou en sacrifiant la carte « Joueur du Grenier » sur le TERRAIN « Forêt des elfes sylvains »."
     },
     "fantome-de-japonaise": {
       "title": "Fantôme De Japonaise",
       "description": "Attendez, c'est pas Benzaie ?",
-      "detailed": "Et si tu arrives à imiter sa voix en posant cette carte, eh bien super ! Mais tu ne gagnes rien de particulier ..."
+      "detailed": "Et si tu arrives à imiter sa voix en posant cette carte, eh bien super ! Mais tu ne gagnes rien de particulier..."
     },
     "fatalite": {
       "title": "Fatalité",
-      "description": "« Benzaie wins. ». NOTE: c'est un pavé de saumon à l'image",
+      "description": "« Benzaie wins. » NOTE : c'est un pavé de saumon à l'image.",
       "detailed": "S'il reste à votre adversaire moins de 5 étoiles de vie, vous pouvez les attaquer directement avec une de vos cartes INVOCATION pendant ce tour."
     },
     "faux-raccord": {
@@ -247,53 +247,53 @@
     },
     "fisti": {
       "title": "Fisti",
-      "description": "Un poing c'est tout !",
+      "description": "Un poing, c'est tout !",
       "detailed": "Ne me tente pas de te dire pourquoi cette carte n'a pas d'effet bonus."
     },
     "fistiland": {
       "title": "Fistiland",
       "description": "Au fond du fun !",
-      "detailed": "Permet au joueur ayant cette carte sur son terrain de sauter sa phase de pioche pour aller chercher une carte INVOCATION de type \" Fistiland \" dans sa pioche ou sa poubelle jaune pour l'ajouter à sa main."
+      "detailed": "Permet au joueur ayant cette carte sur son terrain de sauter sa phase de pioche pour aller chercher une carte INVOCATION de type « Fistiland » dans sa pioche ou sa poubelle jaune pour l'ajouter à sa main."
     },
     "foret-des-elfes-sylvains": {
       "title": "Forêt des elfes sylvains",
       "description": "Les arbres aussi s'appellent Sylvain.",
-      "detailed": "Toutes les cartes INVOCATION de type \" RPG \" sur ce terrain obtiennent 0,5 étoile d'ATQ et de DEF supplémentaire."
+      "detailed": "Toutes les cartes INVOCATION de type « RPG » sur ce terrain obtiennent 0,5 étoile d'ATQ et de DEF supplémentaire."
     },
     "fourchette": {
       "title": "Fourchette",
-      "description": "Je suis presque sûr que ça sera un vrai pokémon un jour.",
-      "detailed": "Invoquer cette carte sur votre terrain vous permet d'y invoquer depuis votre pioche la carte \" Dresseur de Bidulmon \"."
+      "description": "Je suis presque sûr que ça sera un vrai Pokémon un jour.",
+      "detailed": "Invoquer cette carte sur votre terrain vous permet d'y invoquer depuis votre pioche la carte « Dresseur de Bidulmon »."
     },
     "frangipanus": {
       "title": "Frangipanus",
       "description": "Bientôt un spin-off centré sur ce personnage.",
-      "detailed": "Invoquer cette carte vous permet d'ajouter à votre main la carte \" Zozan Kebab \" depuis votre pioche."
+      "detailed": "Invoquer cette carte vous permet d'ajouter à votre main la carte « Zozan Kebab » depuis votre pioche."
     },
     "georges-tuseki": {
       "title": "Georges Tuséki",
       "description": "C'est d'origine grecque.",
-      "detailed": "Cette carte ne peut être invoquée directement sur le terrain. Invocable par invocation spéciale, ou en sacrifiant sur votre terrain une autre carte INVOCATION de la famille \" Sorcier \"."
+      "detailed": "Cette carte ne peut être invoquée directement sur le terrain. Invocable par invocation spéciale, ou en sacrifiant sur votre terrain une autre carte INVOCATION de la famille « Sorcier »."
     },
     "gilles-valentin": {
       "title": "Gilles Valentin",
       "description": "2 L-E-S.",
-      "detailed": "Si tu sais à quel personnage cet homme charmant fait référence ... Eh bien tant mieux pour toi."
+      "detailed": "Si tu sais à quel personnage cet homme charmant fait référence... Eh bien tant mieux pour toi."
     },
     "granolax": {
       "title": "Granolax",
       "description": "Maudit Shi-Nwa.",
-      "detailed": "Si elle est ciblée par une attaque adverse, cette carte peut se protéger automatiquement derrière la carte \" Starlight Unicorn \" si celle-ci est sur le terrain du joueur."
+      "detailed": "Si elle est ciblée par une attaque adverse, cette carte peut se protéger automatiquement derrière la carte « Starlight Unicorn » si celle-ci est sur le terrain du joueur."
     },
     "gerard-choixpeau": {
       "title": "Gérard Choixpeau",
       "description": "Conseiller d'orientation. Trois enquêtes au cul pour attouchement.",
-      "detailed": "Invoquer cette carte sur votre terrain vous permet d'aller chercher dans votre pioche la carte \" Convocation au lycée \" pour l'ajouter à votre main."
+      "detailed": "Invoquer cette carte sur votre terrain vous permet d'aller chercher dans votre pioche la carte « Convocation au lycée » pour l'ajouter à votre main."
     },
     "henry-potdebeurre": {
       "title": "Henry Potdebeurre",
       "description": "Toujours au collège même à 36 ans.",
-      "detailed": "Cette carte ne peut être invoquée directement sur le terrain. Invocable par invocation spéciale, ou en sacrifiant une carte \" Joueur du grenier \" sur le TERRAIN \" Lycée magique Georges Pompidou \"."
+      "detailed": "Cette carte ne peut être invoquée directement sur le terrain. Invocable par invocation spéciale, ou en sacrifiant une carte « Joueur du Grenier » sur le TERRAIN « Lycée magique Georges Pompidou »."
     },
     "hitbox-buguee": {
       "title": "Hitbox buguée",
@@ -302,7 +302,7 @@
     },
     "hypno-boobs": {
       "title": "Hypno-boobs",
-      "description": "Ok Bibiche, je vais me raser et me mettre au sport !",
+      "description": "Ok, Bibiche, je vais me raser et me mettre au sport !",
       "detailed": "L'INVOCATION équipée ne peut être attaquée ni détruite par une autre carte INVOCATION."
     },
     "incendie": {
@@ -318,7 +318,7 @@
     "inspecteur-magret": {
       "title": "Inspecteur Magret",
       "description": "Une carte assez chouette... 'Chouette', z'avez compris ?",
-      "detailed": "Invoquer cette carte sur votre terrain vous permet d'aller chercher dans votre pioche la carte \" Canard-signal \" pour l'ajouter à votre main."
+      "detailed": "Invoquer cette carte sur votre terrain vous permet d'aller chercher dans votre pioche la carte « Canard-signal » pour l'ajouter à votre main."
     },
     "jacques-chirac-en-3d": {
       "title": "Jacques Chirac en 3D",
@@ -328,7 +328,7 @@
     "jean-claude": {
       "title": "Jean-Claude",
       "description": "Mais enfin, ça dépasse l'entendement !",
-      "detailed": "Cette carte ne peut être invoquée directement sur le terrain. Invocable par invocation spéciale ou en sacrifiant sur votre terrain 2 autres cartes INVOCATION de la famille \" Développeur \" ayant au moins 3 d'ATQ ou de DEF."
+      "detailed": "Cette carte ne peut être invoquée directement sur le terrain. Invocable par invocation spéciale, ou en sacrifiant sur votre terrain 2 autres cartes INVOCATION de la famille « Développeur » ayant au moins 3 d'ATQ ou de DEF."
     },
     "jean-cule": {
       "title": "Jean-Cule",
@@ -337,8 +337,8 @@
     },
     "jean-guy": {
       "title": "Jean-Guy",
-      "description": "C'est Jean-Guillaume enfin ! En deux syllabes !",
-      "detailed": "Cette carte ne peut être invoquée directement sur le terrain. Invocable par invocation spéciale ou en sacrifiant sur votre terrain deux autres cartes INVOCATION de la famille \" Hard Corner \" ayant au moins 3 d'ATQ ou de DEF."
+      "description": "C'est Jean-Guillaume, enfin ! En deux syllabes !",
+      "detailed": "Cette carte ne peut être invoquée directement sur le terrain. Invocable par invocation spéciale, ou en sacrifiant sur votre terrain deux autres cartes INVOCATION de la famille « Hard Corner » ayant au moins 3 d'ATQ ou de DEF."
     },
     "jean-louis-la-chaussette": {
       "title": "Jean-Louis La Chaussette",
@@ -362,12 +362,12 @@
     },
     "jeu-pourri": {
       "title": "Jeu pourri",
-      "description": "Bouge avec deux fils de nylon. Parle avec la voix de Seb.",
+      "description": "Bouge avec deux fils de nylon, parle avec la voix de Seb.",
       "detailed": "Agrougrou les vieilles intrigues !"
     },
     "joueur-du-grenier": {
       "title": "Joueur Du Grenier",
-      "description": "Une carte originale !",
+      "description": "Une carte originale.",
       "detailed": "Saviez-vous que cette chemise a été achetée dans un magasin et que du coup cette carte n'a aucun effet spécial ?"
     },
     "jerome": {
@@ -377,8 +377,8 @@
     },
     "karim": {
       "title": "Karim",
-      "description": "Humanoïde le plus drôle de la terre.",
-      "detailed": "Non sérieusement, allez voir Chroma."
+      "description": "Humanoïde le plus drôle de la Terre.",
+      "detailed": "Non, sérieusement, allez voir Chroma."
     },
     "kebab-magique": {
       "title": "Kebab magique",
@@ -398,7 +398,7 @@
     "koaloutre-ornithambas-lapinzord-nain-de-californie": {
       "title": "Koaloutre-Ornithambas Lapinzord nain de Californie",
       "description": "Je parie que vous aviez oublié l'existence de ce truc.",
-      "detailed": "Cette carte ne peut être invoquée directement sur le terrain. Invocable par invocation spéciale, ou en sacrifiant sur votre terrain 2 cartes INVOCATION de la famille \" Japon \". Cette carte a la capacité de détruire une carte TERRAIN sur le terrain le tour de son invocation en sautant son tour d'attaque et en divisant son ATQ par 2."
+      "detailed": "Cette carte ne peut être invoquée directement sur le terrain. Invocable par invocation spéciale, ou en sacrifiant sur votre terrain 2 cartes INVOCATION de la famille « Japon ». Cette carte a la capacité de détruire une carte TERRAIN sur le terrain, le tour de son invocation, en sautant son tour d'attaque et en divisant son ATQ par 2."
     },
     "laigle-de-la-nuit": {
       "title": "L'Aigle De La Nuit",
@@ -408,27 +408,27 @@
     "lelfette": {
       "title": "L'Elfette",
       "description": "C'est pour les quotas.",
-      "detailed": "Cette carte peut se soustraire de ses étoiles d'ATQ et de DEF pour les additionner sur les mêmes statistiques d'autres cartes INVOCATION de type \" RPG \" sur le terrain. Les étoiles distribuées sont annulées si cette carte est détruite."
+      "detailed": "Cette carte peut se soustraire de ses étoiles d'ATQ et de DEF pour les additionner aux mêmes statistiques d'autres cartes INVOCATION de type « RPG » sur le terrain. Les étoiles distribuées sont annulées si cette carte est détruite."
     },
     "lhomme-banane": {
       "title": "L'homme-banane",
       "description": "Il a toujours la pêche... Les jeux de mots dans cette série de cartes défoncent tout !",
-      "detailed": "Cette carte ne peut être invoquée et subsister sur le terrain que si s'y trouve une carte INVOCATION de type \" Comics \"."
+      "detailed": "Cette carte ne peut être invoquée et subsister sur le terrain que si s'y trouve une carte INVOCATION de type « Comics »."
     },
     "la-drooogue-": {
       "title": "La drooogue !",
-      "description": "Mais ils ont pris de la drogue ces développeurs ?!?",
+      "description": "Mais ils ont pris de la drogue, ces développeurs ?!?",
       "detailed": "L'ATQ de l'INVOCATION équipée est multipliée par 3 et sa DEF passe à 0 étoile."
     },
     "la-mort": {
       "title": "La Mort",
-      "description": "Mdr !",
-      "detailed": "Cette carte ne peut être invoquée et subsister sur votre terrain que si se trouvent au moins 10 cartes INVOCATION dans votre poubelle jaune. Invoquer cette carte vous permet le tour de son invocation d'envoyer une carte INVOCATION du terrain de votre adversaire à la poubelle jaune."
+      "description": "Mdr",
+      "detailed": "Cette carte ne peut être invoquée et subsister sur votre terrain que si se trouvent au moins 10 cartes INVOCATION dans votre poubelle jaune. Invoquer cette carte vous permet, le tour de son invocation, d'envoyer une carte INVOCATION du terrain de votre adversaire à la poubelle jaune."
     },
     "la-petite-fille": {
       "title": "La Petite Fille",
       "description": "Putain Putain Putain Putain !!",
-      "detailed": "Cette carte ne peut être invoquée et subsister sur le terrain que si s'y trouve une carte \" Joueur du grenier \". Tant que cette carte reste sur le terrain, les cartes INVOCATION adverses ne peuvent pas attaquer d'autre carte que celle-ci."
+      "detailed": "Cette carte ne peut être invoquée et subsister sur le terrain que si s'y trouve une carte « Joueur du Grenier ». Tant que cette carte reste sur le terrain, les cartes INVOCATION adverses ne peuvent pas attaquer d'autre carte que celle-ci."
     },
     "le-cancer": {
       "title": "Le cancer",
@@ -448,17 +448,17 @@
     "le-hard-corner": {
       "title": "Le Hard Corner",
       "description": "Une pile de jeux et un écran sur une planche, et paf : des millions de vues !",
-      "detailed": "Toutes les cartes INVOCATION de la famille \" Hard Corner \" sur ce terrain gagnent 1,5 étoile d'ATQ et perdent 0,5 étoile de DEF."
+      "detailed": "Toutes les cartes INVOCATION de la famille « Hard Corner » sur ce terrain gagnent 1,5 étoile d'ATQ et perdent 0,5 étoile de DEF."
     },
     "le-hobbit": {
       "title": "Le Hobbit",
-      "description": "Ne l'écoutez pas quand il vous dit qu'il est humain !",
-      "detailed": "Invoquer cette carte sur votre terrain vous permet d'ajouter la carte \" Forêt des elfes sylvains \" à votre main depuis votre pioche."
+      "description": "Ne l'écoutez pas quand il vous dit qu'il est humain.",
+      "detailed": "Invoquer cette carte sur votre terrain vous permet d'ajouter la carte « Forêt des elfes sylvains » à votre main depuis votre pioche."
     },
     "le-japon": {
       "title": "Le Japon",
       "description": "Weirdest place on earth.",
-      "detailed": "Toutes les cartes INVOCATION de type \" Japon \" sur ce terrain obtiennent 1 étoile d'ATQ supplémentaire."
+      "detailed": "Toutes les cartes INVOCATION de type « Japon » sur ce terrain obtiennent 1 étoile d'ATQ supplémentaire."
     },
     "le-mot-de-passe": {
       "title": "Le mot de passe",
@@ -473,7 +473,7 @@
     "le-pyro-barbare": {
       "title": "Le Pyro-Barbare",
       "description": "C'est comme L'Enfant De Juron, mais en moins bien.",
-      "detailed": "Bisous Bob. Et pour la peine ta carte ne fait rien de spécial !"
+      "detailed": "Bisous, Bob. Et pour la peine ta carte ne fait rien de spécial !"
     },
     "le-salami": {
       "title": "Le salami",
@@ -482,28 +482,28 @@
     },
     "le-triple-dwa": {
       "title": "Le triple dwa",
-      "description": "À utiliser dans toutes les situations !",
+      "description": "À utiliser dans toutes les situations.",
       "detailed": "Jouable à la fin du tour en cours. Faites l'invocation spéciale sur votre terrain d'un maximum de trois de vos cartes INVOCATION envoyées à la poubelle jaune pendant ce tour."
     },
     "le-voisin": {
       "title": "Le voisin",
       "description": "C'est bizarre, ce type avait la voix de Seb avant.",
-      "detailed": "Invoquer cette carte sur votre terrain vous permet d'y invoquer également au choix une carte \" Joueur du Grenier \" ou \" Seb du Grenier \" depuis votre pioche."
+      "detailed": "Invoquer cette carte sur votre terrain vous permet d'y invoquer également au choix une carte « Joueur du Grenier » ou « Seb du Grenier » depuis votre pioche."
     },
     "lolhitler": {
       "title": "Lolhitler",
       "description": "Une carte qui va faire fureur.",
-      "detailed": "Cette carte ne peut être invoquée directement sur le terrain. Invocable par invocation spéciale, ou en sacrifiant sur votre terrain 2 cartes INVOCATION de la famille \" Incarnation \". Cette carte a la capacité de détruire une carte TERRAIN sur le terrain le tour de son invocation en sautant son tour d'attaque et en divisant sa DEF par 2."
+      "detailed": "Cette carte ne peut être invoquée directement sur le terrain. Invocable par invocation spéciale, ou en sacrifiant sur votre terrain 2 cartes INVOCATION de la famille « Incarnation ». Cette carte a la capacité de détruire une carte TERRAIN sur le terrain, le tour de son invocation, en sautant son tour d'attaque et en divisant sa DEF par 2."
     },
     "lycee-magique-georges-pompidou": {
       "title": "Lycée magique Georges Pompidou",
       "description": "On n'apprend pas la magie avec du salami.",
-      "detailed": "Toutes les cartes INVOCATION de la famille \" Sorcier \" sur ce terrain font gagner 0,5 étoile de vie chacune à son propriétaire à chaque fois que son tour commence."
+      "detailed": "Toutes les cartes INVOCATION de la famille « Sorcier » sur ce terrain font gagner 0,5 étoile de vie chacune à son propriétaire à chaque fois que son tour commence."
     },
     "magasin-de-jeux-video-du-coin": {
       "title": "Magasin de jeux vidéo du coin",
       "description": "Construit sur les ruines d'un ancien restaurant indien.",
-      "detailed": "Toutes les cartes INVOCATION de la famille \" Incarnation \" sur ce terrain perdent 1 étoile d'ATQ et gagnent 2 étoiles de DEF."
+      "detailed": "Toutes les cartes INVOCATION de la famille « Incarnation » sur ce terrain perdent 1 étoile d'ATQ et gagnent 2 étoiles de DEF."
     },
     "main-bionique": {
       "title": "Main bionique",
@@ -513,7 +513,7 @@
     "maman": {
       "title": "Maman",
       "description": "Benzou ! Lâche cette console ou j'appelle un de tes cinq beaux-pères !",
-      "detailed": "Invoquer cette carte vous permet d'ajouter à votre main la carte \" Benzaie jeune \" depuis votre pioche."
+      "detailed": "Invoquer cette carte vous permet d'ajouter à votre main la carte « Benzaie jeune » depuis votre pioche."
     },
     "maniabilite-pourrie": {
       "title": "Maniabilité pourrie",
@@ -522,8 +522,8 @@
     },
     "manuel-ferrara": {
       "title": "Manuel Ferrara",
-      "description": "Je vous mets une carte de membre ? Membre, comme ma...",
-      "detailed": "Au moment de l'invocation de cette carte sur votre terrain, vous pouvez faire sauter sa phase d'attaque pour ajouter une carte EQUIPEMENT de votre pioche à votre main, sauf en cas d'invocation spéciale."
+      "description": "Je vous mets une carte de membre ? \" Membre \", comme ma...",
+      "detailed": "Au moment de l'invocation de cette carte sur votre terrain, vous pouvez faire sauter sa phase d'attaque pour ajouter une carte ÉQUIPEMENT de votre pioche à votre main, sauf en cas d'invocation spéciale."
     },
     "mauvais-doublage": {
       "title": "Mauvais doublage",
@@ -542,22 +542,22 @@
     },
     "max": {
       "title": "Max",
-      "description": "Effectivement il ressemble à... Non à rien en fait.",
+      "description": "Effectivement il ressemble à... Non, à rien en fait.",
       "detailed": "Cette magnifique moustache ne t'apportera étrangement aucun effet bonus."
     },
     "mecha-granolax": {
       "title": "Mecha-Granolax",
-      "description": "Se déplace à bord de sa N.E.M. (Nano-Electro-Machine).",
-      "detailed": "Cette carte ne peut être invoquée directement sur le terrain. Invocable uniquement en sacrifiant sur votre terrain une carte \" Granolax \" qui a été ramenée de la poubelle jaune. Cette carte est insensible aux cartes EFFET jouées par l'adversaire."
+      "description": "Se déplace à bord de sa N.E.M. (Nano-Électro-Machine).",
+      "detailed": "Cette carte ne peut être invoquée directement sur le terrain. Invocable uniquement en sacrifiant sur votre terrain une carte « Granolax » qui a été ramenée de la poubelle jaune. Cette carte est insensible aux cartes EFFET jouées par l'adversaire."
     },
     "merde-magique-en-plastique-rose": {
       "title": "Merde magique en plastique rose",
-      "description": "Pour vous les filles !",
+      "description": "Pour vous, les filles !",
       "detailed": "Ajoute à une INVOCATION 1 étoile de plus en ATQ et en DEF."
     },
     "merde-tournoyante-en-plastique-bleu": {
       "title": "Merde tournoyante en plastique bleu",
-      "description": "Pour vous les mecs !",
+      "description": "Pour vous, les mecs !",
       "detailed": "Multiplie par 2 l'ATQ et divise par 2 la DEF de l'INVOCATION équipée."
     },
     "mj-corrompu": {
@@ -568,32 +568,32 @@
     "mohammad": {
       "title": "Mohammad",
       "description": "J'espère que Jeannot ne nous a pas posé... un lapin !",
-      "detailed": "Si cette carte est invoquée sur votre TERRAIN \" Studio de développement \" et que vous y sacrifiez une carte \" Joueur du grenier \", ses statistiques passent à 4,5 d'ATQ et 4,5 de DEF."
+      "detailed": "Si cette carte est invoquée sur votre TERRAIN « Studio de développement » et que vous y sacrifiez une carte « Joueur du Grenier », ses statistiques passent à 4,5 d'ATQ et 4,5 de DEF."
     },
     "moise-le-plus-grand-de-tous-les-hebreux": {
       "title": "Moïse, le plus grand de tous les Hébreux",
       "description": "J'vais ouvrir ta mère en deux !",
-      "detailed": "Cette carte ne peut être invoquée et subsister sur votre terrain que si s'y trouve au moins une autre carte de type \" Humain \"."
+      "detailed": "Cette carte ne peut être invoquée et subsister sur votre terrain que si s'y trouve au moins une autre carte de type « Humain »."
     },
     "musique-de-mega-drive": {
       "title": "Musique de Mega Drive",
-      "description": "Mes oreilles viennent de vomir je crois.",
+      "description": "Mes oreilles viennent de vomir, je crois.",
       "detailed": "Votre adversaire perd 2,5 étoiles de vie pour chaque carte INVOCATION présente sur son terrain."
     },
     "nounours": {
       "title": "Nounours",
       "description": "La rumeur veut qu'il ait couché avec Benzaie pour réussir.",
-      "detailed": "Cette carte obtient les mêmes statistiques d'ATQ et de DEF que la carte \" Benzaie jeune \" si celle-ci est sur le terrain."
+      "detailed": "Cette carte obtient les mêmes statistiques d'ATQ et de DEF que la carte « Benzaie jeune » si celle-ci est sur le terrain."
     },
     "pains-aux-raisins-a-la-place-des-mains": {
       "title": "Pains aux raisins à la place des mains",
-      "description": "C'est qu'une petite carte. Y'a 150 endroits où elle pourrait se la mettre !",
-      "detailed": "Détruit une carte EQUIPEMENT présente sur le terrain."
+      "description": "C'est qu'une petite carte, y'a 150 endroits où elle pourrait se la mettre !",
+      "detailed": "Détruit une carte ÉQUIPEMENT présente sur le terrain."
     },
     "papy-grenier": {
       "title": "Papy Grenier",
-      "description": "Et la description de la carte ça sera pour une prochaine fois.",
-      "detailed": "Cette carte ne peut rester qu'un seul tour sur le terrain avant d'aller directement à la poubelle jaune. Le tour fini, vous pouvez ajouter à votre main une carte \" La Mort \" depuis votre pioche."
+      "description": "Et la description de la carte, ça sera pour une prochaine fois.",
+      "detailed": "Cette carte ne peut rester qu'un seul tour sur le terrain avant d'aller directement à la poubelle jaune. Le tour fini, vous pouvez ajouter à votre main une carte « La Mort » depuis votre pioche."
     },
     "parachute-dore": {
       "title": "Parachute doré",
@@ -613,17 +613,17 @@
     "patron-dinfogrames": {
       "title": "Patron D'Infogrames",
       "description": "Vendeur de cauchemars depuis 1983.",
-      "detailed": "Cette carte ne peut être invoquée directement sur le terrain. Invocable par invocation spéciale, ou en sacrifiant sur votre terrain une carte \" Seb du grenier \" équipée d'une carte \" Merde tournoyante en plastique bleu \"."
+      "detailed": "Cette carte ne peut être invoquée directement sur le terrain. Invocable par invocation spéciale, ou en sacrifiant sur votre terrain une carte « Seb du Grenier » équipée d'une carte « Merde tournoyante en plastique bleu »."
     },
     "petite-caille": {
       "title": "Petite caille",
-      "description": "Attends mon Benzou. Je me fais le maillot !",
+      "description": "Attends, mon Benzou, je me fais le maillot !",
       "detailed": "Ça va peut-être t'étonner, mais même ce corps d'athlète ne t'apportera pas d'effet bonus."
     },
     "petite-culotte": {
       "title": "Petite culotte",
-      "description": "Taille 12 ans évidemment.",
-      "detailed": "Équiper cette carte à une INVOCATION permet de lui déséquiper et envoyer à la poubelle jaune une carte EQUIPEMENT déjà équipée."
+      "description": "Taille 12 ans, évidemment.",
+      "detailed": "Équiper cette carte à une INVOCATION permet de lui déséquiper et d'envoyer à la poubelle jaune une carte ÉQUIPEMENT déjà équipée."
     },
     "petite-portions-de-«-riz-»": {
       "title": "Petite portion de « riz »",
@@ -637,13 +637,13 @@
     },
     "plume-de-phenix": {
       "title": "Plume de phénix",
-      "description": "Ok mec ! Ça va ! J'suis plus mort !",
+      "description": "Ok, mec ! Ça va ! J'suis plus mort !",
       "detailed": "Permet au joueur de ramener par invocation spéciale une carte INVOCATION de sa poubelle jaune à son terrain."
     },
     "poignee-de-porte": {
       "title": "Poignée de porte",
       "description": "Dix-septième génération...",
-      "detailed": "Invoquer cette carte sur votre terrain vous permet d'y invoquer depuis votre pioche la carte \" Dresseur de Bidulmon \"."
+      "detailed": "Invoquer cette carte sur votre terrain vous permet d'y invoquer depuis votre pioche la carte « Dresseur de Bidulmon »."
     },
     "prof-de-svt": {
       "title": "Prof de SVT",
@@ -653,7 +653,7 @@
     "professeur-humblebundledore": {
       "title": "Professeur Humblebundledore",
       "description": "Proviseur du Lycée magique public Georges Pompidou.",
-      "detailed": "Cette carte ne peut être invoquée directement sur le terrain. Invocable par invocation spéciale, ou en sacrifiant une carte \" Seb du grenier \" sur le TERRAIN \" Lycée magique Georges Pompidou \"."
+      "detailed": "Cette carte ne peut être invoquée directement sur le terrain. Invocable par invocation spéciale, ou en sacrifiant une carte « Seb du Grenier » sur le TERRAIN « Lycée magique Georges Pompidou »."
     },
     "professeur-rogue-like": {
       "title": "Professeur Rogue-Like",
@@ -663,7 +663,7 @@
     "proprietaire-de-fistiland": {
       "title": "Propriétaire De Fistiland",
       "description": "Vive l'argent !",
-      "detailed": "Cette carte gagne 1 étoile en ATQ et en DEF pour chaque carte INVOCATION de type \" Fistiland \" présente sur le terrain du joueur."
+      "detailed": "Cette carte gagne 1 étoile en ATQ et en DEF pour chaque carte INVOCATION de type « Fistiland » présente sur le terrain du joueur."
     },
     "quart-de-smiley-sur-la-main": {
       "title": "Quart de smiley sur la main",
@@ -677,7 +677,7 @@
     },
     "revers-du-droit": {
       "title": "Revers du droit",
-      "description": "Apparemment ça parle de tennis.",
+      "description": "Apparemment, ça parle de tennis.",
       "detailed": "Si une INVOCATION adverse attaque une de vos cartes INVOCATION sur le terrain ou directement vos étoiles de vie, la puissance de son attaque est multipliée par 2 et lui est renvoyée."
     },
     "remi": {
@@ -688,7 +688,7 @@
     "sailor-justice": {
       "title": "Sailor Justice",
       "description": "Attendez, c'est pas le cliché raciste ?",
-      "detailed": "Cette carte ne peut être invoquée directement sur le terrain. Invocable par invocation spéciale, ou en sacrifiant une carte \" Cliché raciste \" équipée d'une carte \" Merde magique en plastique rose \"."
+      "detailed": "Cette carte ne peut être invoquée directement sur le terrain. Invocable par invocation spéciale, ou en sacrifiant une carte « Cliché Raciste » équipée d'une carte « Merde magique en plastique rose »."
     },
     "salut-metalleux": {
       "title": "Salut métalleux",
@@ -698,12 +698,12 @@
     "sandrine-le-porte-manteau-extraterrestre": {
       "title": "Sandrine le porte-manteau extraterrestre",
       "description": "Un de nos meilleurs personnages.",
-      "detailed": "Si cette carte est détruite lors d'une phase d'attaque contre une autre INVOCATION, après calcul de la différence d'étoiles ce sont les deux cartes qui partent à la poubelle jaune."
+      "detailed": "Si cette carte est détruite lors d'une phase d'attaque contre une autre INVOCATION, après calcul de la différence d'étoiles, ce sont les deux cartes qui partent à la poubelle jaune."
     },
     "sangoku": {
       "title": "Sangoku",
-      "description": "Oui c'est le comptable de Fistiland. Je sais, ce jeu est bizarre.",
-      "detailed": "Cette carte peut se soustraire de ses étoiles d'ATQ et de DEF pour les additionner sur les mêmes statistiques d'autres cartes INVOCATION de type \" Fistiland \" sur le terrain. Les étoiles distribuées sont annulées si cette carte est détruite."
+      "description": "Oui, c'est le comptable de Fistiland. Je sais, ce jeu est bizarre.",
+      "detailed": "Cette carte peut se soustraire de ses étoiles d'ATQ et de DEF pour les additionner aux mêmes statistiques d'autres cartes INVOCATION de type « Fistiland » sur le terrain. Les étoiles distribuées sont annulées si cette carte est détruite."
     },
     "sauvegarde-effacee": {
       "title": "Sauvegarde effacée",
@@ -712,28 +712,28 @@
     },
     "sceaux-magiques": {
       "title": "Sceaux magiques",
-      "description": "On s'en sert pour ouvrir la porte... enfin je crois.",
+      "description": "On s'en sert pour ouvrir la porte... enfin, je crois.",
       "detailed": "Utilisable si vous n'avez aucune carte INVOCATION sur votre terrain. Cette carte agit comme un bouclier qui annule un total de 3 attaques des cartes INVOCATION de votre adversaire."
     },
     "seb-du-grenier": {
       "title": "Seb Du Grenier",
-      "description": "En métal ça aurait eu la classe !",
+      "description": "En métal, ça aurait eu la classe !",
       "detailed": "Sa voix change parfois. Mais ça n'apporte aucun effet spécifique."
     },
     "sheik-point": {
       "title": "Sheik Point",
       "description": "Je dédie cette blague à toute l'équipe d'écriture... qui n'a pas souhaité être créditée...",
-      "detailed": "Vous pouvez pendant votre phase de pose choisir de sacrifier cette carte pour faire l'invocation spéciale sur votre terrain d'une autre carte INVOCATION non-brillante depuis votre poubelle jaune."
+      "detailed": "Vous pouvez pendant votre phase de pose choisir de sacrifier cette carte pour faire l'invocation spéciale sur votre terrain d'une autre carte INVOCATION non brillante depuis votre poubelle jaune."
     },
     "slime": {
       "title": "Slime",
       "description": "Tu peux faire un prélèvement ?",
-      "detailed": "Si votre adversaire joue une carte quelle qu'elle soit, vous pouvez annuler cette action et la renvoyer dans sa main, l'empêchant de la jouer avant le tour suivant."
+      "detailed": "Si votre adversaire joue une carte, quelle qu'elle soit, vous pouvez annuler cette action et la renvoyer dans sa main, l'empêchant de la jouer avant le tour suivant."
     },
     "spaghetti": {
       "title": "Spaghetti",
       "description": "Joue aussi du piano dans certains épisodes.",
-      "detailed": "Invoquer cette carte sur votre terrain vous permet d'aller chercher dans votre pioche ou votre poubelle jaune une carte \" Patron d'Infogrames \" pour l'ajouter à votre main."
+      "detailed": "Invoquer cette carte sur votre terrain vous permet d'aller chercher dans votre pioche ou votre poubelle jaune une carte « Patron d'Infogrames » pour l'ajouter à votre main."
     },
     "squalala-": {
       "title": "Squalala !",
@@ -743,27 +743,27 @@
     "starlight-unicorn": {
       "title": "Starlight Unicorn",
       "description": "Pony Pony Pony Pony !!",
-      "detailed": "Cette carte ne peut être invoquée et subsister sur le terrain que si s'y trouve une carte \" Granolax \" ou \" Mecha-Granolax \". Tant que cette carte reste sur le terrain, vous pouvez chaque tour faire sauter la phase d'attaque d'une carte INVOCATION du terrain de votre adversaire."
+      "detailed": "Cette carte ne peut être invoquée et subsister sur le terrain que si s'y trouve une carte « Granolax » ou « Mecha-Granolax ». Tant que cette carte reste sur le terrain, vous pouvez chaque tour faire sauter la phase d'attaque d'une carte INVOCATION du terrain de votre adversaire."
     },
     "steelbook-vide": {
       "title": "Steelbook vide",
       "description": "C'est à moi de finir l'assemblage des jeux ou quoi ?!",
-      "detailed": "Si votre adversaire joue une carte CONTRE, elle est annulée et retourne dans sa pioche avant de la remélanger."
+      "detailed": "Si votre adversaire joue une carte CONTRE, elle est annulée et retourne dans sa pioche, qui est ensuite remélangée."
     },
     "studio-de-developpement": {
       "title": "Studio de développement",
       "description": "La vie de développeur, c'est pas toujours facile !",
-      "detailed": "Toutes les cartes INVOCATION de la famille \" Développeur \" sur ce terrain perdent 0,5 étoile d'ATQ et gagnent 1,5 étoile de DEF. Si les cartes \" Jean-Michel Bruitages \" et/ou \" Le patron d'Infogrames \" sont invoquées sur ce terrain, leur famille de base est remplacée par \" Développeur \"."
+      "detailed": "Toutes les cartes INVOCATION de la famille « Développeur » sur ce terrain perdent 0,5 étoile d'ATQ et gagnent 1,5 étoile de DEF. Si les cartes « Jean-Michel Bruitages » et/ou « Le Patron d'Infogrames » sont invoquées sur ce terrain, leur famille de base est remplacée par « Développeur »."
     },
     "studio-de-scenaristes-canadien": {
       "title": "Studio de scénaristes Canadien",
-      "description": "De 13h à 15h ils font la sieste.",
+      "description": "De 13 h à 15 h, ils font la sieste.",
       "detailed": "Cette carte doit être détruite/sacrifiée cinq fois pour partir à la poubelle jaune. Le décompte des étoiles se fait normalement."
     },
     "sylvain-fils-de-sylvain-roi-des-elfes": {
       "title": "Sylvain, Fils de Sylvain, Roi des Elfes",
-      "description": "Où est l'office du tourisme ?",
-      "detailed": "Le costume valait 12 €. C'est sûrement pour ça que cette carte ne mérite aucun effet bonus."
+      "description": "Où est l'office de tourisme ?",
+      "detailed": "Le costume valait 12 €. C'est sûrement pour ça que cette carte ne mérite aucun effet bonus."
     },
     "tatouage-golde": {
       "title": "Tatouage goldé",
@@ -773,7 +773,7 @@
     "tentacules": {
       "title": "Tentacules",
       "description": "Parce que forcément ça devait arriver.",
-      "detailed": "Cette carte ne peut être invoquée et subsister sur votre terrain que si s'y trouve une autre carte de type \" Japon \". Tant que cette carte reste sur le terrain, les cartes INVOCATION adverses ne peuvent pas attaquer d'autre carte que celle-ci."
+      "detailed": "Cette carte ne peut être invoquée et subsister sur votre terrain que si s'y trouve au moins une autre carte de type « Japon ». Tant que cette carte reste sur le terrain, les cartes INVOCATION adverses ne peuvent pas attaquer d'autre carte que celle-ci."
     },
     "texas-granger": {
       "title": "Texas Granger",
@@ -802,28 +802,28 @@
     },
     "un-delicieux-risotto": {
       "title": "Un délicieux risotto",
-      "description": "Ajoutez du poivre... Et voilà c'est prêt !",
+      "description": "Ajoutez du poivre... Et voilà, c'est prêt !",
       "detailed": "Sacrifiez une INVOCATION de votre terrain ayant au moins 5 étoiles d'ATQ ou de DEF pour récupérer l'intégralité de vos étoiles de vie."
     },
     "vieux-sage": {
       "title": "Vieux Sage",
-      "description": "Pour méditer avec lui, appelez le 0835837512 numéro payant 1,30€/min.",
-      "detailed": "Cette carte ne peut être invoquée directement sur le terrain. Invocable par invocation spéciale, ou en sacrifiant la carte \" Seb du grenier \" sur le TERRAIN \" Forêt des elfes sylvains \"."
+      "description": "Pour méditer avec lui, appelez le 0835837512, numéro payant 1,30 €/min.",
+      "detailed": "Cette carte ne peut être invoquée directement sur le terrain. Invocable par invocation spéciale, ou en sacrifiant la carte « Seb du Grenier » sur le TERRAIN « Forêt des elfes sylvains »."
     },
     "youtube-money": {
       "title": "Youtube Money",
       "description": "Muchos Dineros !",
-      "detailed": "Transférez une INVOCATION du terrain de votre adversaire à votre propre terrain ce qui vous permet d'en prendre le contrôle pendant ce tour."
+      "detailed": "Transférez une INVOCATION du terrain de votre adversaire à votre propre terrain, ce qui vous permet d'en prendre le contrôle pendant ce tour."
     },
     "zozan-kebab": {
       "title": "Zozan Kebab",
-      "description": "Meilleur Kebab de l'hémisphère nord.",
-      "detailed": "Toutes les cartes INVOCATION de type \" Spatial \" sur ce terrain obtiennent 1 étoile de DEF supplémentaire."
+      "description": "Meilleur kebab de l'hémisphère nord.",
+      "detailed": "Toutes les cartes INVOCATION de type « Spatial » sur ce terrain obtiennent 1 étoile de DEF supplémentaire."
     },
     "ecran-de-fin-nul": {
       "title": "Écran de fin nul",
       "description": "Bravo... je crois.",
-      "detailed": "S'utilise dans le cas où une INVOCATION adverse attaque et détruit une de celles de votre terrain. L'INVOCATION victorieuse ne pourra plus lancer d'attaque et ce jusqu'à la fin du duel."
+      "detailed": "S'utilise dans le cas où une INVOCATION adverse attaque et détruit une de celles de votre terrain. L'INVOCATION victorieuse ne pourra plus lancer d'attaque, et ce, jusqu'à la fin du duel."
     },
     "etouffe-sous-les-jeux-de-merde": {
       "title": "Étouffé sous les jeux de merde",

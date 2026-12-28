@@ -11,7 +11,7 @@ During the tutorial, when the AI (Joueur 2) attacks the player (Joueur 1), the p
 - Player HP after attack: 30 - 2.5 = **27.5 HP**
 
 ## Actual Behavior
-- AI attack occurs ("Fisti détruit le Cliché raciste !")
+- AI attack occurs ("Fisti détruit le Cliché Raciste !")
 - Player's card is destroyed
 - Player HP is at **26/30** instead of dropping to 27.5
 - See screenshot: J1 shows "Point de vie J2: 26/30" when it should be 27.5/30

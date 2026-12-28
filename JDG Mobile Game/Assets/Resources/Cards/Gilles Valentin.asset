@@ -14,8 +14,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   title: Gilles Valentin
   description: 2 L-E-S.
-  detailedDescription: "Si tu sais \xE0 quel personnage cet homme charmant fait r\xE9f\xE9rence
-    ... Eh bien tant mieux pour toi."
+  detailedDescription: "Si tu sais \xE0 quel personnage cet homme charmant fait r\xE9f\xE9rence...
+    Eh bien tant mieux pour toi."
   type: 4
   materialCard: {fileID: 2100000, guid: 15b7d7bf1eb36ae40a8adfdb117a8d7b, type: 2}
   collector: 0

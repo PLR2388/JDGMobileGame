@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: Blague interdite
   m_EditorClassIdentifier: 
   title: Blague interdite
-  description: "Tous les sujets sont accept\xE9s... Par contre \xE0 ne pas faire
+  description: "Tous les sujets sont accept\xE9s... Par contre, \xE0 ne pas faire
     avec tout le monde."
   detailedDescription: "Cette carte ne peut \xEAtre contr\xE9e. Cette carte emp\xEAche
     l'utilisation de cartes CONTRE pendant ce tour."
