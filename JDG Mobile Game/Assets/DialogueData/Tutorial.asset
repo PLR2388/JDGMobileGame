@@ -17,7 +17,7 @@ MonoBehaviour:
   - "Devant toi, c'est ton espace de jeu. Il se divise de la mani\xE8re suivante
     :"
   - "Il y a tout d'abord ta pioche. \xC9videmment, ce sont les cartes que tu dois bien
-    s\xFBr m\xE9langer et les poser face cach\xE9e,"
+    s\xFBr m\xE9langer et poser face cach\xE9e,"
   - "ta poubelle jaune, c'est l\xE0 o\xF9 tu vas mettre les cartes qui seront mortes
     pendant la bataille"
   - "et il y a \xE9galement ton terrain, c'est l'emplacement sur lequel vont se battre
@@ -36,7 +36,7 @@ MonoBehaviour:
   - Tu choisis tes cartes, tu les mets sur le terrain.
   - "Une fois que tu as pos\xE9 toutes les cartes que tu veux, on peut passer \xE0
     la phase d'attaque. Tu peux poser autant de cartes que tu le souhaites."
-  - "Tu peux m\xEAme poser la totalit\xE9 de ta main si tu as envie sur le terrain."
+  - "Tu peux m\xEAme poser la totalit\xE9 de ta main si tu en as envie sur le terrain."
   - Simplement, il faut que tu restes dans la limite des 4 cartes d'invocation et
     des 4 cartes d'effet.
   - "Chaque carte poss\xE8de une valeur d'attaque et de d\xE9fense."
