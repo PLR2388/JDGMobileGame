@@ -71,10 +71,15 @@ public sealed class ListDrag : MonoBehaviour, IInitializePotentialDragHandler, I
         var way = (finger.position.x - finger.pressPosition.x) / _list.transform.lossyScale.x;
         var place = _list.content.anchoredPosition.x;
         var firstCard = place + _list.horizontalNormalizedPosition * range;
-        var target = Mathf.Clamp(_placeBeforeTheFinger + way, firstCard - range, firstCard);
-        var missing = target - place;
-        if (Mathf.Abs(target - _placeBeforeTheFinger) <= LeastMove || missing * way <= 0f) return;
+        var start = Mathf.Clamp(_placeBeforeTheFinger, firstCard - range, firstCard);
+        var target = Mathf.Clamp(start + way, firstCard - range, firstCard);
+        if (Mathf.Abs(target - start) <= LeastMove || (target - place) * way <= 0f) return;
 
+        // Past its end by any hair, as for seconds after a push, the list is brought back there by its spring, which takes the speed away
+        place = Mathf.Clamp(place, firstCard - range + 1f, firstCard - 1f);
+        _list.content.anchoredPosition = new Vector2(place, _list.content.anchoredPosition.y);
+
+        var missing = target - place;
         var speed = -missing * Mathf.Log(_list.decelerationRate);
         if (Mathf.Abs(_list.velocity.x) < Mathf.Abs(speed)) _list.velocity = new Vector2(speed, 0f);
         Flicked?.Invoke();

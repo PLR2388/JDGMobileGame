@@ -2538,6 +2538,63 @@ namespace JDG.Acceptance.PlayMode
             Assert.AreEqual(before, Place(), 0.5f, "a tap moves the list");
         }
 
+        /// <summary>
+        /// The list goes back to its end for seconds after a push past it, the last hundredths of a unit very slowly: a flick
+        /// that comes meanwhile is followed as from a list at rest.
+        /// </summary>
+        private static IEnumerator FlickAfterAPushPastEachEnd(ScrollRect list, int framesOfTheMove, Action<string> check)
+        {
+            var length = 0.15f * Screen.width;
+            var expected = length / list.transform.lossyScale.x;
+            var lost = new List<string>();
+            foreach (var end in new[] { 0f, 1f })
+            foreach (var seconds in new[] { 0.2f, 1f, 2f })
+            foreach (var inwards in new[] { true, false })
+            {
+                list.StopMovement();
+                list.horizontalNormalizedPosition = end;
+                yield return null;
+                var place = list.content.anchoredPosition.x;
+                var outwards = end == 0f ? 1f : -1f;
+                yield return Drag(list, outwards * 0.3f * Screen.width);
+                yield return new WaitForSecondsRealtime(seconds);
+                var left = list.content.anchoredPosition.x - place;
+                yield return FlickOnTheGlass(list, inwards ? -outwards * length : outwards * length, framesOfTheMove);
+
+                var went = (list.content.anchoredPosition.x - place) * -outwards;
+                var wanted = inwards ? expected : 0f;
+                if (Mathf.Abs(went - wanted) > (inwards ? 0.2f * expected : 2f))
+                    lost.Add($"end {end}, {seconds} s after the push, still {left} past it: went {went} for {wanted}");
+                check($"end {end}, {seconds} s after the push, {(inwards ? "inwards" : "outwards")}");
+            }
+            Assert.IsEmpty(lost, string.Join("\n", lost));
+        }
+
+        [UnityTest, Timeout(180000)]
+        public IEnumerator test_Hand_FollowsAQuickFlick_JustAfterAPushPastItsEnd(
+            [Values("Game", "TutoPlayerGame")] string scene, [Values(0, 1)] int framesOfTheMove)
+        {
+            GameObject miniMenu = null;
+            ScrollRect hand = null;
+            yield return OpenAHandOfEight(scene, (_, itsMenu, list) => (miniMenu, hand) = (itsMenu, list));
+            LiftEveryFingerAtTheEnd();
+            yield return FlickAfterAPushPastEachEnd(hand, framesOfTheMove,
+                when => Assert.IsFalse(miniMenu.activeSelf, "the flick opened the menu of the card under it: " + when));
+        }
+
+        [UnityTest, Timeout(180000)]
+        public IEnumerator test_ChoiceWindow_ListFollowsAQuickFlick_JustAfterAPushPastItsEnd([Values(0, 1)] int framesOfTheMove)
+        {
+            yield return EnterTwoPlayerGame();
+            LiftEveryFingerAtTheEnd();
+            ShowCards(CardsOf("GetCurrentPlayerCards", "Deck").Take(12));
+            yield return new WaitForSecondsRealtime(0.5f);
+            var list = ((Component)OpenWindows().Single()).GetComponentInChildren<ScrollRect>();
+            yield return FlickAfterAPushPastEachEnd(list, framesOfTheMove, when => Assert.IsFalse(
+                WindowCards().Any(card => (bool)card.GetType().GetProperty("IsSelected").GetValue(card)), "a flick chose the card under it: " + when));
+            yield return PressOk();
+        }
+
         private IEnumerator RestAFinger(Vector2 place)
         {
             LiftEveryFingerAtTheEnd();
