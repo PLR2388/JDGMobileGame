@@ -78,6 +78,11 @@ public static class MessageBoxBaseComponentExtensions
         ConfigureButton(newGameObject, MessageBoxBaseComponentConstants.PositiveButton, config.ShowPositiveButton, LocalizationKeys.BUTTON_YES, box?.PositiveButtonText);
         ConfigureButton(newGameObject, MessageBoxBaseComponentConstants.OkButton, config.ShowOkButton, LocalizationKeys.BUTTON_OK);
         ConfigureButton(newGameObject, MessageBoxBaseComponentConstants.NegativeButton, config.ShowNegativeButton, LocalizationKeys.BUTTON_NO, box?.NegativeButtonText);
+
+        // Alone, "Oui" or "Non" stands in the middle, where "Ok" does
+        if (config.ShowOkButton || config.ShowPositiveButton == config.ShowNegativeButton) return;
+        var only = config.ShowPositiveButton ? MessageBoxBaseComponentConstants.PositiveButton : MessageBoxBaseComponentConstants.NegativeButton;
+        FindChildTransform(newGameObject, only).localPosition = FindChildTransform(newGameObject, MessageBoxBaseComponentConstants.OkButton).localPosition;
     }
     
     /// <summary>

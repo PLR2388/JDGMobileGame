@@ -10,6 +10,7 @@ using JDG.Infrastructure.Cards.Handlers;
 using JDG.Infrastructure.Services;
 using TMPro;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.UI;
 using VContainer;
 
@@ -169,7 +170,7 @@ public class InGameMenuScript : MonoBehaviour, ICardMenuView
         CardHandlerMap[CardType.Contre] = new ContreCardHandler(this, _cardCollectionProvider, _localizationService, _eventBus);
         CardHandlerMap[CardType.Field] = new FieldCardHandler(this, _cardCollectionProvider, _localizationService, _eventBus);
         CardHandlerMap[CardType.Equipment] = new EquipmentCardHandler(this, _cardCollectionProvider, _localizationService, _eventBus);
-        if (handScreen.TryGetComponent<ScrollRect>(out var handList)) handList.onValueChanged.AddListener(_ => CloseTheMenuOfACardThatMoved(handList));
+        if (handScreen.TryGetComponent<ScrollRect>(out var handList)) CloseTheMenuWhenThePlayerMoves(handList);
     }
 
     /// <summary>
@@ -253,7 +254,7 @@ public class InGameMenuScript : MonoBehaviour, ICardMenuView
         // The menu of a card of the board would stay behind the window that "Poser la carte" opens
         invocationMenu.SetActive(false);
         PlaceMiniMenu(mousePosition + padding * CanvasScale);
-        if (handScreen.TryGetComponent<ScrollRect>(out var handList)) _handPlaceOfTheMenu = handList.content.anchoredPosition.x;
+        RememberThePlaceOfTheHand(); // another finger may already be moving it
         if (!miniMenuCard.activeSelf)
         {
             miniMenuCard.SetActive(true);
@@ -270,13 +271,50 @@ public class InGameMenuScript : MonoBehaviour, ICardMenuView
     /// <summary>The menu of a card of the hand or of the board.</summary>
     public bool IsMenuOfACardOpen => miniMenuCard.activeSelf || invocationMenu.activeSelf;
 
-    private const float HandMove = 10f; // less is the list that settles, not a player who moves it
-    private float _handPlaceOfTheMenu;
+    private const float HandMove = 10f; // less is a tap that slips, not a player who moves the list
+    private ScrollRect _handList;
+    private float _handPlace;
 
-    /// <summary>The menu does not follow the list: it would lie over another card and act on the first one.</summary>
-    private void CloseTheMenuOfACardThatMoved(ScrollRect handList)
+    /// <summary>
+    /// The menu does not follow the list: it would lie over another card and act on the first one. The finger is what is
+    /// listened to: onValueChanged also tells the moves the list makes by itself, as when it settles after a swipe.
+    /// </summary>
+    private void CloseTheMenuWhenThePlayerMoves(ScrollRect handList)
     {
-        if (Mathf.Abs(handList.content.anchoredPosition.x - _handPlaceOfTheMenu) > HandMove) HideMiniMenuCard();
+        _handList = handList;
+        var drag = handList.gameObject.AddComponent<ListDrag>();
+        drag.Began += RememberThePlaceOfTheHand;
+        drag.Moved += CloseTheMenuOfACardThatMoved;
+        drag.Ended += KeepTheHandUnderItsMenu;
+
+        // A press beside the handle moves the list at once: its place is taken when the finger arrives, just before
+        var bar = handList.horizontalScrollbar.gameObject.AddComponent<EventTrigger>();
+        Listen(bar, EventTriggerType.PointerEnter, RememberThePlaceOfTheHand);
+        Listen(bar, EventTriggerType.PointerDown, CloseTheMenuOfACardThatMoved);
+        Listen(bar, EventTriggerType.Drag, CloseTheMenuOfACardThatMoved);
+    }
+
+    private static void Listen(EventTrigger trigger, EventTriggerType type, System.Action action)
+    {
+        var entry = new EventTrigger.Entry { eventID = type };
+        entry.callback.AddListener(_ => action());
+        trigger.triggers.Add(entry);
+    }
+
+    private void RememberThePlaceOfTheHand()
+    {
+        if (_handList != null) _handPlace = _handList.content.anchoredPosition.x;
+    }
+
+    private void CloseTheMenuOfACardThatMoved()
+    {
+        if (Mathf.Abs(_handList.content.anchoredPosition.x - _handPlace) > HandMove) HideMiniMenuCard();
+    }
+
+    /// <summary>A finger that hardly moved the list would still throw it, and it would slide on under the menu.</summary>
+    private void KeepTheHandUnderItsMenu()
+    {
+        if (miniMenuCard.activeSelf) _handList.StopMovement();
     }
 
     /// <summary>

@@ -2021,7 +2021,7 @@ namespace JDG.Acceptance.PlayMode
         }
 
         [UnityTest, Timeout(180000)]
-        public IEnumerator test_CardMenu_Closes_WhenTheHandMoves_NotOnATapWithoutMovement(
+        public IEnumerator test_CardMenu_Closes_WhenThePlayerMovesTheHand_NotOnATapWithoutMovement(
             [Values("Game", "TutoPlayerGame")] string scene, [Values("list", "scroll bar")] string way)
         {
             if (scene == "Game")
@@ -2046,10 +2046,8 @@ namespace JDG.Acceptance.PlayMode
             Assert.IsTrue(miniMenu.activeSelf, "the menu closed by itself");
 
             var before = hand.horizontalNormalizedPosition;
-            if (way == "list") hand.content.anchoredPosition += new Vector2(-150f, 0f);
-            else hand.horizontalScrollbar.value = 0.5f;
-            yield return null;
-            yield return null;
+            if (way == "list") yield return Drag(hand, -300f);
+            else yield return PressTheTrack(hand.horizontalScrollbar);
             Assert.AreNotEqual(before, hand.horizontalNormalizedPosition, "setup: the hand did not move");
             Assert.IsFalse(miniMenu.activeSelf, "the menu of a card floats over another one");
 
@@ -2059,6 +2057,291 @@ namespace JDG.Acceptance.PlayMode
             Invoke(menu, "DetailCardClick");
             for (var frame = 0; frame < 5; frame++) yield return null;
             Assert.IsTrue(miniMenu.activeSelf, "the detail lost its \"Retour\"");
+        }
+
+        /// <summary>A finger that goes down on the list, moves and leaves.</summary>
+        private static IEnumerator Drag(ScrollRect list, float pixels, float upwards = 0f)
+        {
+            var finger = PutAFingerOn(list, list.transform.position);
+            yield return Move(finger, list, new Vector2(pixels, upwards));
+            ExecuteEvents.Execute(list.gameObject, finger, ExecuteEvents.endDragHandler);
+            yield return null;
+        }
+
+        /// <summary>What the input module sends for a finger that goes down and starts to move.</summary>
+        private static PointerEventData PutAFingerOn(Component target, Vector2 place)
+        {
+            var finger = new PointerEventData(EventSystem.current) { pressPosition = place, position = place };
+            finger.pointerPressRaycast = new RaycastResult { screenPosition = place };
+            ExecuteEvents.Execute(target.gameObject, finger, ExecuteEvents.pointerEnterHandler);
+            ExecuteEvents.Execute(target.gameObject, finger, ExecuteEvents.pointerDownHandler);
+            ExecuteEvents.Execute(target.gameObject, finger, ExecuteEvents.initializePotentialDrag);
+            ExecuteEvents.Execute(target.gameObject, finger, ExecuteEvents.beginDragHandler);
+            return finger;
+        }
+
+        private static IEnumerator Move(PointerEventData finger, Component target, Vector2 pixels)
+        {
+            for (var frame = 0; frame < 5; frame++)
+            {
+                finger.position += pixels / 5f;
+                ExecuteEvents.Execute(target.gameObject, finger, ExecuteEvents.dragHandler);
+                yield return null;
+            }
+        }
+
+        /// <summary>The hand of eight cards, open, and the card that opens its menu.</summary>
+        private IEnumerator OpenAHandOfEight(string scene, Action<object, GameObject, ScrollRect> opened)
+        {
+            if (scene == "Game")
+            {
+                yield return EnterTwoPlayerGame();
+                yield return PressNextPhaseUntil(() => PhaseAndPlayer().Item1 == "Choose");
+            }
+            else
+            {
+                yield return EnterTutorialWithShortLines();
+                yield return WaitForLine(13);
+            }
+            var card = HoldCards(scene, 8);
+            var menu = Find("InGameMenuScript");
+            yield return null;
+            Press(HandButton());
+            yield return new WaitForSecondsRealtime(0.5f);
+            opened(card, (GameObject)Get(menu, "InGameMenuScript", "miniMenuCard"), ((GameObject)Get(menu, "InGameMenuScript", "handScreen")).GetComponent<ScrollRect>());
+        }
+
+        [UnityTest, Timeout(180000)]
+        public IEnumerator test_CardMenu_StaysOpen_UnderAFingerThatDoesNotMoveTheHand(
+            [Values("Game", "TutoPlayerGame")] string scene, [Values("swipe up", "slip", "handle of the scroll bar")] string way)
+        {
+            object card = null;
+            GameObject miniMenu = null;
+            ScrollRect hand = null;
+            yield return OpenAHandOfEight(scene, (first, itsMenu, list) => (card, miniMenu, hand) = (first, itsMenu, list));
+
+            // The list is still going back to its first card when the menu opens: that move is not the finger's either
+            hand.content.anchoredPosition += new Vector2(150f, 0f);
+            yield return null;
+            ClickCard(card);
+            yield return new WaitForSecondsRealtime(1f);
+            Assert.IsTrue(miniMenu.activeSelf, "setup: the menu closed before the finger came");
+            var before = hand.content.anchoredPosition.x;
+
+            if (way == "handle of the scroll bar")
+            {
+                var bar = hand.horizontalScrollbar;
+                Vector2 middle = bar.handleRect.TransformPoint(bar.handleRect.rect.center);
+                var finger = PutAFingerOn(bar, middle);
+                yield return null;
+                ExecuteEvents.Execute(bar.gameObject, finger, ExecuteEvents.pointerUpHandler);
+            }
+            else yield return Drag(hand, way == "slip" ? -5f * hand.transform.lossyScale.x : 0f, 300f);
+            for (var until = Time.realtimeSinceStartup + 1f; Time.realtimeSinceStartup < until;) yield return null;
+            Assert.AreEqual(before, hand.content.anchoredPosition.x, 10f, "the list went on after a finger that hardly moved it");
+            Assert.IsTrue(miniMenu.activeSelf, "the menu closed though the list did not move");
+        }
+
+        [UnityTest, Timeout(180000)]
+        public IEnumerator test_CardMenu_OpenedWhileAnotherFingerHoldsTheHand_ClosesWhenThatFingerMovesIt(
+            [Values("Game", "TutoPlayerGame")] string scene, [Values("list", "scroll bar")] string way)
+        {
+            object card = null;
+            GameObject miniMenu = null;
+            ScrollRect hand = null;
+            yield return OpenAHandOfEight(scene, (first, itsMenu, list) => (card, miniMenu, hand) = (first, itsMenu, list));
+            var target = way == "list" ? (Component)hand : hand.horizontalScrollbar;
+            var place = way == "list" ? (Vector2)hand.transform.position
+                : (Vector2)hand.horizontalScrollbar.handleRect.TransformPoint(hand.horizontalScrollbar.handleRect.rect.center);
+            var move = new Vector2(way == "list" ? -150f : 40f, 0f);
+
+            var finger = PutAFingerOn(target, place);
+            yield return Move(finger, target, move);
+            ClickCard(card);
+            for (var frame = 0; frame < 20; frame++) yield return null;
+            Assert.IsTrue(miniMenu.activeSelf, "the menu closed while the other finger did not move");
+
+            var before = hand.content.anchoredPosition.x;
+            yield return Move(finger, target, move);
+            Assert.Greater(Mathf.Abs(hand.content.anchoredPosition.x - before), 10f, "setup: the hand did not move");
+            Assert.IsFalse(miniMenu.activeSelf, "the menu floats over another card while the other finger moves the hand");
+        }
+
+        /// <summary>No finger is down in a test: this is a press already over at the frame that tells it.</summary>
+        [UnityTest, Timeout(180000)]
+        public IEnumerator test_CardMenu_StaysOpen_WhenItsButtonIsPressedAndReleasedInOneFrame()
+        {
+            object card = null;
+            GameObject miniMenu = null;
+            yield return OpenAHandOfEight("Game", (first, itsMenu, _) => (card, miniMenu) = (first, itsMenu));
+            ClickCard(card);
+            yield return null;
+            Assert.IsTrue(miniMenu.activeSelf, "setup: no menu");
+
+            var button = OnScreen(ButtonNamed("PutCardButton")).center;
+            PublishAt("TouchStartedEvent", button);
+            PublishAt("TouchEndedEvent", button);
+            Assert.IsTrue(miniMenu.activeSelf, "the menu closes under a quick tap on \"Poser la carte\", before the click");
+            Assert.IsNotNull(Invoke(Resolve("IInputService"), "GetCurrentTouchPosition"));
+            yield return null;
+            Assert.IsNull(Invoke(Resolve("IInputService"), "GetCurrentTouchPosition"), "the finger stays on the screen after it left");
+        }
+
+        private void PublishAt(string name, Vector2 pixel)
+        {
+            var type = FindType("JDG.Domain.Events." + name);
+            var touch = Activator.CreateInstance(type);
+            type.GetField("Position").SetValue(touch, Activator.CreateInstance(FindType("JDG.Domain.ValueObjects.Vector2"), pixel.x, pixel.y));
+            var bus = Resolve("JDG.Application.IEventBus");
+            bus.GetType().GetMethod("Publish").MakeGenericMethod(type).Invoke(bus, new[] { touch });
+        }
+
+        /// <summary>A finger on the right end of the bar, beside its handle.</summary>
+        private static IEnumerator PressTheTrack(Scrollbar bar)
+        {
+            var room = OnScreen(bar);
+            var finger = new PointerEventData(EventSystem.current) { position = new Vector2(room.xMax - 2f, room.center.y) };
+            finger.pointerPressRaycast = new RaycastResult { screenPosition = finger.position };
+            ExecuteEvents.Execute(bar.gameObject, finger, ExecuteEvents.pointerEnterHandler);
+            ExecuteEvents.Execute(bar.gameObject, finger, ExecuteEvents.pointerDownHandler);
+            yield return null;
+            yield return null;
+            ExecuteEvents.Execute(bar.gameObject, finger, ExecuteEvents.pointerUpHandler);
+            yield return null;
+        }
+
+        /// <summary>The current player holds this many cards, the first of them one that opens its menu.</summary>
+        private object HoldCards(string scene, int count)
+        {
+            var side = Invoke(Resolve("ICardCollectionService"), "GetCurrentPlayerCards");
+            IList Pile(string name) => (IList)(side.GetType().GetProperty(name)?.GetValue(side) ?? side.GetType().GetField(name).GetValue(side));
+            var (hand, deck) = (Pile("HandCards"), Pile("Deck"));
+            var first = scene == "Game" ? hand[0] : hand.Cast<object>().Single(each => TitleOf(each) == "Cliché Raciste");
+            foreach (var card in hand.Cast<object>().Where(each => each != first).ToArray())
+            {
+                hand.Remove(card);
+                deck.Insert(0, card);
+            }
+            while (hand.Count < count)
+            {
+                hand.Add(deck[0]);
+                deck.RemoveAt(0);
+            }
+            return first;
+        }
+
+        [UnityTest, Timeout(180000)]
+        public IEnumerator test_CardMenu_StaysOpen_WhenTheHandMovesByItself_UntilThePlayerMovesIt(
+            [Values("Game", "TutoPlayerGame")] string scene, [Values(1, 3, 8)] int count)
+        {
+            if (scene == "Game")
+            {
+                yield return EnterTwoPlayerGame();
+                yield return PressNextPhaseUntil(() => PhaseAndPlayer().Item1 == "Choose");
+            }
+            else
+            {
+                yield return EnterTutorialWithShortLines();
+                yield return WaitForLine(13);
+            }
+            var card = HoldCards(scene, count);
+            var menu = Find("InGameMenuScript");
+            var miniMenu = (GameObject)Get(menu, "InGameMenuScript", "miniMenuCard");
+            var hand = ((GameObject)Get(menu, "InGameMenuScript", "handScreen")).GetComponent<ScrollRect>();
+            IEnumerator StaysOpen(float seconds, string when)
+            {
+                for (var until = Time.realtimeSinceStartup + seconds; Time.realtimeSinceStartup < until;)
+                {
+                    yield return null;
+                    Assert.IsTrue(miniMenu.activeSelf, $"the menu closed by itself, {when}");
+                }
+            }
+
+            yield return null;
+            Press(HandButton());
+            var opened = Time.realtimeSinceStartup;
+            foreach (var after in new[] { 0f, 0.2f, 0.5f, 1f, 2f })
+            {
+                yield return StaysOpenUntil(after);
+                ClickCard(card);
+                Assert.IsTrue(miniMenu.activeSelf, $"setup: no menu {after} s after the hand opened");
+            }
+            IEnumerator StaysOpenUntil(float after) =>
+                after > 0f ? StaysOpen(opened + after - Time.realtimeSinceStartup, $"{after} s after the hand opened at the latest") : StaysOpen(0f, "");
+            yield return StaysOpen(1f, "2 s after the hand opened");
+            Assert.AreEqual(count, hand.content.childCount, "setup: cards in the hand");
+
+            hand.content.anchoredPosition += new Vector2(150f, 0f);
+            yield return StaysOpen(1f, "while the list went back to its first card");
+            hand.horizontalNormalizedPosition = 1f;
+            yield return StaysOpen(0.2f, "when the list was placed at its last card");
+            hand.horizontalNormalizedPosition = 0f;
+            yield return StaysOpen(0.2f, "when the list was placed at its first card");
+            hand.content.sizeDelta += new Vector2(-300f, 0f);
+            yield return StaysOpen(1f, "when the list became shorter");
+
+            yield return Drag(hand, -300f);
+            Assert.IsFalse(miniMenu.activeSelf, "the menu stays where it was while the player moves the hand");
+        }
+
+        [UnityTest, Timeout(180000)]
+        public IEnumerator test_Windows_WithOneButton_HaveItInTheMiddle()
+        {
+            yield return EnterTwoPlayerGame();
+            var cards = CardsOf("GetCurrentPlayerCards", "Deck").Take(3).ToList();
+            var wrong = new List<string>();
+            foreach (var (width, height) in new[] { (2340, 1080), (2400, 1080) })
+            {
+                using var screen = new ScreenPicture(width, height);
+                yield return null;
+                foreach (var (kind, open) in new[] { ("MessageBoxOptions", "ShowMessageBox"), ("CardSelectorOptions", "ShowCardSelector") })
+                foreach (var shown in new[] { new[] { "Ok" }, new[] { "Positive" }, new[] { "Negative" }, new[] { "Positive", "Negative" } })
+                {
+                    var type = FindType("JDG.Application.Services." + kind);
+                    var options = Activator.CreateInstance(type);
+                    type.GetProperty("Title").SetValue(options, "Test");
+                    type.GetProperty("Cards")?.SetValue(options, cards);
+                    type.GetProperty("NumberCardSelection")?.SetValue(options, 0);
+                    foreach (var name in shown) type.GetProperty($"Show{name}Button").SetValue(options, true);
+                    Invoke(Resolve("JDG.Application.Services.IDialogService"), open, OverlayCanvas().transform, options);
+                    yield return null;
+                    var buttons = TopWindow().GetComponentsInChildren<Button>().Where(button => button.name.EndsWith("Button")).ToArray();
+                    CollectionAssert.AreEquivalent(shown.Select(name => name + "Button"), buttons.Select(button => button.name), "setup: the buttons of the window");
+                    var places = buttons.OrderBy(button => button.name == "NegativeButton").Select(button => OnScreen(button).center.x / width).ToArray();
+                    var expected = shown.Length == 1 ? new[] { 0.5f } : new[] { 0.40f, 0.59f };
+                    if (places.Zip(expected, (place, wanted) => Mathf.Abs(place - wanted)).Any(gap => gap > 0.006f))
+                        wrong.Add($"{width}x{height}: {open} with {string.Join(" and ", shown)} at {string.Join(" and ", places.Select(place => place.ToString("0.000")))}");
+                    buttons.Last().onClick.Invoke();
+                    yield return null;
+                    Assert.IsFalse(AnyWindowOpen(), "setup: the window did not close");
+                }
+            }
+            CollectionAssert.IsEmpty(wrong);
+        }
+
+        [UnityTest, Timeout(180000)]
+        public IEnumerator test_AlphaV_AsksForACard_WithItsOnlyButtonInTheMiddle()
+        {
+            yield return EnterTwoPlayerGame();
+            using var screen = new ScreenPicture(2400, 1080);
+            yield return null;
+            yield return OpenTheChoiceOfAlphaV();
+            var buttons = TopWindow().GetComponentsInChildren<Button>().Where(button => button.name.EndsWith("Button")).ToArray();
+            CollectionAssert.AreEqual(new[] { "PositiveButton" }, buttons.Select(button => button.name));
+            Assert.AreEqual(0.5f, OnScreen(buttons[0]).center.x / 2400f, 0.006f, "the only button is not in the middle");
+        }
+
+        private IEnumerator OpenTheChoiceOfAlphaV()
+        {
+            var cards = Resolve("ICardCollectionService");
+            var (mine, other) = (Invoke(cards, "GetCurrentPlayerCards"), Invoke(cards, "GetOpponentPlayerCards"));
+            var factory = Resolve("JDG.Application.Services.ICardFactory");
+            var player = Owner(PhaseAndPlayer().Item2);
+            var deck = (IList)(mine.GetType().GetProperty("Deck")?.GetValue(mine) ?? mine.GetType().GetField("Deck").GetValue(mine));
+            deck.Add(Invoke(factory, "CreateInvocationCard", Asset("Amiral Oméga 3"), player));
+            Invoke(Resolve("IInvocationCardScreen"), "OnPutDown", Invoke(factory, "CreateInvocationCard", Asset("Alpha V De Gelganech"), player), mine, other, OverlayCanvas().transform);
+            yield return null;
+            yield return Click("Oui");
         }
 
         [UnityTest, Timeout(180000)]

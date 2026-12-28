@@ -28,6 +28,9 @@ namespace JDG.Infrastructure.Services
         private readonly List<Action<TouchEventData>> _longTouchHandlers = new();
         private readonly List<System.Action> _backButtonHandlers = new();
 
+        private JDG.Domain.ValueObjects.Vector2 _startPosition;
+        private int _startFrame = -1;
+
         private IDisposable _touchStartedSubscription;
         private IDisposable _longTouchSubscription;
         private IDisposable _touchEndedSubscription;
@@ -49,8 +52,9 @@ namespace JDG.Infrastructure.Services
 
         public JDG.Domain.ValueObjects.Vector2? GetCurrentTouchPosition()
         {
+            // A quick tap can be over in the frame that tells its start: the finger still counts as down in that frame
             if (!IsTouching)
-                return null;
+                return Time.frameCount == _startFrame ? _startPosition : null;
 
             var unityPos = InputManager.TouchPosition;
             return new JDG.Domain.ValueObjects.Vector2(unityPos.x, unityPos.y);
@@ -96,6 +100,7 @@ namespace JDG.Infrastructure.Services
         // Phase 23: Updated to receive EventBus event parameters
         private void OnTouchStarted(TouchStartedEvent evt)
         {
+            (_startPosition, _startFrame) = (evt.Position, Time.frameCount);
             var eventData = new TouchEventData
             {
                 Position = evt.Position,
