@@ -1665,7 +1665,7 @@ namespace JDG.Acceptance.PlayMode
             // a mark after a letter is a plural, the first and the last one are names, the others numbers
             IEnumerable<string> Filled(IEnumerable<string> texts) => texts.SelectMany(text => new[] { longest, "Squalala !" }.Select(name =>
                 Regex.Replace(Regex.Replace(text, "(?<=\\w)\\{\\d\\}", "s"), "\\{[12]\\}", "10").Replace("{0}", name).Replace("{3}", name))).Distinct();
-            foreach (var (text, message) in Filled(messages).Select(message => (body, message)).Concat(Filled(titles).Select(message => (title, message))))
+            foreach (var (text, message) in Filled(messages).Append("Veux-tu chercher directement Jean-Michel Bruitages dans ta pioche ?").Select(message => (body, message)).Concat(Filled(titles).Select(message => (title, message))))
             {
                 Write(text, message);
                 if (!Fits(text)) wrong.Add($"does not fit in {text.name}: {message}");
@@ -1691,7 +1691,8 @@ namespace JDG.Acceptance.PlayMode
                     .Select(card => OnScreen(card.transform)).ToArray();
                 var view = OnScreen(((GameObject)Get(menu, "InGameMenuScript", "handScreen")).transform);
                 var share = cards[0].width / (cards[1].xMin - cards[0].xMin);
-                if (Mathf.Abs(share - 0.762f) > 0.01f) wrong.Add($"{width}x{height}: a card takes {share:P0} of its place, 76 % at 2340x1080");
+                if (Mathf.Abs(share - 0.688f) > 0.01f) wrong.Add($"{width}x{height}: a card takes {share:P0} of its place, 69 % at 2340x1080");
+                if (Mathf.Abs(cards[0].width / cards[0].height - 300f / 415f) > 0.005f) wrong.Add($"{width}x{height}: a card is {cards[0].width / cards[0].height:0.000} wide for 1 high, its scan 0.723");
                 if (cards[0].yMin < view.yMin || cards[0].yMax > view.yMax) wrong.Add($"{width}x{height}: the cards of the hand are cut");
                 Invoke(menu, "ClickHandCard");
 
@@ -1714,6 +1715,7 @@ namespace JDG.Acceptance.PlayMode
             var board = camera.transform.parent.GetComponent<Renderer>().bounds;
             var card = ((Component)Object.FindFirstObjectByType(FindType("PhysicalCardDisplay"))).GetComponent<Renderer>().bounds.size;
             Assert.AreEqual(22.9f, card.z, 0.1f, "setup: the size of a card");
+            Assert.AreEqual(300f / 415f, card.x / card.z, 0.005f, "a card of the board has not the shape of its scan");
             var places = new List<(string name, Vector3 centre)>();
             foreach (var player in new[] { "Player1Locations", "Player2Locations" })
             {
@@ -1859,6 +1861,8 @@ namespace JDG.Acceptance.PlayMode
                     text.transform.TransformPoint(0f, (float)CharacterField(drawn.First(), "baseLine"), 0f).y / unit);
             }
 
+            var picture = OnScreen(panel.GetComponentInChildren(FindType("CardDisplay")));
+            Assert.AreEqual(300f / 415f, picture.width / picture.height, 0.005f, "the picture of the card has not the shape of its scan");
             var wrong = new List<string>();
             void Near(float expected, float actual, string what)
             {
@@ -1932,12 +1936,14 @@ namespace JDG.Acceptance.PlayMode
         [TestCase("30 / 30", "30 / 30")]
         [TestCase("<size=30>Le joueur 1</size> gagne", "<size=30>Le joueur 1</size> gagne")]
         [TestCase("rien, ici", "rien, ici")]
+        [TestCase("chercher Jean-Michel - ou L'homme-banane", "chercher Jean_Michel - ou L'homme_banane")]
+        [TestCase("chercher Jean-", "chercher Jean-")]  // while it is being written
         [TestCase("", "")]
         [TestCase(null, null)]
         public void test_FrenchSpacing_KeepsASignWithItsWord(string written, string drawn)
         {
             var type = FindType("FrenchSpacing");
-            Assert.AreEqual(drawn?.Replace('~', '\x00a0'),
+            Assert.AreEqual(drawn?.Replace('~', '\x00a0').Replace('_', '\x2011'),
                 type.GetMethod("PreprocessText").Invoke(Activator.CreateInstance(type), new object[] { written }));
         }
 
@@ -2167,6 +2173,108 @@ namespace JDG.Acceptance.PlayMode
             Assert.IsFalse(miniMenu.activeSelf, "the menu floats over another card while the other finger moves the hand");
         }
 
+        private const BindingFlags AnyStatic = BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
+
+        private static PropertyInfo SimulatedTouches => typeof(Input).GetProperty("simulateTouchEnabled", AnyStatic);
+
+        /// <summary>A finger on the glass, as the device simulator of the editor sends it.</summary>
+        private static void PutOnTheGlass(int finger, TouchPhase phase, Vector2 place)
+        {
+            SimulatedTouches.SetValue(null, true);
+            typeof(Input).GetMethod("SimulateTouch", AnyStatic, null, new[] { typeof(Touch) }, null)
+                .Invoke(null, new object[] { new Touch { fingerId = finger, phase = phase, position = place } });
+        }
+
+        private IEnumerator RestAFinger(Vector2 place)
+        {
+            _cleanUp.Add(() =>
+            {
+                foreach (var touch in Input.touches) PutOnTheGlass(touch.fingerId, TouchPhase.Ended, touch.position);
+                SimulatedTouches.SetValue(null, false);
+            });
+            PutOnTheGlass(0, TouchPhase.Began, place);
+            yield return null;
+            yield return null;
+            Assert.AreEqual(1, Input.touchCount, "setup: the finger that rests is not on the glass");
+        }
+
+        [UnityTest, Timeout(180000)]
+        public IEnumerator test_HandCard_TappedByASecondFinger_OpensItsMenuBesideThatCard([Values("Game", "TutoPlayerGame")] string scene)
+        {
+            object card = null;
+            GameObject miniMenu = null;
+            yield return OpenAHandOfEight(scene, (first, itsMenu, _) => (card, miniMenu) = (first, itsMenu));
+            var display = FindType("CardDisplay");
+            var tapped = ((List<GameObject>)Get(Find("HandCardDisplay"), "HandCardDisplay", "CreatedCards"))
+                .Single(each => display.GetProperty("InGameCard").GetValue(each.GetComponent(display)) == card);
+            var place = OnScreen(tapped.transform).center;
+            Invoke(Find("InGameMenuScript"), "DisplayMiniMenuCardAtPosition", (Vector3)place);
+            var beside = miniMenu.transform.position;
+            miniMenu.SetActive(false);
+
+            yield return RestAFinger(new Vector2(Screen.width - 1f, Screen.height / 2f));
+            ExecuteEvents.Execute(tapped, new PointerEventData(EventSystem.current) { pointerId = 1, pressPosition = place, position = place }, ExecuteEvents.pointerClickHandler);
+            Assert.IsTrue(miniMenu.activeSelf, "setup: no menu");
+            Assert.Less(Vector3.Distance(beside, miniMenu.transform.position), 1f, $"the menu is at {miniMenu.transform.position}, beside the card it is at {beside}");
+        }
+
+        [UnityTest, Timeout(180000)]
+        public IEnumerator test_BoardCard_TouchedByASecondFinger_AnswersThatFinger([Values("Game", "TutoPlayerGame")] string scene)
+        {
+            string title;
+            if (scene == "Game")
+            {
+                yield return EnterTwoPlayerGame();
+                yield return PressNextPhaseUntil(() => PhaseAndPlayer().Item1 == "Choose");
+                var side = Invoke(Resolve("ICardCollectionService"), "GetCurrentPlayerCards");
+                var mine = PileOf(side, "Deck").Cast<object>().First(each => each.GetType().Name == "InGameInvocationCard");
+                PileOf(side, "Deck").Remove(mine);
+                PileOf(side, "InvocationCards").Add(mine);
+                yield return null;
+                title = TitleOf(mine);
+            }
+            else
+            {
+                yield return EnterTutorialUpToTheAttack();
+                title = "Tentacules";
+            }
+            yield return new WaitForFixedUpdate();  // the touch finds the cards where the last step of the physics saw them
+            yield return null;
+            var card = GameObject.Find(title + (PhaseAndPlayer().Item2 == "Player1" ? "P1" : "P2"));
+            Vector2 place = Camera.main.WorldToScreenPoint(card.transform.position);
+            var picture = (GameObject)Get(Find("GameLoop"), "GameLoop", "bigImageCard");
+
+            yield return RestAFinger(new Vector2(1f, 1f));
+            Assert.IsFalse(AttackMenu().activeSelf, "setup: the finger that rests opened a menu");
+            PutOnTheGlass(1, TouchPhase.Began, place);
+            yield return null;
+            yield return null;
+            Debug.Log($"FINGERS {string.Join(" ", Input.touches.Select(touch => $"{touch.fingerId}:{touch.phase}:{touch.position}"))}, mouse {Input.mousePosition} {Input.GetMouseButton(0)}, screen {Screen.width}x{Screen.height}");
+            Assert.AreEqual(2, Input.touchCount, "setup: two fingers");
+            Assert.IsTrue(AttackMenu().activeSelf, "the card does not answer the second finger");
+            Assert.Less(Vector2.Distance(place, AttackMenu().transform.position), 2f, $"the menu is at {AttackMenu().transform.position}, the card at {place}");
+
+            yield return new WaitForSeconds(1f);
+            Assert.IsTrue(picture.activeSelf, "the long press of the second finger does not enlarge its card");
+            PutOnTheGlass(1, TouchPhase.Ended, place);
+            yield return null;
+            yield return null;
+            Assert.IsFalse(picture.activeSelf, "the big picture stays though its finger left");
+            Assert.IsNull(Invoke(Resolve("IInputService"), "GetCurrentTouchPosition"), "the finger that rests counts as the one that left");
+
+            PutOnTheGlass(0, TouchPhase.Ended, Vector2.one);
+            yield return null;
+            yield return null;
+            Assert.AreEqual(0, Input.touchCount, "setup: a finger is still on the glass");
+            PutOnTheGlass(0, TouchPhase.Began, place);
+            PutOnTheGlass(0, TouchPhase.Ended, place);
+            yield return null;
+            yield return null;
+            yield return null;
+            Assert.IsTrue(AttackMenu().activeSelf, "a tap over in one frame does not open the menu");
+            Assert.Less(Vector2.Distance(place, AttackMenu().transform.position), 2f);
+        }
+
         /// <summary>No finger is down in a test: this is a press already over at the frame that tells it.</summary>
         [UnityTest, Timeout(180000)]
         public IEnumerator test_CardMenu_StaysOpen_WhenItsButtonIsPressedAndReleasedInOneFrame()
@@ -2297,13 +2405,7 @@ namespace JDG.Acceptance.PlayMode
                 foreach (var (kind, open) in new[] { ("MessageBoxOptions", "ShowMessageBox"), ("CardSelectorOptions", "ShowCardSelector") })
                 foreach (var shown in new[] { new[] { "Ok" }, new[] { "Positive" }, new[] { "Negative" }, new[] { "Positive", "Negative" } })
                 {
-                    var type = FindType("JDG.Application.Services." + kind);
-                    var options = Activator.CreateInstance(type);
-                    type.GetProperty("Title").SetValue(options, "Test");
-                    type.GetProperty("Cards")?.SetValue(options, cards);
-                    type.GetProperty("NumberCardSelection")?.SetValue(options, 0);
-                    foreach (var name in shown) type.GetProperty($"Show{name}Button").SetValue(options, true);
-                    Invoke(Resolve("JDG.Application.Services.IDialogService"), open, OverlayCanvas().transform, options);
+                    OpenAWindow(kind, open, cards, shown);
                     yield return null;
                     var buttons = TopWindow().GetComponentsInChildren<Button>().Where(button => button.name.EndsWith("Button")).ToArray();
                     CollectionAssert.AreEquivalent(shown.Select(name => name + "Button"), buttons.Select(button => button.name), "setup: the buttons of the window");
@@ -2312,6 +2414,64 @@ namespace JDG.Acceptance.PlayMode
                     if (places.Zip(expected, (place, wanted) => Mathf.Abs(place - wanted)).Any(gap => gap > 0.006f))
                         wrong.Add($"{width}x{height}: {open} with {string.Join(" and ", shown)} at {string.Join(" and ", places.Select(place => place.ToString("0.000")))}");
                     buttons.Last().onClick.Invoke();
+                    yield return null;
+                    Assert.IsFalse(AnyWindowOpen(), "setup: the window did not close");
+                }
+            }
+            CollectionAssert.IsEmpty(wrong);
+        }
+
+        private void OpenAWindow(string kind, string open, List<object> cards, params string[] shown)
+        {
+            var type = FindType("JDG.Application.Services." + kind);
+            var options = Activator.CreateInstance(type);
+            type.GetProperty("Title").SetValue(options, "Test");
+            type.GetProperty("Message")?.SetValue(options, "Test");
+            type.GetProperty("Cards")?.SetValue(options, cards);
+            type.GetProperty("NumberCardSelection")?.SetValue(options, 0);
+            foreach (var name in shown) type.GetProperty($"Show{name}Button").SetValue(options, true);
+            Invoke(Resolve("JDG.Application.Services.IDialogService"), open, OverlayCanvas().transform, options);
+        }
+
+        /// <summary>The places are those the device missions tap: they are the same whatever is drawn in the window.</summary>
+        [UnityTest, Timeout(180000)]
+        public IEnumerator test_Windows_StretchNothing_AndKeepTheirSizeAndTheirButtons()
+        {
+            yield return EnterTwoPlayerGame();
+            var cards = CardsOf("GetCurrentPlayerCards", "Deck").Take(5).ToList();
+            var places = new Dictionary<string, Vector2>
+            {
+                ["OkButton"] = new Vector2(3f, -203.1f), ["PositiveButton"] = new Vector2(-234.9f, -203.1f), ["NegativeButton"] = new Vector2(217.1f, -203.1f)
+            };
+            var wrong = new List<string>();
+            foreach (var (width, height) in new[] { (1280, 720), (2340, 1080), (2400, 1080), (2520, 1080) })
+            {
+                using var screen = new ScreenPicture(width, height);
+                yield return null;
+                var (unit, middle) = (width / 2340f, new Vector2(width, height) / 2f);
+                foreach (var (kind, open) in new[] { ("MessageBoxOptions", "ShowMessageBox"), ("CardSelectorOptions", "ShowCardSelector") })
+                foreach (var shown in new[] { new[] { "Ok" }, new[] { "Positive", "Negative" } })
+                {
+                    OpenAWindow(kind, open, cards, shown);
+                    yield return null;
+                    yield return null;
+                    void Check(string what, Rect drawn, Vector2 centre, Vector2 size)
+                    {
+                        Debug.Log($"WINDOW {width}x{height} {open} {what}: centre {drawn.center.x / width:0.0000},{1f - drawn.center.y / height:0.0000}, size {drawn.width / unit:0.0}x{drawn.height / unit:0.0}");
+                        if (Vector2.Distance((drawn.center - middle) / unit, centre) > 1f || Vector2.Distance(drawn.size / unit, size) > 1f)
+                            wrong.Add($"{width}x{height}: {open}, {what} at {(drawn.center - middle) / unit}, {drawn.size / unit}");
+                    }
+                    var window = TopWindow().transform;
+                    Check("the window", OnScreen(window.GetChild(0)), new Vector2(0.2f, 0f), new Vector2(979.7f, 593.8f));
+                    if (kind == "CardSelectorOptions") Check("the list", OnScreen(window.GetComponentInChildren<ScrollRect>()), new Vector2(3.5f, 12.5f), new Vector2(902f, 346.4f));
+                    foreach (var button in window.GetComponentsInChildren<Button>().Where(button => places.ContainsKey(button.name)))
+                        Check(button.name, OnScreen(button), places[button.name], new Vector2(417.2f, 66.4f));
+                    foreach (var graphic in window.GetComponentsInChildren<Graphic>())
+                    {
+                        var scale = graphic.transform.lossyScale;
+                        if (Mathf.Abs(scale.x / scale.y - 1f) > 0.005f) wrong.Add($"{width}x{height}: {open}, {graphic.name} is stretched {scale.x / scale.y:0.00} times");
+                    }
+                    window.GetComponentsInChildren<Button>().Last(button => places.ContainsKey(button.name)).onClick.Invoke();
                     yield return null;
                     Assert.IsFalse(AnyWindowOpen(), "setup: the window did not close");
                 }
@@ -2519,6 +2679,8 @@ namespace JDG.Acceptance.PlayMode
             Publish("TouchStartedEvent");
             Publish("LongTouchEvent");
             Assert.IsTrue(picture.activeSelf, "a long press on a card of the player does not enlarge it");
+            var drawn = OnScreen(picture.GetComponent<Image>());
+            Assert.AreEqual(300f / 415f, drawn.width / drawn.height, 0.005f, "the big picture has not the shape of the scan of its card");
             Assert.IsFalse(AttackMenu().activeSelf, "the menu is drawn with the big picture");
             Publish("TouchEndedEvent");
             Assert.IsFalse(picture.activeSelf, "the big picture stays once the finger is lifted");
@@ -2588,6 +2750,8 @@ namespace JDG.Acceptance.PlayMode
                 }
             }
             yield return null;
+            yield return null;
+            yield return new WaitForFixedUpdate();  // the touch finds the cards where the last step of the physics saw them
             yield return null;
 
             var raycast = Resolve("IRaycastService");
@@ -3067,6 +3231,7 @@ namespace JDG.Acceptance.PlayMode
                 if ("!?:;»".IndexOf(drawn[first]) >= 0 || (drawn[first] == '"' && !Opens(first))) yield return $"a line starts with {drawn[first]}";
                 if (last == drawn.TrimEnd().Length - 1) continue;  // the end of the text, or of what is written of it
                 if (drawn[last] == '«' || (drawn[last] == '"' && Opens(last))) yield return $"a line ends with {drawn[last]}";
+                if (drawn[last] is '-' or '\x2011' && char.IsLetterOrDigit(drawn[last + 1])) yield return $"a word is cut after its hyphen, before {drawn[last + 1]}";
             }
         }
 

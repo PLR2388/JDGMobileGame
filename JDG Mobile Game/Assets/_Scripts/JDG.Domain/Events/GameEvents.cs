@@ -518,6 +518,11 @@ namespace JDG.Domain.Events
         /// Use pattern matching to determine specific card type (IInGameInvocationCard, etc.).
         /// </summary>
         public object Card;
+
+        /// <summary>
+        /// Where the finger tapped the card, in screen pixels. Null when no finger did.
+        /// </summary>
+        public Vector2? Position;
     }
 
     // ============================================

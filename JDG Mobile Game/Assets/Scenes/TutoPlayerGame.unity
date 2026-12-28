@@ -2085,7 +2085,7 @@ PrefabInstance:
     - target: {fileID: 5528645795789417796, guid: 07baf689232351e4caa92a6fd2b8245e,
         type: 3}
       propertyPath: m_SizeDelta.x
-      value: -1300.69
+      value: -1310.69
       objectReference: {fileID: 0}
     - target: {fileID: 5528645795789417796, guid: 07baf689232351e4caa92a6fd2b8245e,
         type: 3}
@@ -3052,7 +3052,7 @@ RectTransform:
   m_GameObject: {fileID: 793464781}
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 6.918964, y: 10.238683, z: 6.918964}
+  m_LocalScale: {x: 7.401458, y: 10.238683, z: 6.918964}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 244790280}
@@ -7693,15 +7693,15 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   m_Padding:
-    m_Left: 0
-    m_Right: 0
+    m_Left: 19
+    m_Right: 20
     m_Top: 0
     m_Bottom: 0
   m_ChildAlignment: 0
   m_StartCorner: 0
   m_StartAxis: 0
-  m_CellSize: {x: 400, y: 500}
-  m_Spacing: {x: 20, y: 20}
+  m_CellSize: {x: 361.44577, y: 500}
+  m_Spacing: {x: 58.55423, y: 20}
   m_Constraint: 2
   m_ConstraintCount: 1
 --- !u!114 &2118548144

@@ -206,7 +206,7 @@ public class InGameMenuScript : MonoBehaviour, ICardMenuView
 
         if (evt.Card is InGameCard card)
         {
-            ClickOnCard(card);
+            ClickOnCard(card, GetClickPosition(evt));
         }
     }
 
@@ -215,7 +215,8 @@ public class InGameMenuScript : MonoBehaviour, ICardMenuView
     /// Phase 135: Added game state validation.
     /// </summary>
     /// <param name="card">The card that was clicked on.</param>
-    private void ClickOnCard(InGameCard card)
+    /// <param name="clickPosition">Where it was clicked on, in screen pixels.</param>
+    private void ClickOnCard(InGameCard card, Vector3 clickPosition)
     {
         // Phase 135: Validate game state before handling card click
         if (_gameStateService != null && _gameStateService.IsGameOver)
@@ -236,14 +237,14 @@ public class InGameMenuScript : MonoBehaviour, ICardMenuView
             Debug.LogError($"Unexpected card type: {card.Type}");
         }
 
-        var clickPosition = GetClickPosition();
         DisplayMiniMenuCardAtPosition(clickPosition);
     }
 
     /// <summary>
-    /// Gets the click or touch position, in screen pixels.
+    /// Gets the position of the finger that tapped the card, in screen pixels: another one may be on the screen.
     /// </summary>
-    protected Vector3 GetClickPosition() => InputManager.TouchPosition;
+    protected static Vector3 GetClickPosition(InGameCardClickedEvent evt) =>
+        evt.Position is { } position ? new Vector3(position.X, position.Y) : InputManager.TouchPosition;
 
     /// <summary>
     /// Displays a mini-menu at the specified position, usually next to the clicked card.

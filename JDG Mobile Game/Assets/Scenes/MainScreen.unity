@@ -3456,15 +3456,15 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   m_Padding:
-    m_Left: 0
-    m_Right: 0
+    m_Left: 19
+    m_Right: 20
     m_Top: 0
     m_Bottom: 0
   m_ChildAlignment: 0
   m_StartCorner: 0
   m_StartAxis: 0
-  m_CellSize: {x: 400, y: 500}
-  m_Spacing: {x: 20, y: 20}
+  m_CellSize: {x: 361.44577, y: 500}
+  m_Spacing: {x: 58.55423, y: 20}
   m_Constraint: 2
   m_ConstraintCount: 1
 --- !u!1 &963194225

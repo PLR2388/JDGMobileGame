@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Linq;
 using System.Reflection;
+using System.Text.RegularExpressions;
 using Cards.InvocationCards;
 using NUnit.Framework;
 using JDG.Application.Services;
@@ -101,6 +102,26 @@ namespace JDG.Infrastructure.Tests.Services
             var texts = Resources.LoadAll<global::Cards.Card>("Cards").Select(card => card.Description)
                 .Append(Resources.Load<TextAsset>("Localization/cards_fr").text);
             foreach (var text in texts) StringAssert.DoesNotMatch(@"\bOk \p{Lu}", text);
+        }
+
+        [Test]
+        public void Texts_QuoteANameBetweenFrenchMarks_AndTheCardsReadTheSameInBothFiles()
+        {
+            string[] Values(string file, string key) => Regex.Matches(Resources.Load<TextAsset>("Localization/" + file).text, "\"" + key + "\"\\s*:\\s*\"((?:[^\"\\\\]|\\\\.)*)\"")
+                .Cast<Match>().Select(match => Regex.Unescape(match.Groups[1].Value)).ToArray();
+            var cards = Resources.LoadAll<global::Cards.Card>("Cards");
+            var written = Values("cards_fr", "description").Concat(Values("cards_fr", "detailed")).ToArray();
+            var shown = cards.Select(card => card.Description).Concat(cards.Select(card => card.DetailedDescription)).ToArray();
+            var lines = new UnityEditor.SerializedObject(UnityEditor.AssetDatabase.LoadMainAssetAtPath("Assets/DialogueData/Tutorial.asset")).FindProperty("dialogue");
+            var tutorial = Enumerable.Range(0, lines.arraySize).Select(line => lines.GetArrayElementAtIndex(line).stringValue).ToArray();
+            Assert.Greater(written.Length, 300, "setup: the texts of the cards were not read");
+            Assert.Greater(tutorial.Length, 40, "setup: the lines of the tutorial were not read");
+
+            // The printed card of Manuel Ferrara has these straight marks, around a word that names nothing
+            CollectionAssert.IsEmpty(written.Concat(shown).Concat(tutorial).Concat(Values("fr", "\\w+"))
+                .Where(text => text.Replace("\" Membre \"", "").Contains('"')));
+            CollectionAssert.IsSubsetOf(shown, written);
+            Assert.IsTrue(shown.Any(text => text.Contains("« Petite portion de 'riz' »")), "the printed card writes the inner marks this way");
         }
 
         [Test]

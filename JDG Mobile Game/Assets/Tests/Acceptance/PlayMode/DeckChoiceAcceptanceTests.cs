@@ -173,7 +173,8 @@ namespace JDG.Acceptance.PlayMode
                 var size = first[2] - first[0];
                 Debug.Log($"[list] {width}x{height}: card {size.x:0}x{size.y:0}, one card every {second[0].x - first[0].x:0}, view {view[2].x - view[0].x:0}x{view[2].y - view[0].y:0}");
                 var share = size.x / (second[0].x - first[0].x);
-                if (Mathf.Abs(share - 0.508f) > 0.01f) wrong.Add($"{width}x{height}: a card takes {share:P0} of its place, 51 % at 2400x1080");
+                if (Mathf.Abs(share - 0.459f) > 0.01f) wrong.Add($"{width}x{height}: a card takes {share:P0} of its place, 46 % at 2400x1080");
+                if (Mathf.Abs(size.x / size.y - 300f / 415f) > 0.005f) wrong.Add($"{width}x{height}: a card is {size.x / size.y:0.000} wide for 1 high, its scan 0.723");
                 if (first[0].y < view[0].y || first[2].y > view[2].y) wrong.Add($"{width}x{height}: the cards are cut");
                 ButtonCalling("Back").onClick.Invoke();
                 yield return null;
@@ -197,7 +198,9 @@ namespace JDG.Acceptance.PlayMode
                 foreach (var card in Cards().Select(card => Corners((RectTransform)card.transform)))
                 {
                     var share = (card[2].x - card[0].x) / (window[2].x - window[0].x);
-                    if (Mathf.Abs(share - 0.255f) > 0.005f) wrong.Add($"{width}x{height}: a card takes {share:P1} of the window, 25.5 % at 2340x1080");
+                    if (Mathf.Abs(share - 0.2435f) > 0.005f) wrong.Add($"{width}x{height}: a card takes {share:P1} of the window, 24.4 % at 2340x1080");
+                    var shape = (card[2].x - card[0].x) / (card[2].y - card[0].y);
+                    if (Mathf.Abs(shape - 300f / 415f) > 0.005f) wrong.Add($"{width}x{height}: a card is {shape:0.000} wide for 1 high, its scan 0.723");
                     if (card[0].y < window[0].y || card[2].y > window[2].y) wrong.Add($"{width}x{height}: a card is out of the window");
                 }
                 yield return CloseOrderWindow("NegativeButton");

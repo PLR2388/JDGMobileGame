@@ -191,7 +191,11 @@ public class OnHover : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler,
         if (bIsInGame)
         {
             // Phase 109: Publish via EventBus instead of static event
-            _eventBus?.Publish(new InGameCardClickedEvent { Card = card });
+            _eventBus?.Publish(new InGameCardClickedEvent
+            {
+                Card = card,
+                Position = eventData == null ? null : new JDG.Domain.ValueObjects.Vector2(eventData.position.x, eventData.position.y)
+            });
         }
         else
         {

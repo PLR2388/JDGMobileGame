@@ -48,7 +48,7 @@ namespace JDG.Infrastructure.Services
             _backButtonSubscription = _eventBus.Subscribe<BackButtonPressedEvent>(OnBackButtonPressed);
         }
 
-        public bool IsTouching => Input.GetMouseButton(0);
+        public bool IsTouching => InputManager.IsTouching;
 
         public JDG.Domain.ValueObjects.Vector2? GetCurrentTouchPosition()
         {

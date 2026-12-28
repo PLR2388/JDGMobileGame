@@ -51,22 +51,39 @@ public class InputManager : MonoBehaviour
         }
     }
 
+    // The mouse that Unity makes of the touches is the mean of all the fingers, and it is not pressed again by a second one
+    private static int followedFinger;
+
+    /// <summary>
+    /// The finger that came down last is the one the board answers: another one may rest on the screen.
+    /// </summary>
+    private static bool TryGetFollowedFinger(out Touch finger)
+    {
+        var touches = Input.touches;
+        foreach (var touch in touches)
+        {
+            if (touch.phase == TouchPhase.Began) followedFinger = touch.fingerId;
+        }
+
+        finger = System.Array.Find(touches, touch => touch.fingerId == followedFinger);
+        return System.Array.Exists(touches, touch => touch.fingerId == followedFinger);
+    }
+
     private static bool HasNewTouch(Touch[] touches) => System.Array.Exists(touches, touch => touch.phase == TouchPhase.Began);
 
     /// <summary>
     /// Checks if the user started a touch or click input.
     /// </summary>
-    private bool IsTouch => Input.GetMouseButtonDown(0);
+    private static bool IsTouch => Input.touchCount > 0
+        ? TryGetFollowedFinger(out var finger) && finger.phase == TouchPhase.Began
+        : Input.GetMouseButtonDown(0);
 
     /// <summary>
     /// Checks if the user is continuously touching or clicking.
     /// </summary>
-    private bool IsTouching => Input.GetMouseButton(0);
-
-    /// <summary>
-    /// Checks if the user just stopped a touch or click input.
-    /// </summary>
-    private bool IsJustStopTouching => Input.GetMouseButtonUp(0);
+    public static bool IsTouching => Input.touchCount > 0
+        ? TryGetFollowedFinger(out var finger) && finger.phase is not (TouchPhase.Ended or TouchPhase.Canceled)
+        : Input.GetMouseButton(0);
 
     /// <summary>
     /// Gets the position of the current touch or click input.
@@ -78,8 +95,7 @@ public class InputManager : MonoBehaviour
     {
         get
         {
-            // GetTouch throws once the finger is lifted
-            return Input.touchCount > 0 ? (Vector3)Input.GetTouch(0).position : Input.mousePosition;
+            return TryGetFollowedFinger(out var finger) ? (Vector3)finger.position : Input.mousePosition;
         }
     }
 
@@ -111,13 +127,13 @@ public class InputManager : MonoBehaviour
     /// </summary>
     private void HandleTouchInput()
     {
-
+        var isTouch = IsTouch; // read at each frame: the finger to follow may come down while the detection is disabled
         if (isTouchDetectionDisabled) return;
-        if (IsTouch)
+        if (isTouch)
         {
             totalDownTime = 0;
             isTouchInProgress = true;
-            var mousePos = Input.mousePosition;
+            var mousePos = TouchPosition;
             _eventBus.Publish(new TouchStartedEvent
             {
                 Position = new JDG.Domain.ValueObjects.Vector2(mousePos.x, mousePos.y),
@@ -135,7 +151,7 @@ public class InputManager : MonoBehaviour
 #if UNITY_EDITOR
                 Debug.Log("Long click");
 #endif
-                var mousePos = Input.mousePosition;
+                var mousePos = TouchPosition;
                 _eventBus.Publish(new LongTouchEvent
                 {
                     Position = new JDG.Domain.ValueObjects.Vector2(mousePos.x, mousePos.y),
@@ -143,10 +159,10 @@ public class InputManager : MonoBehaviour
                 });
             }
         }
-        if (IsJustStopTouching)
+        else
         {
             isTouchInProgress = false;
-            var mousePos = Input.mousePosition;
+            var mousePos = TouchPosition;
             _eventBus.Publish(new TouchEndedEvent
             {
                 Position = new JDG.Domain.ValueObjects.Vector2(mousePos.x, mousePos.y),

@@ -93,7 +93,7 @@ public class TutoInGameMenuScript : InGameMenuScript
 
         if (evt.Card is InGameCard card)
         {
-            ClickOnCard(card);
+            ClickOnCard(card, GetClickPosition(evt));
         }
     }
 
@@ -110,7 +110,8 @@ public class TutoInGameMenuScript : InGameMenuScript
     /// Handles the logic when a card is clicked.
     /// </summary>
     /// <param name="card">The in-game card that was clicked.</param>
-    private void ClickOnCard(InGameCard card)
+    /// <param name="clickPosition">Where it was clicked, in screen pixels.</param>
+    private void ClickOnCard(InGameCard card, Vector3 clickPosition)
     {
         // Phase 90: Use injected service instead of singleton
         var currentIndex = _tutorialStateService?.CurrentDialogIndex ?? 0;
@@ -128,7 +129,6 @@ public class TutoInGameMenuScript : InGameMenuScript
             Debug.LogError($"Unexpected card type: {card.Type}");
         }
 
-        var clickPosition = GetClickPosition();
         putCardHighLightButton.isActivated = true;
         DisplayMiniMenuCardAtPosition(clickPosition);
     }
