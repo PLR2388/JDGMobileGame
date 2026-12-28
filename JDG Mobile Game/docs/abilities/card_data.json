@@ -744,7 +744,7 @@
         "is_collector": false
       },
       {
-        "name": "\"Mo\\xEFse, le plus grand de tous les h\\xE9breux\"",
+        "name": "\"Mo\\xEFse, le plus grand de tous les H\\xE9breux\"",
         "type": "Invocation",
         "attack": 4.0,
         "defense": 2.5,
@@ -2619,7 +2619,7 @@
         ],
         "best_with": [
           "\"Georges Tus\\xE9ki\"",
-          "\"Mo\\xEFse, le plus grand de tous les h\\xE9breux\"",
+          "\"Mo\\xEFse, le plus grand de tous les H\\xE9breux\"",
           "Alpha Man",
           "Alpha V De Gelganech",
           "Benzaie"
@@ -2641,7 +2641,7 @@
     ],
     "dependency_chains": [
       {
-        "card": "\"Mo\\xEFse, le plus grand de tous les h\\xE9breux\"",
+        "card": "\"Mo\\xEFse, le plus grand de tous les H\\xE9breux\"",
         "requires": "Human",
         "ability": "CantLiveWithoutHuman"
       },

@@ -105,7 +105,7 @@ This document catalogs all abilities, powers, and synergies in the JDG Trading C
 | Card | ATK | DEF | Abilities | Conditions |
 |------|-----|-----|-----------|------------|
 | "Fant\xF4me De Japonaise" | 3 | 2 | GiveAtkDefToRpgMember | None |
-| "Mo\xEFse, le plus grand de tous les h\xE9breux" | 4 | 2 | CantLiveWithoutHuman | None |
+| "Mo\xEFse, le plus grand de tous les H\xE9breux" | 4 | 2 | CantLiveWithoutHuman | None |
 | Alpha Man | 4 | 4 | CanOnlyAttackItself, CantLiveWithoutBenzaieOrBenzaieJeune | None |
 | Archibald Von Grenier | 2 | 2 | GiveAtkDefToRpgMember | None |
 | Jacques Chirac en 3D | 3 | 2 | GiveAtkDefToRpgMember | None |
@@ -382,7 +382,7 @@ This document catalogs all abilities, powers, and synergies in the JDG Trading C
 - **CantLiveWithoutBenzaieOrBenzaieJeune**: Alpha Man
 - **CantLiveWithoutJDG**: La Petite Fille
 - **CantLiveWithoutComics**: L'homme-banane
-- **CantLiveWithoutHuman**: "Mo\xEFse, le plus grand de tous les h\xE9breux"
+- **CantLiveWithoutHuman**: "Mo\xEFse, le plus grand de tous les H\xE9breux"
 - **CantLiveWithoutGranolaxOrMechaGranolax**: Starlight Unicorn
 - **CantLiveWithoutJapon**: Tentacules
 
@@ -504,7 +504,7 @@ Cards that boost specific families:
 
 #### Human
 **Field Cards**: "Magasin de jeux vid\xE9o du coin"
-**Invocations**: "Fant\xF4me De Japonaise", "Mo\xEFse, le plus grand de tous les h\xE9breux", Alpha Man, Archibald Von Grenier, Jacques Chirac en 3D, Jean-Louis La Chaussette, Jeu pourri, La Mort, La Petite Fille, Lolhitler...
+**Invocations**: "Fant\xF4me De Japonaise", "Mo\xEFse, le plus grand de tous les H\xE9breux", Alpha Man, Archibald Von Grenier, Jacques Chirac en 3D, Jean-Louis La Chaussette, Jeu pourri, La Mort, La Petite Fille, Lolhitler...
 
 #### Incarnation
 **Field Cards**: Le Japon
@@ -538,7 +538,7 @@ Cards that boost specific families:
 
 #### Cassette VHS
 **Abilities**: DirectAttack
-**Best With**: "Georges Tus\xE9ki", Alpha Man, Benzaie, Alpha V De Gelganech, "Mo\xEFse, le plus grand de tous les h\xE9breux"
+**Best With**: "Georges Tus\xE9ki", Alpha Man, Benzaie, Alpha V De Gelganech, "Mo\xEFse, le plus grand de tous les H\xE9breux"
 
 #### Le salami
 **Abilities**: MultiplyAtkBy3
@@ -548,7 +548,7 @@ Cards that boost specific families:
 
 Cards that require other cards to stay alive:
 
-- **"Mo\xEFse, le plus grand de tous les h\xE9breux"** requires **Human**
+- **"Mo\xEFse, le plus grand de tous les H\xE9breux"** requires **Human**
 - **Alpha Man** requires **BenzaieOrBenzaieJeune**
 - **L'homme-banane** requires **Comics**
 - **La Petite Fille** requires **JDG**
@@ -783,7 +783,7 @@ Cards that can search for other cards:
 - [x] Zozan Kebab + Rpg invocations
 
 #### Dependency Chains
-- [x] "Mo\xEFse, le plus grand de tous les h\xE9breux" without Human
+- [x] "Mo\xEFse, le plus grand de tous les H\xE9breux" without Human
 - [x] Alpha Man without BenzaieOrBenzaieJeune
 - [x] L'homme-banane without Comics
 - [x] La Petite Fille without JDG

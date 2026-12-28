@@ -339,7 +339,7 @@ namespace JDG.Acceptance.EditMode
         [Test] public void card_la_petite_fille_condition() { Condition("card_la_petite_fille_condition", "La Petite Fille"); }
         [Test] public void card_lolhitler_condition() { Condition("card_lolhitler_condition", "Lolhitler"); }
         [Test] public void card_mecha_granolax_condition() { Condition("card_mecha_granolax_condition", "Mecha-Granolax"); }
-        [Test] public void card_moise_le_plus_grand_de_tous_les_hebreux_condition() { Condition("card_moise_le_plus_grand_de_tous_les_hebreux_condition", "Moïse, le plus grand de tous les hébreux"); }
+        [Test] public void card_moise_le_plus_grand_de_tous_les_hebreux_condition() { Condition("card_moise_le_plus_grand_de_tous_les_hebreux_condition", "Moïse, le plus grand de tous les Hébreux"); }
         [Test] public void card_patron_d_infogrames_condition() { Condition("card_patron_d_infogrames_condition", "Patron D'Infogrames"); }
         [Test] public void card_professeur_humblebundledore_condition() { Condition("card_professeur_humblebundledore_condition", "Professeur Humblebundledore"); }
         [Test] public void card_sailor_justice_condition() { Condition("card_sailor_justice_condition", "Sailor Justice"); }

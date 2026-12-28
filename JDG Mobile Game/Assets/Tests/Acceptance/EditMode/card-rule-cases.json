@@ -340,10 +340,10 @@
   {
    "id": "card_moise_le_plus_grand_de_tous_les_hebreux_condition",
    "p1": [
-    "Moïse, le plus grand de tous les hébreux"
+    "Moïse, le plus grand de tous les Hébreux"
    ],
    "p2": [],
-   "case": "Moïse, le plus grand de tous les hébreux has a condition of invocation (HumanOnField): alone in a game that starts, it cannot be put down (Poser la carte is not a button)."
+   "case": "Moïse, le plus grand de tous les Hébreux has a condition of invocation (HumanOnField): alone in a game that starts, it cannot be put down (Poser la carte is not a button)."
   },
   {
    "id": "card_patron_d_infogrames_condition",

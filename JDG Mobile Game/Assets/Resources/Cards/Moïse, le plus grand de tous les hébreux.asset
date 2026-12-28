@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b32082e37a1071a43ae910280ac85b2b, type: 3}
   m_Name: "Mo\xEFse, le plus grand de tous les h\xE9breux"
   m_EditorClassIdentifier: 
-  title: "Mo\xEFse, le plus grand de tous les h\xE9breux"
+  title: "Mo\xEFse, le plus grand de tous les H\xE9breux"
   description: "J'vais ouvrir ta m\xE8re en deux !"
   detailedDescription: "Cette carte ne peut \xEAtre invoqu\xE9e et subsister sur
     votre terrain que si s'y trouve au moins une autre carte de type \" Humain \"."

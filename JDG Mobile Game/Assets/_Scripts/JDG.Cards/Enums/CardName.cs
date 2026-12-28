@@ -523,7 +523,7 @@ public static class CardNameMappings
             CardNames.Mohammad, "Mohammad"
         },
         {
-            CardNames.MoïseLePlusGrandDeTousLesHébreux, "Moïse, le plus grand de tous les hébreux"
+            CardNames.MoïseLePlusGrandDeTousLesHébreux, "Moïse, le plus grand de tous les Hébreux"
         },
         {
             CardNames.MusiqueDeMegaDrive, "Musique de Mega Drive"
