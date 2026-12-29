@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+using System.Linq;
 using Cards;
 using JDG.Application;
 using JDG.Application.Cards;
@@ -5,6 +7,7 @@ using JDG.Application.Services;
 using JDG.Infrastructure.Cards;
 using JetBrains.Annotations;
 using UnityEngine;
+using UnityEngine.EventSystems;
 
 /// <summary>
 /// Implementation of IRaycastService.
@@ -36,9 +39,9 @@ public class RaycastService : IRaycastService
     }
 
     /// <summary>
-    /// Retrieves the card under the user's current touch or click position.
+    /// Retrieves the face-up card under the user's current touch or click position.
     /// </summary>
-    /// <returns>The IInGameCard being touched or null if no card is detected.</returns>
+    /// <returns>The IInGameCard being touched or null if no face-up card is detected.</returns>
     [CanBeNull]
     public IInGameCard GetTouchedCard()
     {
@@ -48,31 +51,77 @@ public class RaycastService : IRaycastService
             return null;
         }
 
-        var touchedObject = RaycastUnderTouch();
-        return touchedObject?.GetComponent<PhysicalCardDisplay>()?.Card;
+        var touchPosition = GetTouchPosition();
+        if (touchPosition == null) return null;
+
+        var card = CardsUnder(touchPosition.Value).FirstOrDefault();
+        return card == null ? null : card.Card;
     }
 
     /// <summary>
-    /// Performs a raycast to detect objects under the user's current touch or click.
+    /// Retrieves the face-up card that the player sees under the touch.
     /// </summary>
-    /// <returns>The transform of the object being touched or null if no object is detected.</returns>
     [CanBeNull]
-    private Transform RaycastUnderTouch()
+    public IInGameCard GetTouchedVisibleCard()
+    {
+        var touchPosition = GetTouchPosition();
+        if (_mainCamera == null || touchPosition == null || IsTouchOverUI()) return null;
+
+        var card = CardsUnder(touchPosition.Value).FirstOrDefault();
+        return card == null ? null : card.Card;
+    }
+
+    /// <summary>
+    /// Retrieves the face-down card under the touch: the top of a deck or of a yellow bin.
+    /// </summary>
+    [CanBeNull]
+    public IInGameCard GetTouchedFaceDownCard()
+    {
+        var touchPosition = GetTouchPosition();
+        if (_mainCamera == null || touchPosition == null) return null;
+
+        var card = DisplaysUnder(touchPosition.Value).FirstOrDefault(display => display.IsFaceHidden);
+        return card == null ? null : card.Card;
+    }
+
+    public bool IsTouchOverUI() => GetTouchPosition() is { } touchPosition && IsOverUI(touchPosition);
+
+    /// <summary>
+    /// The hand and the windows do not switch off the touches of the board behind them.
+    /// </summary>
+    public static bool IsOverUI(Vector3 screenPosition)
+    {
+        var eventSystem = EventSystem.current;
+        if (eventSystem == null) return false;
+
+        var hits = new List<RaycastResult>();
+        eventSystem.RaycastAll(new PointerEventData(eventSystem) { position = screenPosition }, hits);
+        return hits.Count > 0;
+    }
+
+    /// <summary>
+    /// The face-up cards under a point of the screen, the one drawn above the others first. Overlapping cards lie at the
+    /// same height: a single raycast would return any of them. The face-down cards of a deck or a yellow bin are left out:
+    /// the ray crosses the whole pile.
+    /// </summary>
+    private IEnumerable<PhysicalCardDisplay> CardsUnder(Vector3 screenPosition) =>
+        DisplaysUnder(screenPosition)
+            .Where(display => !display.IsFaceHidden)
+            .OrderByDescending(display => display.SortingOrder);
+
+    /// <summary>All the cards under a point of the screen, the nearest first.</summary>
+    private IEnumerable<PhysicalCardDisplay> DisplaysUnder(Vector3 screenPosition) =>
+        Physics.RaycastAll(_mainCamera.ScreenPointToRay(screenPosition))
+            .OrderBy(hit => hit.distance)
+            .Select(hit => hit.transform.GetComponent<PhysicalCardDisplay>())
+            .Where(display => display != null);
+
+    private Vector3? GetTouchPosition()
     {
         var domainPosition = _inputService.GetCurrentTouchPosition();
-        if (domainPosition == null)
-        {
-            return null;
-        }
+        if (domainPosition == null) return null;
 
         // Convert domain Vector2 to Unity Vector3
-        var unityPosition = new Vector3(domainPosition.Value.X, domainPosition.Value.Y, 0);
-
-        if (Physics.Raycast(_mainCamera.ScreenPointToRay(unityPosition), out var hitInfo))
-        {
-            return hitInfo.transform;
-        }
-
-        return null;
+        return new Vector3(domainPosition.Value.X, domainPosition.Value.Y, 0);
     }
 }

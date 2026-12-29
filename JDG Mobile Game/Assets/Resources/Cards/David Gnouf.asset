@@ -15,15 +15,15 @@ MonoBehaviour:
   title: David Gnouf
   description: Mais c'est ce que recherchent tous ces cons...ommateurs !
   detailedDescription: "Cette carte gagne 1 \xE9toile en ATQ et en DEF pour chaque
-    autre carte INVOCATION de la famille \" D\xE9veloppeur \" pr\xE9sente sur votre
-    terrain."
+    autre carte INVOCATION de la famille \xAB D\xE9veloppeur \xBB pr\xE9sente sur
+    votre terrain."
   type: 4
   materialCard: {fileID: 2100000, guid: 84dc4a483d3040f49ac9fe5fdcba2d60, type: 2}
   collector: 0
   _invocationCardStats:
     Attack: 2
     Defense: 2
-    Families: 01000000
+    Families: 02000000
     InvocationConditions: {fileID: 0}
     InvocationStartEffect: {fileID: 0}
     InvocationPermEffect: {fileID: 11400000, guid: 353c0e29cbc387e44b95cc9bd3060fc3,

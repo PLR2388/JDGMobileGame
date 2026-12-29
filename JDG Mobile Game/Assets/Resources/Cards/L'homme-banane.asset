@@ -16,14 +16,14 @@ MonoBehaviour:
   description: "Il a toujours la p\xEAche... Les jeux de mots dans cette s\xE9rie
     de cartes d\xE9foncent tout !"
   detailedDescription: "Cette carte ne peut \xEAtre invoqu\xE9e et subsister sur
-    le terrain que si s'y trouve une carte INVOCATION de type \" Comics \"."
+    le terrain que si s'y trouve une carte INVOCATION de type \xAB Comics \xBB."
   type: 4
   materialCard: {fileID: 2100000, guid: b526156dcefb918478ad8f41fc079543, type: 2}
   collector: 0
   _invocationCardStats:
     Attack: 2.5
     Defense: 4
-    Families: 00000000
+    Families: 01000000
     AffectedByEffect: 1
   Conditions: 0e000000
   Abilities: 22000000

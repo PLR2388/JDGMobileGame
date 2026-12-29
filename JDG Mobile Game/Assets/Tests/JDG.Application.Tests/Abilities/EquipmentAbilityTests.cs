@@ -146,6 +146,48 @@ namespace JDG.Application.Tests.Abilities
             Assert.That(_targetCard.Stats.Value.Defense, Is.EqualTo(0));
         }
 
+        [Test]
+        public void SetStatsEquipmentAbility_Execute_WithNegativeDefense_KeepsDefense()
+        {
+            var ability = new SetStatsEquipmentAbility(1, -1);
+            var context = CreateContext(targetCard: _targetCard);
+
+            var result = ability.Execute(context);
+
+            Assert.That(result.IsSuccess, Is.True);
+            Assert.That(_targetCard.Stats.Value.Attack, Is.EqualTo(1));
+            Assert.That(_targetCard.Stats.Value.Defense, Is.EqualTo(800));
+        }
+
+        [Test]
+        public void SetStatsEquipmentAbility_Execute_WithNegativeAttack_KeepsAttack()
+        {
+            var ability = new SetStatsEquipmentAbility(-1, 0);
+            var context = CreateContext(targetCard: _targetCard);
+
+            var result = ability.Execute(context);
+
+            Assert.That(result.IsSuccess, Is.True);
+            Assert.That(_targetCard.Stats.Value.Attack, Is.EqualTo(1000));
+            Assert.That(_targetCard.Stats.Value.Defense, Is.EqualTo(0));
+        }
+
+        [Test]
+        public void MultiplyStatsEquipmentAbility_PreventsAttack_IsTrueWhenAsked()
+        {
+            var ability = new MultiplyStatsEquipmentAbility(1f, 2f, preventsAttack: true);
+
+            Assert.That(ability.PreventsAttack, Is.True);
+        }
+
+        [Test]
+        public void MultiplyStatsEquipmentAbility_PreventsAttack_IsFalseByDefault()
+        {
+            var ability = new MultiplyStatsEquipmentAbility(3f, 1f);
+
+            Assert.That(ability.PreventsAttack, Is.False);
+        }
+
         #endregion
 
         #region BonusStatsEquipmentAbility Tests

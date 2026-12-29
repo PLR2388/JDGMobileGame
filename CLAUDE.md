@@ -5,7 +5,7 @@
 **JDG (Joueur du Grenier) Trading Card Game Mobile** is a digital adaptation of a French physical trading card game. It's a turn-based TCG where two players compete in 1v1 duels, each starting with 30 life points and a custom 30-card deck. The goal is to reduce the opponent's life to 0 through strategic card play and combat.
 
 - **Platform**: Android (available on Google Play)
-- **Engine**: Unity 6000.0.60f1
+- **Engine**: Unity 6000.7.0f1
 - **License**: MIT
 
 ## Architecture
@@ -25,7 +25,7 @@ The project follows **Clean Architecture** with 4 layers:
 ```
 
 **Key Patterns:**
-- **Dependency Injection**: VContainer 1.15.4
+- **Dependency Injection**: VContainer 1.19.0
 - **Event-Driven**: Custom EventBus (58 domain events)
 - **MVP**: Thin MonoBehaviour views with pure C# presenters
 - **Strangler Fig**: Legacy code coexists with clean architecture during migration

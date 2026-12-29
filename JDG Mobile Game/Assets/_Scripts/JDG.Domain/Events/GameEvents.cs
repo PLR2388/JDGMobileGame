@@ -13,7 +13,6 @@ namespace JDG.Domain.Events
     //
     // EXTENSIBILITY EVENTS (published but no default subscribers):
     // These events are published for future features and custom extensions:
-    // - AttackExecutedEvent: For attack animations, sound effects, analytics
     // - CardDiedEvent: For death animations, sound effects, graveyward UI updates
     // - CardAddedToFieldEvent: For summon animations, ability triggers
     // - CardRemovedFromFieldEvent: For removal animations
@@ -519,6 +518,11 @@ namespace JDG.Domain.Events
         /// Use pattern matching to determine specific card type (IInGameInvocationCard, etc.).
         /// </summary>
         public object Card;
+
+        /// <summary>
+        /// Where the finger tapped the card, in screen pixels. Null when no finger did.
+        /// </summary>
+        public Vector2? Position;
     }
 
     // ============================================

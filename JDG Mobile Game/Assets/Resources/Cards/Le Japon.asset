@@ -14,11 +14,11 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   title: Le Japon
   description: Weirdest place on earth.
-  detailedDescription: "Toutes les cartes INVOCATION de type \" Japon \" sur ce terrain
-    obtiennent 1 \xE9toile d'ATQ suppl\xE9mentaire."
+  detailedDescription: "Toutes les cartes INVOCATION de type \xAB Japon \xBB sur
+    ce terrain obtiennent 1 \xE9toile d'ATQ suppl\xE9mentaire."
   type: 3
   materialCard: {fileID: 2100000, guid: 5aef8d60f0a01c24b8e33715fc651396, type: 2}
   collector: 0
-  family: 6
+  family: 7
   fieldCardEffect: {fileID: 11400000, guid: d59a963dbe695774ea1ec142b8245e86, type: 2}
-  FieldAbilities: 06000000
+  FieldAbilities: 07000000

@@ -115,6 +115,7 @@ public class DeckManagementService : IDeckManagementService
     /// </summary>
     private void BuildPlayer1TutorialDeck()
     {
+        var pool = new List<Card>(Deck1AllCards); // a copy: the cards taken here stay on offer in the menu
         var player1Deck = InstantiateSpecificCards(
             new List<CardNames>
             {
@@ -124,10 +125,10 @@ public class DeckManagementService : IDeckManagementService
                 CardNames.Fistiland,
                 CardNames.MerdeMagiqueEnPlastiqueRose
             },
-            Deck1AllCards
+            pool
         );
 
-        CardChoice.GetRandomDeck(DeckConfiguration.MaxDeckCards - player1Deck.Count, ref player1Deck, Deck1AllCards);
+        CardChoice.GetRandomDeck(DeckConfiguration.MaxDeckCards, ref player1Deck, pool);
         player1Deck.Reverse();
         // Phase 62: Use ICardFactory instead of static CardFactory.CreateInGameCard
         Player1DeckCards = player1Deck
@@ -145,6 +146,7 @@ public class DeckManagementService : IDeckManagementService
     /// </summary>
     private void BuildPlayer2TutorialDeck()
     {
+        var pool = new List<Card>(Deck2AllCards);
         var player2Deck = InstantiateSpecificCards(
             new List<CardNames>
             {
@@ -153,14 +155,14 @@ public class DeckManagementService : IDeckManagementService
                 CardNames.LElfette
                 // Tentacules NOT here - needs to stay in deck for ability to invoke it
             },
-            Deck2AllCards
+            pool
         );
 
         // Get Tentacules separately - it will be added at deck beginning to stay in deck
-        var tentaculesCard = CardChoice.GetSpecificCard(CardNames.Tentacules, Deck2AllCards);
+        var tentaculesCard = CardChoice.GetSpecificCard(CardNames.Tentacules, pool);
 
         // Get random cards (minus 1 to leave room for Tentacules)
-        CardChoice.GetRandomDeck(DeckConfiguration.MaxDeckCards - player2Deck.Count - 1, ref player2Deck, Deck2AllCards);
+        CardChoice.GetRandomDeck(DeckConfiguration.MaxDeckCards - 1, ref player2Deck, pool);
 
         player2Deck.Reverse();
         // Phase 62: Use ICardFactory instead of static CardFactory.CreateInGameCard

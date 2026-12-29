@@ -13,16 +13,16 @@ MonoBehaviour:
   m_Name: Fourchette
   m_EditorClassIdentifier: 
   title: Fourchette
-  description: "Je suis presque s\xFBr que \xE7a sera un vrai pok\xE9mon un jour."
-  detailedDescription: Invoquer cette carte sur votre terrain vous permet d'y invoquer
-    depuis votre pioche la carte " Dresseur de Bidulmon ".
+  description: "Je suis presque s\xFBr que \xE7a sera un vrai Pok\xE9mon un jour."
+  detailedDescription: "Invoquer cette carte sur votre terrain vous permet d'y invoquer
+    depuis votre pioche la carte \xAB Dresseur de Bidulmon \xBB."
   type: 4
   materialCard: {fileID: 2100000, guid: ea2eb274b8afbe943b9589bd1b94a31f, type: 2}
   collector: 0
   _invocationCardStats:
     Attack: 2
     Defense: 2
-    Families: 06000000
+    Families: 07000000
     InvocationConditions: {fileID: 0}
     InvocationStartEffect: {fileID: 11400000, guid: e4aba13b2d8b1a44d890c70718f8026c,
       type: 2}

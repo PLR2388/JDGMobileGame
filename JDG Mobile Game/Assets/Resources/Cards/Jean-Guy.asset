@@ -13,10 +13,10 @@ MonoBehaviour:
   m_Name: Jean-Guy
   m_EditorClassIdentifier: 
   title: Jean-Guy
-  description: C'est Jean-Guillaume enfin ! En deux syllabes !
+  description: C'est Jean-Guillaume, enfin ! En deux syllabes !
   detailedDescription: "Cette carte ne peut \xEAtre invoqu\xE9e directement sur le
-    terrain. Invocable par invocation sp\xE9ciale ou en sacrifiant sur votre terrain
-    deux autres cartes INVOCATION de la famille \" Hard Corner \" ayant au moins
+    terrain. Invocable par invocation sp\xE9ciale, ou en sacrifiant sur votre terrain
+    deux autres cartes INVOCATION de la famille \xAB Hard Corner \xBB ayant au moins
     3 d'ATQ ou de DEF."
   type: 4
   materialCard: {fileID: 2100000, guid: e7be0338302b8ae49b51c3660ecc9cba, type: 2}
@@ -24,7 +24,7 @@ MonoBehaviour:
   _invocationCardStats:
     Attack: 4
     Defense: 5
-    Families: 03000000
+    Families: 04000000
     InvocationConditions: {fileID: 11400000, guid: d4615013ca98c3740b38d2ef02d75a19,
       type: 2}
     InvocationStartEffect: {fileID: 0}

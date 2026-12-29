@@ -50,6 +50,12 @@ namespace JDG.Presentation.Presenters
         }
 
         /// <summary>
+        /// True (the default, in every scene): the label names the player whose turn it starts. False: the label of the
+        /// release 2.1.1, which names the other player.
+        /// </summary>
+        public bool NamesPlayerWhoPlays { get; set; } = true;
+
+        /// <summary>
         /// Initializes the presenter with current game state.
         /// Call this after construction to set initial display.
         /// </summary>
@@ -77,7 +83,8 @@ namespace JDG.Presentation.Presenters
                         _view.RotateCamera();
                     }
 
-                    UpdatePlayerTurnText();
+                    // The turn is ending: the label names the player who plays next.
+                    UpdatePlayerTurnText(_currentPlayer == PlayerId.Player1 ? PlayerId.Player2 : PlayerId.Player1);
                     break;
 
                 case Phase.Attack:
@@ -101,11 +108,16 @@ namespace JDG.Presentation.Presenters
             _currentPlayer = evt.NewPlayer == JDG.Domain.CardOwner.Player1
                 ? PlayerId.Player1
                 : PlayerId.Player2;
-            UpdatePlayerTurnText();
+            var other = _currentPlayer == PlayerId.Player1 ? PlayerId.Player2 : PlayerId.Player1;
+            UpdatePlayerTurnText(NamesPlayerWhoPlays ? _currentPlayer : other);
         }
 
         private void UpdateDisplay()
         {
+            // The questions of the end of a turn are asked in this phase: the name of the one that ends stays until the next turn,
+            // and behind the end of the game that of the phase it ended in
+            if (_currentPhase is Phase.End or Phase.GameOver) return;
+
             // Update phase text based on current phase
             // Note: LocalizationKeys is an enum, need to convert to string
             string phaseText = _currentPhase switch
@@ -113,21 +125,17 @@ namespace JDG.Presentation.Presenters
                 Phase.Draw => _localizationService.GetLocalizedValue(LocalizationKeys.PHASE_DRAW.ToString()),
                 Phase.Choose => _localizationService.GetLocalizedValue(LocalizationKeys.PHASE_CHOOSE.ToString()),
                 Phase.Attack => _localizationService.GetLocalizedValue(LocalizationKeys.PHASE_ATTACK.ToString()),
-                Phase.End => "", // PHASE_END not in LocalizationKeys enum
                 _ => ""
             };
 
             _view.SetRoundText(phaseText);
         }
 
-        private void UpdatePlayerTurnText()
+        private void UpdatePlayerTurnText(PlayerId playerToName)
         {
-            bool isPlayer1Turn = _currentPlayer == PlayerId.Player1;
-
-            // Note: Display shows the NEXT player's name at end phase
-            string playerName = isPlayer1Turn
-                ? _localizationService.GetLocalizedValue(LocalizationKeys.PLAYER_TWO.ToString())
-                : _localizationService.GetLocalizedValue(LocalizationKeys.PLAYER_ONE.ToString());
+            string playerName = playerToName == PlayerId.Player1
+                ? _localizationService.GetLocalizedValue(LocalizationKeys.PLAYER_ONE.ToString())
+                : _localizationService.GetLocalizedValue(LocalizationKeys.PLAYER_TWO.ToString());
 
             _view.SetPlayerTurnText(playerName);
         }

@@ -13,10 +13,10 @@ MonoBehaviour:
   m_Name: Merde tournoyante en plastique bleu
   m_EditorClassIdentifier: 
   title: Merde tournoyante en plastique bleu
-  description: Pour vous les mecs !
+  description: Pour vous, les mecs !
   detailedDescription: "Multiplie par 2 l'ATQ et divise par 2 la DEF de l'INVOCATION
     \xE9quip\xE9e."
   type: 2
   materialCard: {fileID: 2100000, guid: 263669d008dcc7348a559eacfb1f315e, type: 2}
   collector: 0
-  EquipmentAbilities: 0d000000
+  EquipmentAbilities: 0e000000

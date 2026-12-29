@@ -14,9 +14,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   title: Cosplay pourri
   description: "Voil\xE0 ce qui arrive quand la costumi\xE8re est malade."
-  detailedDescription: "Enl\xE8ve \xE0 une invocation une \xE9toile en ATQ et une
+  detailedDescription: "Enl\xE8ve \xE0 une INVOCATION une \xE9toile en ATQ et une
     \xE9toile en DEF."
   type: 2
   materialCard: {fileID: 2100000, guid: bc4eadaa97a446a42a73856a82b1066d, type: 2}
   collector: 0
-  EquipmentAbilities: 05000000
+  EquipmentAbilities: 06000000

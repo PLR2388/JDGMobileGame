@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   title: "Th\xE9odule"
   description: "Adopt\xE9 ? Mais alors c'est pour \xE7a que j'ai pas l'accent du
-    poitou !"
+    Poitou !"
   detailedDescription: Au moment de l'invocation de cette carte sur votre terrain,
     vous pouvez piocher deux cartes.
   type: 4
@@ -23,7 +23,7 @@ MonoBehaviour:
   _invocationCardStats:
     Attack: 1.5
     Defense: 1.5
-    Families: 03000000
+    Families: 04000000
     InvocationConditions: {fileID: 0}
     InvocationStartEffect: {fileID: 11400000, guid: ec0684c586def5340a79fe4a77441b00,
       type: 2}
@@ -32,4 +32,4 @@ MonoBehaviour:
     InvocationDeathEffect: {fileID: 0}
     AffectedByEffect: 1
   Conditions: 
-  Abilities: 3a000000
+  Abilities: 39000000

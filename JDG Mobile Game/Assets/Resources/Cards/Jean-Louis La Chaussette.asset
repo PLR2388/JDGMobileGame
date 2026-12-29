@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: Jean-Louis La Chaussette
   m_EditorClassIdentifier: 
   title: Jean-Louis La Chaussette
-  description: "L'esprit de no\xEBl, qui r\xE9chauffe les coeurs et les pieds."
+  description: "L'esprit de No\xEBl, qui r\xE9chauffe les c\u0153urs et les pieds."
   detailedDescription: "Cette carte ne peut pas \xEAtre attaqu\xE9e ni d\xE9truite
     par une autre carte INVOCATION."
   type: 4
@@ -22,7 +22,7 @@ MonoBehaviour:
   _invocationCardStats:
     Attack: 1
     Defense: 1
-    Families: 05000000
+    Families: 06000000
     InvocationConditions: {fileID: 0}
     InvocationStartEffect: {fileID: 0}
     InvocationPermEffect: {fileID: 11400000, guid: 37bfef01764ad964ca767bb0987a686a,

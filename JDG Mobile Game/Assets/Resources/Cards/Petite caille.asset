@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: Petite caille
   m_EditorClassIdentifier: 
   title: Petite caille
-  description: Attends mon benzou. Je me fais le maillot !
+  description: Attends, mon Benzou, je me fais le maillot !
   detailedDescription: "\xC7a va peut-\xEAtre t'\xE9tonner, mais m\xEAme ce corps
     d'athl\xE8te ne t'apportera pas d'effet bonus."
   type: 4
@@ -22,7 +22,7 @@ MonoBehaviour:
   _invocationCardStats:
     Attack: 3
     Defense: 2.5
-    Families: 03000000
+    Families: 04000000
     AffectedByEffect: 1
   Conditions: 
-  Abilities: 3b000000
+  Abilities: 3d000000

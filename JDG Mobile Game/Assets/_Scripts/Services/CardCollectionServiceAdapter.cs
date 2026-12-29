@@ -30,8 +30,8 @@ public class CardCollectionServiceAdapter : ICardCollectionService, ICardCollect
         // Phase 27: Use injected GameStateService instead of ServiceLocator
 
         // Find the two PlayerCardManager components in the scene
-        // Note: Using InstanceID sort to maintain backwards-compatible order
-        var playerCardManagers = Object.FindObjectsByType<PlayerCardManager>(FindObjectsSortMode.InstanceID);
+        // Player one first, as the PlayerCards of each manager says (never the order Unity returns objects in)
+        var playerCardManagers = PlayerCardManager.FindInPlayerOrder();
 
         if (playerCardManagers.Length < 2)
         {

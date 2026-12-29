@@ -16,16 +16,16 @@ MonoBehaviour:
   description: "De la plan\xE8te Gelganox."
   detailedDescription: "Cette carte ne peut \xEAtre invoqu\xE9e directement sur le
     terrain. Invocable par invocation sp\xE9ciale, ou en sacrifiant sur votre terrain
-    la carte \" Archibald von Grenier \" sur le terrain \" Zozan Kebab \". Invoquer
-    cette carte vous permet d'ajouter \xE0 votre main une autre carte de type \"
-    Spacial \" depuis votre pioche."
+    la carte \xAB Archibald von Grenier \xBB sur le TERRAIN \xAB Zozan Kebab \xBB.
+    Invoquer cette carte vous permet d'ajouter \xE0 votre main une autre carte de
+    type \xAB Spatial \xBB depuis votre pioche."
   type: 4
   materialCard: {fileID: 2100000, guid: 1f86c511923a5d24486ca1da73e28204, type: 2}
   collector: 0
   _invocationCardStats:
     Attack: 4
     Defense: 3
-    Families: 0a000000
+    Families: 0b000000
     InvocationConditions: {fileID: 11400000, guid: 43b2cc72fcac90f4e92dac9e987dcea7,
       type: 2}
     InvocationStartEffect: {fileID: 11400000, guid: d6030126980a4b840af65771b564a945,

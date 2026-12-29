@@ -1,3 +1,5 @@
+using System.Linq;
+using JDG.Application.Abilities.Implementations;
 using UnityEngine;
 using UnityEngine.Events;
 
@@ -7,6 +9,18 @@ public class PlayerCardManager : MonoBehaviour
     /// Gets the PlayerCards component associated with this manager.
     /// </summary>
     public PlayerCards PlayerCards { get; private set; }
+
+    /// <summary>
+    /// The managers of the loaded scenes, player one first. Which player a manager belongs to is what its
+    /// PlayerCards says, never the order Unity returns objects in: that order changed with Unity 6000.7 and gave
+    /// the cards of player two to player one.
+    /// </summary>
+    public static PlayerCardManager[] FindInPlayerOrder()
+    {
+        return FindObjectsByType<PlayerCardManager>(FindObjectsSortMode.None)
+            .OrderByDescending(manager => manager.GetComponent<PlayerCards>() is { IsPlayerOne: true })
+            .ToArray();
+    }
 
     /// <summary>
     /// Initialize references.
@@ -20,7 +34,8 @@ public class PlayerCardManager : MonoBehaviour
     /// Draws a card from the deck. If the deck is empty, invokes the provided callback.
     /// </summary>
     /// <param name="onEmptyDeckCallback">Action to perform if the deck is empty.</param>
-    public void DrawCard(UnityAction onEmptyDeckCallback)
+    /// <param name="withFieldBonus">False while the effects of the field cards are cancelled (F64): one card, no bonus draw.</param>
+    public void DrawCard(UnityAction onEmptyDeckCallback, bool withFieldBonus = true)
     {
         if (PlayerCards.SkipCurrentDraw)
         {
@@ -29,6 +44,15 @@ public class PlayerCardManager : MonoBehaviour
         else
         {
             DrawFromDeck(onEmptyDeckCallback);
+
+            // F59: Le grenier and the like: more cards from the top of the pile. A missing card is not drawn
+            // and does not end the game.
+            var bonusDraws = !withFieldBonus ? 0 : PlayerCards.FieldCard?.ModernFieldAbilities?
+                .OfType<DrawBonusFieldAbility>().Sum(ability => ability.BonusDraws) ?? 0;
+            for (var i = 0; i < bonusDraws && PlayerCards.Deck.Count > 0; i++)
+            {
+                DrawFromDeck(onEmptyDeckCallback);
+            }
         }
     }
     

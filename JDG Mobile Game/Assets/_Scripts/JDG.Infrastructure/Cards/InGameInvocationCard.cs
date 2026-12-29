@@ -105,6 +105,56 @@ namespace JDG.Infrastructure.Cards
         public InGameEquipmentCard EquipmentCard { get; set; }
 
         /// <summary>
+        /// F60: the ability names of the base card, in order (what IInvocationCardScreen reads).
+        /// </summary>
+        public IReadOnlyList<AbilityName> AbilityNames =>
+            (IReadOnlyList<AbilityName>)BaseInvocationCard?.Abilities ?? System.Array.Empty<AbilityName>();
+
+        /// <summary>
+        /// F60: what the rules that depend on the other cards of the board add to the attack now. 0 off the board.
+        /// </summary>
+        public float AuraAttack { get; set; }
+
+        /// <summary>
+        /// F60: what the rules that depend on the other cards of the board add to the defense now. 0 off the board.
+        /// </summary>
+        public float AuraDefense { get; set; }
+
+        /// <summary>F65: the attack the field card in FieldBonusFrom gives now. 0 when FieldBonusFrom is null.</summary>
+        public float FieldAttack { get; set; }
+
+        /// <summary>F65: the defence the field card in FieldBonusFrom gives now. 0 when FieldBonusFrom is null.</summary>
+        public float FieldDefense { get; set; }
+
+        /// <summary>
+        /// F65: the stars the ability of the card set, for both attack and defence, instead of the base ones
+        /// (Daffy, Mohammad: 4.5). Null otherwise, and set back to null when the card leaves the board.
+        /// </summary>
+        public float? OwnStars { get; set; }
+
+        /// <summary>
+        /// What the card divided its own attack by to destroy a field card (Koaloutre-Ornithambas: 2).
+        /// 1 otherwise, and again when the card leaves the board.
+        /// </summary>
+        public float AttackDivisor { get; set; } = 1f;
+
+        /// <summary>The same for the defence (Lolhitler: 2).</summary>
+        public float DefenseDivisor { get; set; } = 1f;
+
+        /// <summary>
+        /// F65: what the effect cards do to the stars of the card, in the order they were played.
+        /// Empty at first, cleared when the card leaves the board.
+        /// </summary>
+        public List<(InGameEffectCard Source, EffectStarStep Step)> EffectSteps { get; } =
+            new List<(InGameEffectCard Source, EffectStarStep Step)>();
+
+        /// <summary>
+        /// F59: the field card whose bonus this card holds, or null. A card holds the bonus of at most one
+        /// field card, at most once.
+        /// </summary>
+        public InGameFieldCard FieldBonusFrom { get; set; }
+
+        /// <summary>
         /// Initializes an instance of the InGameInvocationCard.
         /// Phase 24-25: Added dependency injection for IEventBus and ICardCollectionProvider.
         /// Phase 42ag: IAbilityProvider is now required (legacy AbilityLibrary removed).
@@ -231,6 +281,11 @@ namespace JDG.Infrastructure.Cards
             blockAttackNextTurn = false;
         }
 
+        /// <summary>
+        /// True while the attack of the card is blocked (BlockAttack was called and UnblockAttack was not).
+        /// </summary>
+        public bool IsAttackBlocked => blockAttackNextTurn;
+
         public bool IsAffectedByEffectCard { get; set; } = true;
 
         /// <summary>
@@ -256,8 +311,8 @@ namespace JDG.Infrastructure.Cards
         /// <returns>true if can attack; otherwise, false.</returns>
         public bool CanAttack()
         {
-            if (EquipmentCard == null) return remainedAttackThisTurn > 0 && !blockAttackNextTurn;
-            return remainedAttackThisTurn > 0 && !blockAttackNextTurn; //& !equipmentBlockedAttack;
+            if (EquipmentCard?.PreventsAttack == true) return false;
+            return remainedAttackThisTurn > 0 && !blockAttackNextTurn;
         }
 
         /// <summary>

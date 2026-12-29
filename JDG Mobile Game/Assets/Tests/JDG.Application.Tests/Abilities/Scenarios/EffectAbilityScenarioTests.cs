@@ -505,6 +505,44 @@ namespace JDG.Application.Tests.Abilities.Scenarios
             AssertAbilitySuccess(result, "4");
         }
 
+        [Test]
+        public void DamageOpponent_ByOpponentHandCount_WithEmptyHand_CannotActivate()
+        {
+            // Arrange - Torture Ninja against an opponent who holds nothing
+            var ability = _effectFactory.CreateDamageOpponent(
+                DamageCalculationType.ByOpponentHandCount, 1f);
+
+            var player1 = PlayerFactory.CreatePlayer1();
+            var player2 = new Player(PlayerId.Player2, TestCardFactory.CreateDeck(30)); // 0 cards in hand
+
+            PlayerRepository.AddPlayer(player1);
+            PlayerRepository.AddPlayer(player2);
+
+            var context = CreateContext(null, AbilityName.Default);
+
+            // Act & Assert
+            Assert.IsFalse(ability.CanActivate(context));
+        }
+
+        [Test]
+        public void DamageOpponent_ByPlayerInvocationCount_WithNoInvocation_CannotActivate()
+        {
+            // Arrange - Bolossage gratuit while its owner has no invocation
+            var ability = _effectFactory.CreateDamageOpponent(
+                DamageCalculationType.ByPlayerInvocationCount, 2.5f);
+
+            var player1 = PlayerFactory.CreatePlayer1();
+            var player2 = PlayerFactory.CreatePlayer2();
+
+            PlayerRepository.AddPlayer(player1);
+            PlayerRepository.AddPlayer(player2);
+
+            var context = CreateContext(null, AbilityName.Default);
+
+            // Act & Assert
+            Assert.IsFalse(ability.CanActivate(context));
+        }
+
         #endregion
 
         #region SkipAttackPhase Tests
@@ -1283,13 +1321,13 @@ namespace JDG.Application.Tests.Abilities.Scenarios
 
         #endregion
 
-        #region LookOpponentHandCardsAndChangeIt (Petite portions de riz)
+        #region LookOpponentHandCardsAndChangeIt (Petite portion de riz)
 
         [Test]
         public void LookOpponentHandCardsAndChangeIt_ViewsAndSwapsCard()
         {
             // Arrange
-            // Petite portions de riz: View opponent hand and swap one card
+            // Petite portion de riz: View opponent hand and swap one card
             var ability = _effectFactory.CreateLookHand();
 
             var player1 = PlayerFactory.CreatePlayer1();

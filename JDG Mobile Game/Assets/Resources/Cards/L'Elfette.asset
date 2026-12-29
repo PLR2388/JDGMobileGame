@@ -15,8 +15,8 @@ MonoBehaviour:
   title: L'Elfette
   description: C'est pour les quotas.
   detailedDescription: "Cette carte peut se soustraire de ses \xE9toiles d'ATQ et
-    de DEF pour les additionner sur les m\xEAmes statistiques d'autres cartes INVOCATION
-    de type \" RPG \" sur le terrain. Les \xE9toiles distribu\xE9es sont annul\xE9es
+    de DEF pour les additionner aux m\xEAmes statistiques d'autres cartes INVOCATION
+    de type \xAB RPG \xBB sur le terrain. Les \xE9toiles distribu\xE9es sont annul\xE9es
     si cette carte est d\xE9truite."
   type: 4
   materialCard: {fileID: 2100000, guid: 6048fb6c27d6dd24a930f340307b1eac, type: 2}
@@ -24,7 +24,7 @@ MonoBehaviour:
   _invocationCardStats:
     Attack: 2
     Defense: 2
-    Families: 09000000
+    Families: 0a000000
     AffectedByEffect: 1
   Conditions: 
-  Abilities: 39000000
+  Abilities: 3b000000

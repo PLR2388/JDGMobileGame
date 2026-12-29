@@ -60,6 +60,63 @@ namespace JDG.Domain.Tests.Entities
             Assert.AreEqual(10, _player.Deck.Count);
         }
 
+        [Test]
+        public void Constructor_WithZonesAndHealth_HoldsThem()
+        {
+            // Arrange
+            var pile = new List<Card> { MakeInvocation("Pile 1"), MakeInvocation("Pile 2") };
+            var hand = new List<Card> { MakeInvocation("Hand 1") };
+            var field = new List<Card> { MakeInvocation("Field 1"), MakeInvocation("Field 2") };
+            var graveyard = new List<Card> { MakeInvocation("Dead 1") };
+            var effects = new List<Card> { Card.CreateEffect(CardId.New(), "Effect 1", "", "", null) };
+            var fieldCard = Card.CreateField(CardId.New(), "Field card", "", "", CardFamily.Human, null);
+
+            // Act
+            var player = new Player(PlayerId.Player2, pile, hand, field, graveyard, effects, fieldCard, 12.5f);
+
+            // Assert
+            Assert.AreEqual(PlayerId.Player2, player.Id);
+            Assert.AreEqual(12.5f, player.Health);
+            Assert.AreEqual(30f, player.MaxHealth);
+            Assert.AreEqual(0, player.Shields);
+            Assert.IsFalse(player.BlockAttack);
+            Assert.IsFalse(player.SkipCurrentDraw);
+            CollectionAssert.AreEqual(pile, player.Deck);
+            CollectionAssert.AreEqual(hand, player.Hand);
+            CollectionAssert.AreEqual(field, player.Field);
+            CollectionAssert.AreEqual(graveyard, player.Graveyard);
+            CollectionAssert.AreEqual(effects, player.EffectCards);
+            Assert.AreSame(fieldCard, player.FieldCard);
+            Assert.AreEqual(2, player.FieldCount, "effect cards and the field card never go in Field");
+            Assert.AreSame(pile[1], player.DrawCard(), "the top of the pile is the last element");
+        }
+
+        [Test]
+        public void Constructor_WithHealthAboveMax_ClampsToMax()
+        {
+            var player = new Player(PlayerId.Player1, null, null, null, null, null, null, 45f, 30f);
+
+            Assert.AreEqual(30f, player.Health);
+        }
+
+        [Test]
+        public void Constructor_WithNegativeHealth_ClampsToZero()
+        {
+            var player = new Player(PlayerId.Player1, null, null, null, null, null, null, -4f, 30f);
+
+            Assert.AreEqual(0f, player.Health);
+        }
+
+        [Test]
+        public void Constructor_WithoutZones_HasNoEffectCardsAndNoFieldCard()
+        {
+            Assert.AreEqual(0, _player.EffectCards.Count);
+            Assert.IsNull(_player.FieldCard);
+        }
+
+        private static Card MakeInvocation(string title) =>
+            Card.CreateInvocation(CardId.New(), title, "", "", 3, 3, new[] { CardFamily.Human }, false);
+
         #endregion
 
         #region Card Drawing Tests

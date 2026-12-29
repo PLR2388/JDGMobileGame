@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Cards.EquipmentCards;
 using JDG.Application.Abilities;
+using JDG.Application.Abilities.Implementations;
 using JDG.Application.Cards;
 using JDG.Domain;
 using JDG.Domain.Enums;
@@ -92,6 +93,23 @@ public class InGameEquipmentCard : InGameCard, IInGameEquipmentCard
     /// </summary>
     public bool CanAlwaysBePlaced =>
         ModernEquipmentAbilities.OfType<IEquipmentAbility>().Any(a => a.CanAlwaysBePlaced);
+
+    /// <summary>
+    /// F59: whether the invocation this card is on cannot attack (Armure trop lourde).
+    /// </summary>
+    public bool PreventsAttack =>
+        ModernEquipmentAbilities.OfType<BaseEquipmentAbility>().Any(a => a.PreventsAttack);
+
+    /// <summary>F59: the attack this card added to its invocation; 0 when it is on none.</summary>
+    public float GivenAttack { get; set; }
+
+    /// <summary>F59: the defence this card added to its invocation; 0 when it is on none.</summary>
+    public float GivenDefense { get; set; }
+
+    // F59: the flags the invocation had before this card was put on it, put back when the card leaves.
+    public bool CanDirectAttackBefore { get; set; }
+    public bool CantBeAttackBefore { get; set; }
+    public bool CancelEffectBefore { get; set; }
 
     #endregion
 }

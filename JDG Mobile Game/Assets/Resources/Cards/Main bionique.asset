@@ -15,8 +15,8 @@ MonoBehaviour:
   title: Main bionique
   description: "M\xE9tal jouir ?"
   detailedDescription: "L'INVOCATION \xE9quip\xE9e gagne 3 \xE9toiles d'ATQ et perd
-    1 \xE9toiles de DEF."
+    1 \xE9toile de DEF."
   type: 2
   materialCard: {fileID: 2100000, guid: ca6215c48a43b604ba68afcdf218ffd2, type: 2}
   collector: 0
-  EquipmentAbilities: 0b000000
+  EquipmentAbilities: 0c000000

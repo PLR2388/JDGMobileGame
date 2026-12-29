@@ -14,11 +14,11 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   title: "Magasin de jeux vid\xE9o du coin"
   description: Construit sur les ruines d'un ancien restaurant indien.
-  detailedDescription: "Toutes les cartes INVOCATION de la famille \" Incarnation
-    \" sur ce terrain perdent 1 \xE9toile d'ATQ et gagnent 2 \xE9toiles de DEF."
+  detailedDescription: "Toutes les cartes INVOCATION de la famille \xAB Incarnation
+    \xBB sur ce terrain perdent 1 \xE9toile d'ATQ et gagnent 2 \xE9toiles de DEF."
   type: 3
   materialCard: {fileID: 2100000, guid: 1d9e905d01aec214f941ebcfb7fa1ffb, type: 2}
   collector: 0
-  family: 5
+  family: 6
   fieldCardEffect: {fileID: 11400000, guid: 82f61baec7c2b3e40a2ec1371b9ce6ba, type: 2}
-  FieldAbilities: 04000000
+  FieldAbilities: 05000000

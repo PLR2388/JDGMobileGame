@@ -15,15 +15,15 @@ MonoBehaviour:
   title: Granolax
   description: Maudit Shi-Nwa.
   detailedDescription: "Si elle est cibl\xE9e par une attaque adverse, cette carte
-    peut se prot\xE9ger automatiquement derri\xE8re la carte \" Starlight Unicorn
-    \" si celle-ci est sur le terrain du joueur."
+    peut se prot\xE9ger automatiquement derri\xE8re la carte \xAB Starlight Unicorn
+    \xBB si celle-ci est sur le terrain du joueur."
   type: 4
   materialCard: {fileID: 2100000, guid: 4ca723aea1434794ab2c162edd6a711a, type: 2}
   collector: 0
   _invocationCardStats:
     Attack: 2
     Defense: 2
-    Families: 0a000000
+    Families: 0b000000
     InvocationConditions: {fileID: 0}
     InvocationStartEffect: {fileID: 0}
     InvocationPermEffect: {fileID: 11400000, guid: d0df77811ddbacb498ccedc0d60b4b03,

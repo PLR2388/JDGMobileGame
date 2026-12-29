@@ -25,6 +25,9 @@ public class InfiniteScroll : MonoBehaviour
     [SerializeField] private GameObject prefabCard;
     [SerializeField] private Transform canvas;
 
+    // A card of the prefab is higher than the list: this is the size it had on a screen of 2400 pixels, on a canvas 1280 wide
+    private const float CardScale = 1280f / 2400f;
+
     private int numberOfSelectedCards;
     private int numberOfRareCards;
 
@@ -96,12 +99,16 @@ public class InfiniteScroll : MonoBehaviour
 
         // Phase 41: Use clean service with EventBus subscriptions
         _cardSelectionService.MultipleCardSelection = true;
-        _cardSelectionService.MultipleSelectionLimit = DeckConfiguration.MaxDeckCards;
+        // One more than a deck: the service drops the oldest card at its limit, and the warning below would never show
+        _cardSelectionService.MultipleSelectionLimit = DeckConfiguration.MaxDeckCards + 1;
         _cardSelectedSubscription = _eventBus.Subscribe<CardAddedToSelectionEvent>(OnCardSelected);
         _cardDeselectedSubscription = _eventBus.Subscribe<CardRemovedFromSelectionEvent>(OnCardDeselected);
 
         // Phase 23: Subscribe to EventBus instead of static UnityEvent
         _choicePlayerSubscription = _eventBus.Subscribe<ChoicePlayerChangedEvent>(OnChoicePlayerChanged);
+
+        // The width follows the cards: the list ends at its last one
+        gameObject.AddComponent<UnityEngine.UI.ContentSizeFitter>().horizontalFit = UnityEngine.UI.ContentSizeFitter.FitMode.PreferredSize;
     }
 
     /// <summary>
@@ -139,6 +146,8 @@ public class InfiniteScroll : MonoBehaviour
         numberOfSelectedCards = 0;
         numberOfRareCards = 0;
         DisplayAvailableCards(displayP1Card ? deck1AllCards : deck2AllCards);
+        // The list keeps its position, which was the other player's: it opens at its first card
+        GetComponentInParent<CardListSnap>(true).GoToStart();
     }
 
     /// <summary>
@@ -213,6 +222,15 @@ public class InfiniteScroll : MonoBehaviour
     /// <param name="allCards"></param>
     private void DisplayAvailableCards(List<Card> allCards)
     {
+        // Destroy waits for the end of the frame: the old cards leave the list now, or they would be laid out and counted
+        for (var i = transform.childCount - 1; i >= 0; i--)
+        {
+            var oldCard = transform.GetChild(i);
+            oldCard.gameObject.SetActive(false);
+            oldCard.SetParent(null);
+            Destroy(oldCard.gameObject);
+        }
+
         foreach (var card in allCards.Where(card => card.Type != CardType.Contre && !removeCardTitles.Contains(card.Title)))
         {
             CreateCardDisplay(card);
@@ -234,8 +252,11 @@ public class InfiniteScroll : MonoBehaviour
             // Phase 133: Inject IEventBus and ICardSelectionService into dynamically created OnHover
             _container?.Inject(onHover);
         }
-        newCard.transform.SetParent(transform, true);
-        newCard.GetComponent<CardDisplay>().Card = card;
+        newCard.transform.SetParent(transform, false);
+        newCard.transform.localScale = Vector3.one * CardScale;
+        var cardDisplay = newCard.GetComponent<CardDisplay>();
+        _container?.Inject(cardDisplay); // before the card: it makes the InGameCard that the selection works on
+        cardDisplay.Card = card;
     }
 
     /// <summary>

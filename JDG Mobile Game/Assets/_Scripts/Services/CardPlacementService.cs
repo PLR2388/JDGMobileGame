@@ -26,6 +26,8 @@ using UnityEngine;
 /// </summary>
 public class CardPlacementService : ICardPlacementService
 {
+    public const int MaxInvocations = 4;
+
     private readonly ICardCollectionService _cardCollectionService;
     private readonly IPlayerStatusProvider _playerStatusProvider;
     private readonly IAudioService _audioService;
@@ -40,13 +42,17 @@ public class CardPlacementService : ICardPlacementService
     /// </summary>
     private readonly GameStateService _gameStateService;
 
+    /// <summary>F60: the rules of the invocations whose ability acts on the screen. Null: every card as before.</summary>
+    private readonly IInvocationCardScreen _invocationCardScreen;
+
     public CardPlacementService(
         ICardCollectionService cardCollectionService,
         IPlayerStatusProvider playerStatusProvider,
         IAudioService audioService,
         IAbilityExecutor abilityExecutor,
         GameStateService gameStateService,
-        ICardSyncService cardSyncService = null)
+        ICardSyncService cardSyncService = null,
+        IInvocationCardScreen invocationCardScreen = null)
     {
         _cardCollectionService = cardCollectionService;
         _playerStatusProvider = playerStatusProvider;
@@ -54,6 +60,7 @@ public class CardPlacementService : ICardPlacementService
         _abilityExecutor = abilityExecutor;
         _gameStateService = gameStateService;
         _cardSyncService = cardSyncService;
+        _invocationCardScreen = invocationCardScreen;
     }
 
     /// <summary>
@@ -90,8 +97,7 @@ public class CardPlacementService : ICardPlacementService
 
         var currentPlayerCard = _cardCollectionService.GetCurrentPlayerCards();
 
-        // Check if field has space (max 4 invocations)
-        if (currentPlayerCard.InvocationCards.Count >= 4)
+        if (currentPlayerCard.InvocationCards.Count >= MaxInvocations)
             return false;
 
         // Add card to field and remove from hand
@@ -114,8 +120,13 @@ public class CardPlacementService : ICardPlacementService
         }
         var context = new AbilityContext(ownerId, opponentId, domainCard, JDG.Domain.AbilityName.Default);
 
+        // F60: the abilities of a screen card are carried out by the screen (OnPutDown below), not by this loop
+        var isScreenCard = _invocationCardScreen != null && _invocationCardScreen.IsScreenCard(card);
+        // The script of the tutorial does itself what the card says, after its own question
+        var isCarriedOutElsewhere = isScreenCard || TutorialScene.IsActive;
+
         // Phase 148: Added null-coalescing to prevent NullReferenceException
-        foreach (var ability in card.ModernAbilities ?? System.Linq.Enumerable.Empty<IAbility>())
+        foreach (var ability in isCarriedOutElsewhere ? System.Linq.Enumerable.Empty<IAbility>() : card.ModernAbilities ?? System.Linq.Enumerable.Empty<IAbility>())
         {
             if (ability.CanActivate(context))
             {
@@ -131,6 +142,12 @@ public class CardPlacementService : ICardPlacementService
 
         // Notify ability executor for OnCardAddedToField triggers on other cards
         _abilityExecutor.ExecuteOnCardAddedToField(card, currentPlayerCard, opponentPlayerCards);
+
+        // F60: what the text of the card says happens once the card is on the board, after the board is announced
+        if (isScreenCard)
+        {
+            _invocationCardScreen.OnPutDown(card, currentPlayerCard, opponentPlayerCards, canvas);
+        }
 
         return true;
     }
@@ -191,7 +208,13 @@ public class CardPlacementService : ICardPlacementService
     /// </summary>
     /// <param name="card">The field card to place.</param>
     /// <returns>True if placement was successful, false if field card slot is occupied or card is null.</returns>
-    public bool PlaceFieldCard(InGameFieldCard card)
+    public bool PlaceFieldCard(InGameFieldCard card) => PlaceFieldCardOnSide(card, false);
+
+    /// <summary>
+    /// F67: places a field card on the current player's side, or on the opponent's side.
+    /// The card stays owned by the player who lays it, so it reaches that player's yellow bin when it leaves.
+    /// </summary>
+    public bool PlaceFieldCardOnSide(InGameFieldCard card, bool onOpponentSide)
     {
         if (card == null)
             return false;
@@ -216,30 +239,17 @@ public class CardPlacementService : ICardPlacementService
         }
 
         var currentPlayerCard = _cardCollectionService.GetCurrentPlayerCards();
+        var target = onOpponentSide ? _cardCollectionService.GetOpponentPlayerCards() : currentPlayerCard;
 
         // Check if field card slot is empty (only 1 field card allowed)
-        if (currentPlayerCard.FieldCard != null)
+        if (target.FieldCard != null)
             return false;
 
-        // Set field card and remove from hand
-        currentPlayerCard.FieldCard = card;
+        // Set field card and remove from hand.
+        // F59: the setter hands the field card to the ability executor, which gives its bonus to the invocations;
+        // the OnTurnStart abilities (Lycée magique) run at the start of the owner's turns only (TurnService).
+        target.FieldCard = card;
         currentPlayerCard.HandCards.Remove(card);
-
-        // Phase 116: Apply field abilities using modern IAbility
-        var owner = currentPlayerCard.IsPlayerOne ? JDG.Domain.CardOwner.Player1 : JDG.Domain.CardOwner.Player2;
-        var ownerId = PlayerId.FromCardOwner(owner);
-        var opponentOwner = currentPlayerCard.IsPlayerOne ? JDG.Domain.CardOwner.Player2 : JDG.Domain.CardOwner.Player1;
-        var opponentId = PlayerId.FromCardOwner(opponentOwner);
-        var context = new AbilityContext(ownerId, opponentId, null, JDG.Domain.AbilityName.Default);
-
-        // Phase 148: Added null-coalescing to prevent NullReferenceException
-        foreach (var ability in card.ModernFieldAbilities ?? System.Linq.Enumerable.Empty<IAbility>())
-        {
-            if (ability.CanActivate(context))
-            {
-                ability.Execute(context);
-            }
-        }
 
         // Play family-specific music
         // Phase 37: Use IAudioService instead of AudioSystem.Instance
@@ -314,6 +324,18 @@ public class CardPlacementService : ICardPlacementService
 
         var currentPlayerCards = _cardCollectionService.GetCurrentPlayerCards();
         var opponentPlayerCards = _cardCollectionService.GetOpponentPlayerCards();
+
+        // F59: an equipment card already in place leaves: it stops acting and goes to the yellow bin of its owner
+        var old = target.EquipmentCard;
+        if (old != null && !ReferenceEquals(old, equipment))
+        {
+            _abilityExecutor.ExecuteOnEquipmentDetached(old, target, currentPlayerCards, opponentPlayerCards);
+            target.SetEquipmentCard(null);
+
+            var currentOwner = currentPlayerCards.IsPlayerOne ? JDG.Domain.CardOwner.Player1 : JDG.Domain.CardOwner.Player2;
+            var home = old.CardOwner == currentOwner ? currentPlayerCards : opponentPlayerCards;
+            home.YellowCards.Add(old);
+        }
 
         // Phase 117: Execute equipment abilities through IAbilityExecutor
         _abilityExecutor.ExecuteOnEquipmentAttached(equipment, target, currentPlayerCards, opponentPlayerCards);

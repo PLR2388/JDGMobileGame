@@ -63,13 +63,22 @@ public class MessageBoxConfig : UIConfig
     /// </summary>
     public UnityAction PositiveAction { get; }
 
+    /// <summary>Text of the positive button; null shows « Oui ».</summary>
+    public string PositiveButtonText { get; }
+
+    /// <summary>Text of the negative button; null shows « Non ».</summary>
+    public string NegativeButtonText { get; }
+
     public MessageBoxConfig(string title, string description = null, bool showOkButton = false, UnityAction okAction = null, bool showPositiveButton = false,
         UnityAction positiveAction = null, bool showNegativeButton = false,
-        UnityAction negativeAction = null) : base(title, showNegativeButton, showPositiveButton, showOkButton, negativeAction)
+        UnityAction negativeAction = null, string positiveButtonText = null, string negativeButtonText = null)
+        : base(title, showNegativeButton, showPositiveButton, showOkButton, negativeAction)
     {
         Description = description;
         OkAction = okAction;
         PositiveAction = positiveAction;
+        PositiveButtonText = positiveButtonText;
+        NegativeButtonText = negativeButtonText;
     }
 }
 
@@ -125,6 +134,31 @@ public class CardSelectorConfig : UIConfig
     /// Indicates whether to display the order of card selections.
     /// </summary>
     public bool ShowOrder { get; }
+
+    /// <summary>
+    /// The window only shows its cards: none can be chosen, and OK closes it.
+    /// </summary>
+    public bool LookOnly { get; set; }
+
+    /// <summary>
+    /// The window does not give its card objects back to the pool when it closes.
+    /// </summary>
+    public bool KeepCardsOnClose { get; set; }
+
+    /// <summary>
+    /// When set, a completed choice whose card it refuses is unselected and the window stays open.
+    /// </summary>
+    public System.Func<InGameCard, bool> Accepts { get; set; }
+
+    /// <summary>
+    /// Called instead of the action of the button when a choice is missing.
+    /// </summary>
+    public System.Action OnMissingChoice { get; set; }
+
+    /// <summary>
+    /// Called instead of the action of the button when <see cref="Accepts"/> refuses the card.
+    /// </summary>
+    public System.Action OnRefusedChoice { get; set; }
 
     public CardSelectorConfig(
         string title,

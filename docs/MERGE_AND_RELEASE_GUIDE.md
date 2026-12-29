@@ -24,7 +24,7 @@ The following manual steps remain before merging.
 
 **Why**: Test assembly definitions were updated with `"includePlatforms": ["Editor"]` to fix a previous NUnit build failure. This must be verified with a real build.
 
-1. Open the project in Unity 6000.0.60f1
+1. Open the project in Unity 6000.7.0f1
 2. Go to **File > Build Settings**
 3. Select **Android** platform
 4. Set **Scripting Backend** to **IL2CPP**

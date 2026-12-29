@@ -77,12 +77,15 @@ public class PlayerCards : MonoBehaviour, IPlayerCardCollectionMutable
         {
             // Phase 21-22: Delegate field card change handling to use case
             // Phase 84: Updated to use JDG.Application.UseCases version with opponent cards
-            if (_fieldCard != value && _fieldCard != null)
+            // F59: every change goes to the ability executor, with the old and the new card: the bonus of the
+            // old card is taken back and the bonus of the new one is given to the invocations on the board.
+            var oldFieldCard = _fieldCard;
+            _fieldCard = value;
+            if (oldFieldCard != value)
             {
-                _handleFieldCardChangedUseCase.HandleFieldCardRemoved(_fieldCard, this, opponentPlayerCards);
+                _handleFieldCardChangedUseCase?.Execute(oldFieldCard, value, this, opponentPlayerCards);
             }
 
-            _fieldCard = value;
             // Phase 23: Publish to EventBus instead of static UnityEvent
             // Phase 156: Fixed - was publishing null Player, now uses proper owner
             var domainOwner = IsPlayerOne ? JDG.Domain.CardOwner.Player1 : JDG.Domain.CardOwner.Player2;

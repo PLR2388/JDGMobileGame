@@ -15,7 +15,7 @@ MonoBehaviour:
   title: "G\xE9rard Choixpeau"
   description: "Conseiller d'orientation. Trois enqu\xEAtes au cul pour attouchement."
   detailedDescription: "Invoquer cette carte sur votre terrain vous permet d'aller
-    chercher dans votre pioche la carte \" Convocation au lyc\xE9e \" pour l'ajouter
+    chercher dans votre pioche la carte \xAB Convocation au lyc\xE9e \xBB pour l'ajouter
     \xE0 votre main."
   type: 4
   materialCard: {fileID: 2100000, guid: 79a1cc355d3952b4b8fb92670c243a7f, type: 2}
@@ -23,7 +23,7 @@ MonoBehaviour:
   _invocationCardStats:
     Attack: 2
     Defense: 2
-    Families: 0b000000
+    Families: 0c000000
     InvocationConditions: {fileID: 0}
     InvocationStartEffect: {fileID: 11400000, guid: 206ff897f84f65841aefcaed4bb71cf2,
       type: 2}

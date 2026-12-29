@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: "Fatalit\xE9"
   m_EditorClassIdentifier: 
   title: "Fatalit\xE9"
-  description: "\xAB Benzaie wins. \xBB. NOTE: c'est un pav\xE9 de saumon \xE0 l'image"
+  description: "\xAB Benzaie wins. \xBB NOTE : c'est un pav\xE9 de saumon \xE0 l'image."
   detailedDescription: "S'il reste \xE0 votre adversaire moins de 5 \xE9toiles de
     vie, vous pouvez les attaquer directement avec une de vos cartes INVOCATION pendant
     ce tour."
@@ -23,4 +23,4 @@ MonoBehaviour:
   lifeTime: 1
   checkTurn: 0
   affectPv: 0
-  EffectAbilities: 05000000
+  EffectAbilities: 06000000

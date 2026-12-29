@@ -15,15 +15,15 @@ MonoBehaviour:
   title: Spaghetti
   description: "Joue aussi du piano dans certains \xE9pisodes."
   detailedDescription: "Invoquer cette carte sur votre terrain vous permet d'aller
-    chercher dans votre pioche ou votre poubelle jaune une carte \" Patron d'Infogrames
-    \" pour l'ajouter \xE0 votre main."
+    chercher dans votre pioche ou votre poubelle jaune une carte \xAB Patron d'Infogrames
+    \xBB pour l'ajouter \xE0 votre main."
   type: 4
   materialCard: {fileID: 2100000, guid: 00e23f21ba271474899cbf37429139b5, type: 2}
   collector: 0
   _invocationCardStats:
     Attack: 2
     Defense: 2
-    Families: 07000000
+    Families: 08000000
     AffectedByEffect: 1
   Conditions: 
   Abilities: 33000000

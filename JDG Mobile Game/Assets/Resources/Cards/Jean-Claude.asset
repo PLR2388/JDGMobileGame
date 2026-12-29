@@ -15,8 +15,8 @@ MonoBehaviour:
   title: Jean-Claude
   description: "Mais enfin, \xE7a d\xE9passe l'entendement !"
   detailedDescription: "Cette carte ne peut \xEAtre invoqu\xE9e directement sur le
-    terrain. Invocable par invocation sp\xE9ciale ou en sacrifiant sur votre terrain
-    2 autres cartes INVOCATION de la famille \" D\xE9veloppeur \" ayant au moins
+    terrain. Invocable par invocation sp\xE9ciale, ou en sacrifiant sur votre terrain
+    2 autres cartes INVOCATION de la famille \xAB D\xE9veloppeur \xBB ayant au moins
     3 d'ATQ ou de DEF."
   type: 4
   materialCard: {fileID: 2100000, guid: 22a87796b55c3184caebe05481efc732, type: 2}
@@ -24,7 +24,7 @@ MonoBehaviour:
   _invocationCardStats:
     Attack: 4.5
     Defense: 4.5
-    Families: 01000000
+    Families: 02000000
     InvocationConditions: {fileID: 11400000, guid: d3596293e9c214e40928604e1134f7fc,
       type: 2}
     InvocationStartEffect: {fileID: 0}

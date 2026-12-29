@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: Kenavo !
   m_EditorClassIdentifier: 
   title: Kenavo !
-  description: "Sort d'attaque classique du Lyc\xE9e George Pompidou."
+  description: "Sort d'attaque classique du Lyc\xE9e Georges Pompidou."
   detailedDescription: "Si une carte INVOCATION de votre adversaire lance une attaque
     sur l'une des v\xF4tres, vous pouvez suspendre cette attaque pour en lancer une
     avant avec une de vos cartes INVOCATION. Si l'INVOCATION adverse est d\xE9truite

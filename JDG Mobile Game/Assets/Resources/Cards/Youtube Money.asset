@@ -15,7 +15,7 @@ MonoBehaviour:
   title: Youtube Money
   description: Muchos Dineros !
   detailedDescription: "Transf\xE9rez une INVOCATION du terrain de votre adversaire
-    \xE0 votre propre terrain ce qui vous permet d'en prendre le contr\xF4le pendant
+    \xE0 votre propre terrain, ce qui vous permet d'en prendre le contr\xF4le pendant
     ce tour."
   type: 1
   materialCard: {fileID: 2100000, guid: 3614a6f84bc8df248a966208e5d56615, type: 2}
@@ -23,4 +23,4 @@ MonoBehaviour:
   lifeTime: 2
   checkTurn: 0
   affectPv: 0
-  EffectAbilities: 18000000
+  EffectAbilities: 19000000

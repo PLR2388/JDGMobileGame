@@ -1,5 +1,6 @@
 using System;
 using JDG.Application;
+using JDG.Application.Services;
 using JDG.Domain.Events;
 using TMPro;
 using UnityEngine;
@@ -16,6 +17,7 @@ public class HealthUI : MonoBehaviour
 
     // Phase 21-22: Injected dependency
     private IEventBus _eventBus;
+    private ILocalizationService _localizationService;
 
     // Phase 144: Store subscription for proper disposal
     private IDisposable _healthChangedSubscription;
@@ -26,10 +28,12 @@ public class HealthUI : MonoBehaviour
     /// Phase 156: Added null check to fail early if DI is not properly configured.
     /// </summary>
     [Inject]
-    public void Construct(IEventBus eventBus)
+    public void Construct(IEventBus eventBus, ILocalizationService localizationService)
     {
         _eventBus = eventBus ?? throw new ArgumentNullException(
             nameof(eventBus), "HealthUI requires IEventBus for event subscriptions");
+        _localizationService = localizationService ?? throw new ArgumentNullException(
+            nameof(localizationService), "HealthUI requires ILocalizationService to write the numbers");
     }
 
     /// <summary>
@@ -62,13 +66,15 @@ public class HealthUI : MonoBehaviour
     /// <param name="isP1">Indicates if the health update is for Player 1. Otherwise, it's for Player 2.</param>
     private void SetHealthText(float health, bool isP1)
     {
+        // Awake comes before the injection, and only writes a whole number
+        var text = $"{_localizationService.WithDecimalMark(health)} / {PlayerStatus.MaxHealth}";
         if (isP1)
         {
-            healthP1Text.SetText($"{health} / {PlayerStatus.MaxHealth}");
+            healthP1Text.SetText(text);
         }
         else
         {
-            healthP2Text.SetText($"{health} / {PlayerStatus.MaxHealth}");
+            healthP2Text.SetText(text);
         }
     }
 

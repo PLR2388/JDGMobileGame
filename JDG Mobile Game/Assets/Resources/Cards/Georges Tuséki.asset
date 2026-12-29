@@ -16,14 +16,14 @@ MonoBehaviour:
   description: C'est d'origine grecque.
   detailedDescription: "Cette carte ne peut \xEAtre invoqu\xE9e directement sur le
     terrain. Invocable par invocation sp\xE9ciale, ou en sacrifiant sur votre terrain
-    une autre carte INVOCATION de la famille \" Sorcier \"."
+    une autre carte INVOCATION de la famille \xAB Sorcier \xBB."
   type: 4
   materialCard: {fileID: 2100000, guid: 6ba3c6d322863914a92ff7c86e563154, type: 2}
   collector: 0
   _invocationCardStats:
     Attack: 4
     Defense: 3
-    Families: 0b000000
+    Families: 0c000000
     InvocationConditions: {fileID: 11400000, guid: 683516c6d5143504e8a65ada4311bf9c,
       type: 2}
     InvocationStartEffect: {fileID: 0}

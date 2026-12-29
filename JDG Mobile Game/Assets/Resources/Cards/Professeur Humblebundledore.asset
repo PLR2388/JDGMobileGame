@@ -13,17 +13,17 @@ MonoBehaviour:
   m_Name: Professeur Humblebundledore
   m_EditorClassIdentifier: 
   title: Professeur Humblebundledore
-  description: "Proviseur du Lyc\xE9e magique public George Pompidou."
+  description: "Proviseur du Lyc\xE9e magique public Georges Pompidou."
   detailedDescription: "Cette carte ne peut \xEAtre invoqu\xE9e directement sur le
-    terrain. Invocable par invocation sp\xE9ciale, ou en sacrifiant une carte \"
-    Seb du grenier \" sur le TERRAIN \" Lyc\xE9e magique Georges Pompidou \"."
+    terrain. Invocable par invocation sp\xE9ciale, ou en sacrifiant une carte \xAB
+    Seb du Grenier \xBB sur le TERRAIN \xAB Lyc\xE9e magique Georges Pompidou \xBB."
   type: 4
   materialCard: {fileID: 2100000, guid: 259d58188dfb5ec4bada0b35ab6af22a, type: 2}
   collector: 1
   _invocationCardStats:
     Attack: 5
     Defense: 4
-    Families: 0b000000
+    Families: 0c000000
     AffectedByEffect: 1
   Conditions: 1300000009000000
   Abilities: 2e000000

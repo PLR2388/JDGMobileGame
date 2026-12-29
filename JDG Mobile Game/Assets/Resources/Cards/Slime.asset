@@ -13,10 +13,10 @@ MonoBehaviour:
   m_Name: Slime
   m_EditorClassIdentifier: 
   title: Slime
-  description: "Tu peux faire un pr\xE9l\xE9vement ?"
-  detailedDescription: "Si votre adversaire joue une carte quelle qu'elle soit, vous
-    pouvez annuler cette action et la renvoyer dans sa main, l'emp\xEAchant de la
-    jouer avant le tour suivant."
+  description: "Tu peux faire un pr\xE9l\xE8vement ?"
+  detailedDescription: "Si votre adversaire joue une carte, quelle qu'elle soit,
+    vous pouvez annuler cette action et la renvoyer dans sa main, l'emp\xEAchant
+    de la jouer avant le tour suivant."
   type: 0
   materialCard: {fileID: 2100000, guid: bdaa3239e4bb75c4fb9afca2ce212368, type: 2}
   collector: 1

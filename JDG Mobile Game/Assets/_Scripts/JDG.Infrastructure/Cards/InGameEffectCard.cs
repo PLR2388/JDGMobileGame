@@ -27,6 +27,11 @@ namespace JDG.Infrastructure.Cards
         public List<IAbility> ModernEffectAbilities { get; private set; } = new List<IAbility>();
 
         /// <summary>
+        /// F58: the names of the abilities of the base card, in the same order as <see cref="ModernEffectAbilities"/>.
+        /// </summary>
+        public IReadOnlyList<EffectAbilityName> EffectAbilityNames => baseEffectCard.EffectAbilities;
+
+        /// <summary>
         /// Initializes a new instance of the <see cref="InGameEffectCard"/> class.
         /// Phase 48: Added abilityProvider parameter for DI.
         /// Phase 61: Made abilityProvider required (removed fallback to legacy singleton).

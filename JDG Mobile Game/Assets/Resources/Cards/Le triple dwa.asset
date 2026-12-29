@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: Le triple dwa
   m_EditorClassIdentifier: 
   title: Le triple dwa
-  description: "\xC0 utiliser dans toutes les situations !"
+  description: "\xC0 utiliser dans toutes les situations."
   detailedDescription: "Jouable \xE0 la fin du tour en cours. Faites l'invocation
     sp\xE9ciale sur votre terrain d'un maximum de trois de vos cartes INVOCATION
     envoy\xE9es \xE0 la poubelle jaune pendant ce tour."

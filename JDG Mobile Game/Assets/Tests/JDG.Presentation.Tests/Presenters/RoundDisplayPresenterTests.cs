@@ -112,6 +112,29 @@ namespace JDG.Presentation.Tests.Presenters
             Assert.AreEqual("PHASE_CHOOSE", _view.SetRoundTextCalls[0]);
         }
 
+        [TestCase(Phase.Choose, "PHASE_CHOOSE")]
+        [TestCase(Phase.Attack, "PHASE_ATTACK")]
+        public void OnPhaseChanged_EndPhase_KeepsTheNameOfThePhaseThatEnds(Phase last, string name)
+        {
+            _presenter.Initialize(PlayerId.Player1, last);
+
+            _eventBus.Publish(new PhaseChangedEvent { NewPhase = Phase.End });
+
+            Assert.AreEqual(name, _view.LastRoundText);
+        }
+
+        [TestCase(Phase.Draw, "PHASE_DRAW")]
+        [TestCase(Phase.Choose, "PHASE_CHOOSE")]
+        [TestCase(Phase.Attack, "PHASE_ATTACK")]
+        public void OnPhaseChanged_GameOver_KeepsTheNameOfThePhaseTheGameEndedIn(Phase last, string name)
+        {
+            _presenter.Initialize(PlayerId.Player1, last);
+
+            _eventBus.Publish(new PhaseChangedEvent { NewPhase = Phase.GameOver });
+
+            Assert.AreEqual(name, _view.LastRoundText);
+        }
+
         [Test]
         public void OnPlayerTurnChanged_UpdatesPlayerText()
         {
@@ -124,8 +147,8 @@ namespace JDG.Presentation.Tests.Presenters
 
             // Assert
             Assert.AreEqual(1, _view.SetPlayerTurnTextCalls.Count);
-            // When player 2's turn, display shows player 1 (opposite logic)
-            Assert.AreEqual("PLAYER_ONE", _view.SetPlayerTurnTextCalls[0]);
+            // When player 2's turn, display shows player 2
+            Assert.AreEqual("PLAYER_TWO", _view.SetPlayerTurnTextCalls[0]);
         }
     }
 

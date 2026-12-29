@@ -1,0 +1,990 @@
+{
+ "Alpha Man": {
+  "Abilities": [
+   "CanOnlyAttackItself",
+   "CantLiveWithoutBenzaieOrBenzaieJeune"
+  ],
+  "Families": [
+   "Incarnation",
+   "HardCorner"
+  ]
+ },
+ "Alpha V De Gelganech": {
+  "Abilities": [
+   "AddSpatialFromDeck",
+   "SacrificeArchibaldVonGrenier"
+  ],
+  "Families": [
+   "Spatial"
+  ]
+ },
+ "Amiral Oméga 3": {
+  "Abilities": [
+   "Default"
+  ],
+  "Families": [
+   "Spatial"
+  ]
+ },
+ "Archibald Von Grenier": {
+  "Abilities": [
+   "Default"
+  ],
+  "Families": [
+   "Incarnation"
+  ]
+ },
+ "Armure trop lourde": {
+  "EquipmentAbilities": [
+   "MultiplyDefBy2ButPreventAttack"
+  ]
+ },
+ "Assist' !": {},
+ "Attaque de la tour Eiffel": {},
+ "Babs": {
+  "Abilities": [
+   "CantBeAttackIfComics",
+   "GiveAtkDefToComics"
+  ],
+  "Families": [
+   "Comics",
+   "Police"
+  ]
+ },
+ "Barry Redfield": {
+  "Abilities": [
+   "Default"
+  ],
+  "Families": [
+   "Police"
+  ]
+ },
+ "Benzaie": {
+  "Abilities": [
+   "SacrificeBenzaieJeune"
+  ],
+  "Families": [
+   "HardCorner"
+  ]
+ },
+ "Benzaie jeune": {
+  "Abilities": [
+   "GetNounoursFromDeck"
+  ],
+  "Families": [
+   "HardCorner"
+  ]
+ },
+ "Blague interdite": {},
+ "Bolossage gratuit": {
+  "EffectAbilities": [
+   "Lose2Point5StarsByInvocations"
+  ]
+ },
+ "Bon flic": {
+  "Abilities": [
+   "Default"
+  ],
+  "Families": [
+   "Police"
+  ]
+ },
+ "Bébé Terreur-Nocturne": {
+  "Abilities": [
+   "SendAllCardToHands"
+  ],
+  "Families": [
+   "Monster"
+  ]
+ },
+ "Canarang": {
+  "EquipmentAbilities": [
+   "Earn1ATKAndMinus1DEF",
+   "DirectAttack"
+  ]
+ },
+ "Canard-signal": {},
+ "Canardcity": {
+  "FieldAbilities": [
+   "Earn2ATKAndMinus1DEFForComicsFamily"
+  ],
+  "family": [
+   "Comics"
+  ]
+ },
+ "Canardman": {
+  "Abilities": [
+   "SacrificeJoueurDuGrenier"
+  ],
+  "Families": [
+   "Comics"
+  ]
+ },
+ "Cap'tain Iglou": {
+  "Abilities": [
+   "Default"
+  ],
+  "Families": [
+   "Human"
+  ]
+ },
+ "Captain URSSAF": {
+  "Abilities": [
+   "Default"
+  ],
+  "Families": [
+   "Comics"
+  ]
+ },
+ "Carole du service marketing": {
+  "Abilities": [
+   "GetPetitePortionDeRizFromDeck"
+  ],
+  "Families": [
+   "Developer"
+  ]
+ },
+ "Cassette VHS": {
+  "EquipmentAbilities": [
+   "EarnOneQuarterATKPerHandCards"
+  ]
+ },
+ "Cependant !": {},
+ "Cicatrice maudite": {
+  "EquipmentAbilities": [
+   "PreventNewOpponentToAttack"
+  ]
+ },
+ "Claquement de doigts": {},
+ "Classe de Segpa": {},
+ "Cliché Raciste": {
+  "Abilities": [
+   "InvokeTentacules"
+  ],
+  "Families": [
+   "Japan"
+  ]
+ },
+ "Clochette de 10 grammes": {},
+ "Clodo du coin": {
+  "Abilities": [
+   "GetLycéeMagiqueGeorgesPompidouFromDeck"
+  ],
+  "Families": [
+   "Wizard"
+  ]
+ },
+ "Cosplay pourri": {
+  "EquipmentAbilities": [
+   "Remove1ATKAnd1DEF"
+  ]
+ },
+ "Croisement des effluves": {
+  "EffectAbilities": [
+   "DestroyAllCardsUnderManyConditions"
+  ]
+ },
+ "Crotte de nez": {},
+ "Daffy": {
+  "Abilities": [
+   "SacrificeSebDuGrenierOnHardCornerForAtkDef"
+  ],
+  "Families": [
+   "HardCorner"
+  ]
+ },
+ "Danse de la victoire": {},
+ "David Goodenough": {
+  "Abilities": [
+   "Default"
+  ],
+  "Families": [
+   "Developer"
+  ]
+ },
+ "Deltaplane": {
+  "EquipmentAbilities": [
+   "SetATKToOne"
+  ]
+ },
+ "Demi-pizza": {
+  "EffectAbilities": [
+   "GetHPFor1Sacrifice3ATKDEFCondition"
+  ]
+ },
+ "Dictateur Sympa": {
+  "Abilities": [
+   "Sacrifice3Atk3Def",
+   "ChangeFieldWithFieldFromDeck"
+  ],
+  "Families": [
+   "Monster"
+  ]
+ },
+ "Enfant De Juron": {
+  "Abilities": [
+   "SacrificeJoueurDuGrenier"
+  ],
+  "Families": [
+   "Rpg"
+  ]
+ },
+ "Fantôme De Japonaise": {
+  "Abilities": [
+   "Default"
+  ],
+  "Families": [
+   "Japan",
+   "Incarnation"
+  ]
+ },
+ "Fatalité": {
+  "EffectAbilities": [
+   "DirectAttackIfUnder5HP"
+  ]
+ },
+ "Faux raccord": {
+  "EffectAbilities": [
+   "ChangeFieldCardFromDeck"
+  ]
+ },
+ "Feuille": {
+  "EffectAbilities": [
+   "DestroyOneCardByRemovingOneHandCard"
+  ]
+ },
+ "Fisti": {
+  "Abilities": [
+   "Default"
+  ],
+  "Families": [
+   "Fistiland"
+  ]
+ },
+ "Fistiland": {
+  "FieldAbilities": [
+   "SkipDrawToGetFistilandInvocation"
+  ],
+  "family": [
+   "Fistiland"
+  ]
+ },
+ "Forêt des elfes sylvains": {
+  "FieldAbilities": [
+   "EarnHalfATKAndDefForRpgFamily"
+  ],
+  "family": [
+   "Rpg"
+  ]
+ },
+ "Fourchette": {
+  "Abilities": [
+   "InvokeDresseurBidulmon"
+  ],
+  "Families": [
+   "Japan"
+  ]
+ },
+ "Frangipanus": {
+  "Abilities": [
+   "GetZozanKebabFromDeck"
+  ],
+  "Families": [
+   "Spatial"
+  ]
+ },
+ "Georges Tuséki": {
+  "Abilities": [
+   "SacrificeWizard"
+  ],
+  "Families": [
+   "Wizard"
+  ]
+ },
+ "Gilles Valentin": {
+  "Abilities": [
+   "Default"
+  ],
+  "Families": [
+   "Police"
+  ]
+ },
+ "Granolax": {
+  "Abilities": [
+   "ProtectedBehindStarlightUnicorn"
+  ],
+  "Families": [
+   "Spatial"
+  ]
+ },
+ "Gérard Choixpeau": {
+  "Abilities": [
+   "GetConvocationAuLyceeFromDeck"
+  ],
+  "Families": [
+   "Wizard"
+  ]
+ },
+ "Henry Potdebeurre": {
+  "Abilities": [
+   "SacrificeJoueurDuGrenier"
+  ],
+  "Families": [
+   "Wizard"
+  ]
+ },
+ "Hitbox buguée": {},
+ "Hypno-boobs": {
+  "EquipmentAbilities": [
+   "CantBeAttackByOtherInvocations"
+  ]
+ },
+ "Incendie": {
+  "EffectAbilities": [
+   "DestroyFieldFor7HalfCost"
+  ]
+ },
+ "Injonction du tribunal": {},
+ "Inspecteur Magret": {
+  "Abilities": [
+   "Default"
+  ],
+  "Families": [
+   "Comics",
+   "Police"
+  ]
+ },
+ "Jacques Chirac en 3D": {
+  "Abilities": [
+   "Default"
+  ],
+  "Families": [
+   "Incarnation"
+  ]
+ },
+ "Jean-Claude": {
+  "Abilities": [
+   "SacrificeDeveloper3Atk3Def"
+  ],
+  "Families": [
+   "Developer"
+  ]
+ },
+ "Jean-Cule": {
+  "Abilities": [
+   "Default"
+  ],
+  "Families": [
+   "Fistiland"
+  ]
+ },
+ "Jean-Guy": {
+  "Abilities": [
+   "SacrificeHardCorner3Atk3Def"
+  ],
+  "Families": [
+   "HardCorner"
+  ]
+ },
+ "Jean-Louis La Chaussette": {
+  "Abilities": [
+   "CantBeAttackKill"
+  ],
+  "Families": [
+   "Incarnation"
+  ]
+ },
+ "Jean-Marc Soul": {
+  "Abilities": [
+   "ComesBackFromDeath"
+  ],
+  "Families": [
+   "Rpg",
+   "HardCorner"
+  ]
+ },
+ "Jean-Michel Bruitages": {
+  "Abilities": [
+   "Default"
+  ],
+  "Families": [
+   "Human"
+  ]
+ },
+ "Jean-Philippe Hardfist": {
+  "Abilities": [
+   "Default"
+  ],
+  "Families": [
+   "Developer",
+   "Fistiland"
+  ]
+ },
+ "Jeu pourri": {
+  "Families": [
+   "Incarnation"
+  ]
+ },
+ "Joueur Du Grenier": {
+  "Abilities": [
+   "Default"
+  ],
+  "Families": [
+   "Human"
+  ]
+ },
+ "Jérôme": {
+  "Abilities": [
+   "Default"
+  ],
+  "Families": [
+   "Developer"
+  ]
+ },
+ "Karim": {
+  "Abilities": [
+   "Default"
+  ],
+  "Families": [
+   "Human"
+  ]
+ },
+ "Kebab magique": {
+  "EffectAbilities": [
+   "Get7HalfHPFor1Sacrifice"
+  ]
+ },
+ "Kechua": {
+  "Abilities": [
+   "Default"
+  ],
+  "Families": [
+   "Human"
+  ]
+ },
+ "Kenavo !": {},
+ "Koaloutre-Ornithambas Lapinzord nain de Californie": {
+  "Abilities": [
+   "Sacrifice2Japan",
+   "DestroyFieldATK"
+  ],
+  "Families": [
+   "Japan"
+  ]
+ },
+ "L'Aigle De La Nuit": {
+  "Abilities": [
+   "Default"
+  ],
+  "Families": [
+   "Comics"
+  ]
+ },
+ "L'Elfette": {
+  "Abilities": [
+   "GiveAtkDefToRpgMember"
+  ],
+  "Families": [
+   "Rpg"
+  ]
+ },
+ "L'homme-banane": {
+  "Abilities": [
+   "CantLiveWithoutComics"
+  ],
+  "Families": [
+   "Comics"
+  ]
+ },
+ "La Mort": {
+  "Abilities": [
+   "KillOpponentInvocation"
+  ],
+  "Families": [
+   "Incarnation"
+  ]
+ },
+ "La Petite Fille": {
+  "Abilities": [
+   "CantLiveWithoutJDG",
+   "CanOnlyAttackItself"
+  ],
+  "Families": [
+   "Japan",
+   "Incarnation"
+  ]
+ },
+ "La drooogue !": {
+  "EquipmentAbilities": [
+   "MultiplyAtkBy3",
+   "SetDefToZero"
+  ]
+ },
+ "Le Hard Corner": {
+  "FieldAbilities": [
+   "Earn1HalfATKAndMinusHalfDEFForHCFamily"
+  ],
+  "family": [
+   "HardCorner"
+  ]
+ },
+ "Le Japon": {
+  "FieldAbilities": [
+   "Earn1ATKForJapanFamily"
+  ],
+  "family": [
+   "Japan"
+  ]
+ },
+ "Le Pygargue": {
+  "Abilities": [
+   "Default"
+  ],
+  "Families": [
+   "Comics"
+  ]
+ },
+ "Le Pyro-Barbare": {
+  "Abilities": [
+   "Default"
+  ],
+  "Families": [
+   "Rpg"
+  ]
+ },
+ "Le cancer": {},
+ "Le chevalier noir": {
+  "Abilities": [
+   "Default"
+  ],
+  "Families": [
+   "Comics"
+  ]
+ },
+ "Le grenier": {
+  "FieldAbilities": [
+   "DrawOneMoreCard"
+  ],
+  "family": [
+   "Human"
+  ]
+ },
+ "Le mot de passe": {
+  "EffectAbilities": [
+   "GetCardFromYellowDeck"
+  ]
+ },
+ "Le salami": {
+  "EquipmentAbilities": [
+   "Earn2ATK"
+  ]
+ },
+ "Le triple dwa": {},
+ "Le voisin": {
+  "Abilities": [
+   "InvokeSebOrJDG"
+  ],
+  "Families": [
+   "Monster"
+  ]
+ },
+ "Lolhitler": {
+  "Abilities": [
+   "Sacrifice2Incarnation",
+   "DestroyFieldDEF"
+  ],
+  "Families": [
+   "Incarnation"
+  ]
+ },
+ "Lycée magique Georges Pompidou": {
+  "FieldAbilities": [
+   "EarnHalfHPPerWizardInvocationEachTurn"
+  ],
+  "family": [
+   "Wizard"
+  ]
+ },
+ "MJ corrompu": {
+  "EffectAbilities": [
+   "LookAndOrderDeckCards"
+  ]
+ },
+ "Magasin de jeux vidéo du coin": {
+  "FieldAbilities": [
+   "Earn2DEFAndMinusOneATKForIncarnationFamily"
+  ],
+  "family": [
+   "Incarnation"
+  ]
+ },
+ "Main bionique": {
+  "EquipmentAbilities": [
+   "Earn3ATKAndMinus1DEF"
+  ]
+ },
+ "Maman": {
+  "Abilities": [
+   "GetBenzaieJeuneFromDeck"
+  ],
+  "Families": [
+   "HardCorner"
+  ]
+ },
+ "Maniabilité pourrie": {
+  "EffectAbilities": [
+   "ManiabilitePourrieSkipAttackForOpponent"
+  ]
+ },
+ "Manuel Ferrara": {
+  "Abilities": [
+   "GetEquipmentCardWithoutAttack"
+  ],
+  "Families": [
+   "HardCorner"
+  ]
+ },
+ "Mauvais doublage": {
+  "EffectAbilities": [
+   "SwitchAtkDef"
+  ]
+ },
+ "Mauvais flic": {
+  "Abilities": [
+   "Default"
+  ],
+  "Families": [
+   "Police"
+  ]
+ },
+ "Mauvaise traduction": {},
+ "Max": {
+  "Abilities": [
+   "Default"
+  ],
+  "Families": [
+   "Monster"
+  ]
+ },
+ "Mecha-Granolax": {
+  "Abilities": [
+   "SacrificeGranolax"
+  ],
+  "Families": [
+   "Spatial"
+  ]
+ },
+ "Merde magique en plastique rose": {
+  "EquipmentAbilities": [
+   "Earn1ATKAnd1DEF"
+  ]
+ },
+ "Merde tournoyante en plastique bleu": {
+  "EquipmentAbilities": [
+   "MultiplyAtkBy2AndDefByHalf"
+  ]
+ },
+ "Mohammad": {
+  "Abilities": [
+   "SacrificeJDGOnStudioDevForAtkDef"
+  ],
+  "Families": [
+   "Developer"
+  ]
+ },
+ "Moïse, le plus grand de tous les hébreux": {
+  "Abilities": [
+   "CantLiveWithoutHuman"
+  ],
+  "Families": [
+   "Incarnation"
+  ]
+ },
+ "Musique de Mega Drive": {
+  "EffectAbilities": [
+   "LoseHPBasedOnNumberInvocation"
+  ]
+ },
+ "Nounours": {
+  "Abilities": [
+   "CopyBenzaieJeune"
+  ],
+  "Families": [
+   "HardCorner"
+  ]
+ },
+ "Pains aux raisins à la place des mains": {
+  "EffectAbilities": [
+   "DestroyEquipmentCard"
+  ]
+ },
+ "Papy Grenier": {
+  "Abilities": [
+   "SurviveOneTurn",
+   "GiveDeathWhenDie"
+  ],
+  "Families": [
+   "Human"
+  ]
+ },
+ "Parachute doré": {
+  "EquipmentAbilities": [
+   "EarnOneQuarterDEFPerHandCards"
+  ]
+ },
+ "Passage secret dans le mur du voisin": {
+  "EffectAbilities": [
+   "LookOpponentHandCardsAndChangeIt"
+  ]
+ },
+ "Patate": {
+  "Abilities": [
+   "ProtectBehindGreaterDef"
+  ],
+  "Families": [
+   "Japan"
+  ]
+ },
+ "Patron D'Infogrames": {
+  "Abilities": [
+   "SacrificeSebDuGrenier"
+  ],
+  "Families": [
+   "Developer"
+  ]
+ },
+ "Petite caille": {
+  "Abilities": [
+   "Default"
+  ],
+  "Families": [
+   "HardCorner"
+  ]
+ },
+ "Petite culotte": {
+  "EquipmentAbilities": [
+   "SwitchEquipmentCard"
+  ]
+ },
+ "Petite portions de « riz »": {
+  "EffectAbilities": [
+   "DoubleAttackPerTurn"
+  ]
+ },
+ "Player": {},
+ "Plume de phénix": {
+  "EffectAbilities": [
+   "InvokeCardFromYellowTrash"
+  ]
+ },
+ "Poignée de porte": {
+  "Abilities": [
+   "InvokeDresseurBidulmon"
+  ],
+  "Families": [
+   "Japan"
+  ]
+ },
+ "Prof de SVT": {
+  "Abilities": [
+   "Default"
+  ],
+  "Families": [
+   "Wizard"
+  ]
+ },
+ "Professeur Humblebundledore": {
+  "Abilities": [
+   "SacrificeSebDuGrenier"
+  ],
+  "Families": [
+   "Wizard"
+  ]
+ },
+ "Professeur Rogue-Like": {
+  "Abilities": [
+   "Default"
+  ],
+  "Families": [
+   "Wizard"
+  ]
+ },
+ "Propriétaire De Fistiland": {
+  "Abilities": [
+   "Win1Atk1DefFistiland"
+  ],
+  "Families": [
+   "Fistiland"
+  ]
+ },
+ "Repop": {},
+ "Revers du droit": {},
+ "Rémi": {
+  "Abilities": [
+   "Default"
+  ],
+  "Families": [
+   "Developer"
+  ]
+ },
+ "Sailor Justice": {
+  "Abilities": [
+   "SacrificeClicheRaciste"
+  ],
+  "Families": [
+   "Japan"
+  ]
+ },
+ "Salut métalleux": {},
+ "Sandrine le porte-manteau extraterrestre": {
+  "Abilities": [
+   "KillEnemyIfDestroy"
+  ],
+  "Families": [
+   "Spatial"
+  ]
+ },
+ "Sangoku": {
+  "Abilities": [
+   "GiveAtkDefToFistilandMember"
+  ],
+  "Families": [
+   "Fistiland"
+  ]
+ },
+ "Sauvegarde effacée": {},
+ "Sceaux magiques": {
+  "EffectAbilities": [
+   "Add3ShieldsForUser"
+  ]
+ },
+ "Seb Du Grenier": {
+  "Abilities": [
+   "Default"
+  ],
+  "Families": [
+   "Human"
+  ]
+ },
+ "Sheik Point": {
+  "Abilities": [
+   "SacrificeToInvoke"
+  ],
+  "Families": [
+   "Human"
+  ]
+ },
+ "Slime": {},
+ "Spaghetti": {
+  "Abilities": [
+   "GetPatronInfogramesFromDeckYellowTrash"
+  ],
+  "Families": [
+   "Monster"
+  ]
+ },
+ "Squalala !": {
+  "EffectAbilities": [
+   "DestroyOpponentInvocationCard"
+  ]
+ },
+ "Starlight Unicorn": {
+  "Abilities": [
+   "CantLiveWithoutGranolaxOrMechaGranolax",
+   "SkipOpponentAttackEveryTurn"
+  ],
+  "Families": [
+   "Japan",
+   "Incarnation"
+  ]
+ },
+ "Steelbook vide": {},
+ "Studio de développement": {
+  "FieldAbilities": [
+   "Earn1HalfDEFAndMinusHalfATKForDevFamily",
+   "ChangePatronInfogramFamilyToDev",
+   "ChangeJMBruitagesFamilyToDev"
+  ],
+  "family": [
+   "Developer"
+  ]
+ },
+ "Studio de scénaristes Canadien": {
+  "Abilities": [
+   "ComesBackFromDeath5Times"
+  ],
+  "Families": [
+   "Developer"
+  ]
+ },
+ "Sylvain, Fils de Sylvain, Roi des Elfes": {
+  "Abilities": [
+   "Default"
+  ],
+  "Families": [
+   "Rpg"
+  ]
+ },
+ "Tatouage goldé": {
+  "EquipmentAbilities": [
+   "Loose2ATK"
+  ]
+ },
+ "Tentacules": {
+  "Abilities": [
+   "CantLiveWithoutJapon",
+   "CanOnlyAttackItself"
+  ],
+  "Families": [
+   "Japan"
+  ]
+ },
+ "Texas Granger": {
+  "Abilities": [
+   "Default"
+  ],
+  "Families": [
+   "Wizard"
+  ]
+ },
+ "Torture Ninja": {
+  "EffectAbilities": [
+   "Lose1HPPerOpponentHandCards"
+  ]
+ },
+ "Turbo Cradozaure": {
+  "EquipmentAbilities": [
+   "DirectAttack",
+   "ProtectOneTimeFromDestruction"
+  ]
+ },
+ "Un bon tuyau": {},
+ "Un délicieux risotto": {
+  "EffectAbilities": [
+   "GetBackAllHPBySacrifice5AtkDef"
+  ]
+ },
+ "Vieux Sage": {
+  "Abilities": [
+   "SacrificeSebDuGrenier"
+  ],
+  "Families": [
+   "Rpg"
+  ]
+ },
+ "Youtube Money": {
+  "EffectAbilities": [
+   "Control1OpponentInvocationCard"
+  ]
+ },
+ "Zozan Kebab": {
+  "FieldAbilities": [
+   "Earn1DEFForSpatialFamily"
+  ],
+  "family": [
+   "Spatial"
+  ]
+ },
+ "Écran de fin nul": {},
+ "Étouffé sous les jeux de merde": {}
+}

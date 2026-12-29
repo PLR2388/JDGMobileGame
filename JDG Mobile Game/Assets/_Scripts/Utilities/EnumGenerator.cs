@@ -1,4 +1,6 @@
+using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Text;
 using UnityEngine;
 using Newtonsoft.Json.Linq;
@@ -10,12 +12,19 @@ public class EnumGenerator: MonoBehaviour
 {
     StringBuilder enumBuilder = new StringBuilder();
     StringBuilder mappingBuilder = new StringBuilder();
+    private readonly List<(string Name, string Key)> entries = new List<(string Name, string Key)>();
+
+    // Where the generated files go: the source tree of the project, which only the editor has.
+    private string outputFolder = "Assets/_Scripts/Systems/Generated";
 
     /// <summary>
     /// Called when the script instance is being loaded.
     /// </summary>
     void Awake()
     {
+        // A built game has no source tree (on a phone the folder resolves to /Assets/...): nothing to generate there.
+        if (!Directory.Exists(outputFolder)) return;
+
         GenerateEnumFromJson();
     }
     
@@ -28,7 +37,27 @@ public class EnumGenerator: MonoBehaviour
         JObject jsonObject = JObject.Parse(jsonFile.text);
 
         GenerateEnumAndMapping(jsonObject);
+        BuildOutput();
         SaveToFile();
+    }
+
+    /// <summary>
+    /// Writes the entries in the order of the enum already on disk; a key new to fr.json goes last, so that
+    /// no existing value of the enum moves when a key is added.
+    /// </summary>
+    private void BuildOutput()
+    {
+        var path = outputFolder + "/LocalizationKeys.cs";
+        var existing = File.Exists(path)
+            ? File.ReadAllLines(path).Select(line => line.Trim().TrimStart('{').Trim()).Where(line => line.EndsWith(",")).Select(line => line.TrimEnd(',')).ToList()
+            : new List<string>();
+
+        // OrderBy is stable: the new keys stay in the order of fr.json
+        foreach (var (name, key) in entries.OrderBy(entry => existing.IndexOf(entry.Name) is var index && index >= 0 ? index : int.MaxValue))
+        {
+            enumBuilder.AppendLine($"    {name},");
+            mappingBuilder.AppendLine($"        {{ LocalizationKeys.{name}, \"{key}\" }},");
+        }
     }
 
     /// <summary>
@@ -48,8 +77,7 @@ public class EnumGenerator: MonoBehaviour
             }
             else
             {
-                enumBuilder.AppendLine($"    {currentKey.ToUpper().Replace(".", "_")},");
-                mappingBuilder.AppendLine($"        {{ LocalizationKeys.{currentKey.ToUpper().Replace(".", "_")}, \"{currentKey}\" }},");
+                entries.Add((currentKey.ToUpper().Replace(".", "_"), currentKey));
             }
         }
     }
@@ -66,8 +94,8 @@ public class EnumGenerator: MonoBehaviour
         mappingBuilder.AppendLine("    };\n}");
 
         // Save these strings to .cs files or use them however you prefer.
-        File.WriteAllText("Assets/_Scripts/Systems/Generated/LocalizationKeys.cs", enumBuilder.ToString());
-        File.WriteAllText("Assets/_Scripts/Systems/Generated/LocalizationKeyStrings.cs", mappingBuilder.ToString());
+        File.WriteAllText(outputFolder + "/LocalizationKeys.cs", enumBuilder.ToString());
+        File.WriteAllText(outputFolder + "/LocalizationKeyStrings.cs", mappingBuilder.ToString());
     }
 
 }

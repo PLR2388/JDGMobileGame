@@ -34,6 +34,9 @@ public interface ICardPlacementService
     /// <returns>True if placement was successful, false otherwise.</returns>
     bool PlaceFieldCard(InGameFieldCard card);
 
+    /// <summary>Lays a field card from the current player's hand on the current player's side, or on the opponent's side when <paramref name="onOpponentSide"/> is true. False when that side already holds a field card.</summary>
+    bool PlaceFieldCardOnSide(InGameFieldCard card, bool onOpponentSide);
+
     /// <summary>
     /// Checks if an equipment card can be placed and returns valid targets.
     /// </summary>

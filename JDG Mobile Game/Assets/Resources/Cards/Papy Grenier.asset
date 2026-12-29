@@ -13,17 +13,17 @@ MonoBehaviour:
   m_Name: Papy Grenier
   m_EditorClassIdentifier: 
   title: Papy Grenier
-  description: "Et la description de la carte \xE7a sera pour une prochaine fois."
+  description: "Et la description de la carte, \xE7a sera pour une prochaine fois."
   detailedDescription: "Cette carte ne peut rester qu'un seul tour sur le terrain
     avant d'aller directement \xE0 la poubelle jaune. Le tour fini, vous pouvez ajouter
-    \xE0 votre main une carte \" La Mort \" depuis votre pioche."
+    \xE0 votre main une carte \xAB La Mort \xBB depuis votre pioche."
   type: 4
   materialCard: {fileID: 2100000, guid: 6bbe4f31efd733e429cd67cfe07d2ebe, type: 2}
   collector: 0
   _invocationCardStats:
     Attack: 4
     Defense: 2
-    Families: 04000000
+    Families: 05000000
     AffectedByEffect: 1
   Conditions: 
   Abilities: 2b0000002c000000

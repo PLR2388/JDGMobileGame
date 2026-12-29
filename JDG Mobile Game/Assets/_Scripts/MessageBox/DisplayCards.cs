@@ -6,6 +6,7 @@ using System.Collections.Specialized;
 using Cards;
 using JDG.Infrastructure.Cards;
 using UnityEngine;
+using UnityEngine.UI;
 using VContainer;
 using JDG.Application.Services;
 
@@ -72,12 +73,26 @@ public class DisplayCards : MonoBehaviour
     /// </summary>
     private void OnDestroy()
     {
+        ReleaseCards();
+        _cardsList.CollectionChanged -= CardList_CollectionChanged;
+    }
+
+    /// <summary>
+    /// Phase 167: Gives every card object of this window back to the pool. Must run before the window is
+    /// destroyed, otherwise Unity destroys the card objects with their parent. A second call does nothing.
+    /// </summary>
+    public void ReleaseCards()
+    {
+        // The pool goes with its scene, and the cards of the window with them
+        var holder = gameObject.scene.isLoaded ? _cardPoolService?.CardPoolHolder : null;
         foreach (var cardGameObject in associatedGameObject)
         {
+            if (cardGameObject == null) continue;
+
             // Phase 9: Use injected service instead of CardPoolManager.Instance
-            if (_cardPoolService?.CardPoolHolder != null)
+            if (holder != null)
             {
-                cardGameObject.transform.SetParent(_cardPoolService.CardPoolHolder, true);
+                cardGameObject.transform.SetParent(holder, false);
             }
 
             // Phase 9: Use injected service instead of CardSelectionManager.Instance
@@ -86,7 +101,6 @@ public class DisplayCards : MonoBehaviour
             cardGameObject.SetActive(false);
         }
         associatedGameObject.Clear();
-        _cardsList.CollectionChanged -= CardList_CollectionChanged;
     }
 
     /// <summary>
@@ -114,7 +128,7 @@ public class DisplayCards : MonoBehaviour
 
             if (newCardObject != null)
             {
-                newCardObject.transform.SetParent(transform, true);
+                newCardObject.transform.SetParent(transform, false);
                 newCardObject.SetActive(true);
                 associatedGameObject.Add(newCardObject);
 #if UNITY_EDITOR
@@ -173,6 +187,8 @@ public class DisplayCards : MonoBehaviour
     private void UpdateRectSize()
     {
         var rectTransform = GetComponent<RectTransform>();
-        rectTransform.sizeDelta = new Vector2(300 * _cardsList.Count, rectTransform.sizeDelta.y);
+        var grid = GetComponent<GridLayoutGroup>();
+        // The very width of the row: the window centres a list narrower than itself, and a longer one ends at its last card
+        rectTransform.sizeDelta = new Vector2((grid.cellSize.x + grid.spacing.x) * _cardsList.Count - grid.spacing.x, rectTransform.sizeDelta.y);
     }
 }

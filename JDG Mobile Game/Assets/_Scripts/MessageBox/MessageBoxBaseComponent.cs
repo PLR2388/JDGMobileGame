@@ -37,6 +37,23 @@ public static class MessageBoxBaseComponentExtensions
     /// Phase 39: Set once at initialization to remove LocalizationSystem.Instance calls.
     /// </summary>
     public static ILocalizationService LocalizationService { get; set; }
+
+    // The screen on which a window of the prefab has its size
+    private const float ReferenceWidth = 2340f;
+
+    /// <summary>
+    /// Puts a window in the middle of the canvas, at the same share of the width of every screen.
+    /// </summary>
+    public static void PlaceWindow(GameObject window, Transform canvas)
+    {
+        var rect = (RectTransform)window.transform;
+        rect.SetParent(canvas, false);
+        rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(0.5f, 0.5f);
+        rect.anchoredPosition = Vector2.zero;
+        var root = (RectTransform)canvas.GetComponentInParent<Canvas>().rootCanvas.transform;
+        rect.localScale = Vector3.one * (root.rect.width / ReferenceWidth);
+    }
+
     /// <summary>
     /// Finds a child transform within a parent game object based on the child's name.
     /// </summary>
@@ -57,9 +74,15 @@ public static class MessageBoxBaseComponentExtensions
     public static void SetValueGameObject(this IMessageBoxBaseComponent baseComponent, GameObject newGameObject, UIConfig config)
     {
         SetTitleText(newGameObject, config.Title);
-        ConfigureButton(newGameObject, MessageBoxBaseComponentConstants.PositiveButton, config.ShowPositiveButton, LocalizationKeys.BUTTON_YES);
+        var box = config as MessageBoxConfig;
+        ConfigureButton(newGameObject, MessageBoxBaseComponentConstants.PositiveButton, config.ShowPositiveButton, LocalizationKeys.BUTTON_YES, box?.PositiveButtonText);
         ConfigureButton(newGameObject, MessageBoxBaseComponentConstants.OkButton, config.ShowOkButton, LocalizationKeys.BUTTON_OK);
-        ConfigureButton(newGameObject, MessageBoxBaseComponentConstants.NegativeButton, config.ShowNegativeButton, LocalizationKeys.BUTTON_NO);
+        ConfigureButton(newGameObject, MessageBoxBaseComponentConstants.NegativeButton, config.ShowNegativeButton, LocalizationKeys.BUTTON_NO, box?.NegativeButtonText);
+
+        // Alone, "Oui" or "Non" stands in the middle, where "Ok" does
+        if (config.ShowOkButton || config.ShowPositiveButton == config.ShowNegativeButton) return;
+        var only = config.ShowPositiveButton ? MessageBoxBaseComponentConstants.PositiveButton : MessageBoxBaseComponentConstants.NegativeButton;
+        FindChildTransform(newGameObject, only).localPosition = FindChildTransform(newGameObject, MessageBoxBaseComponentConstants.OkButton).localPosition;
     }
     
     /// <summary>
@@ -71,6 +94,7 @@ public static class MessageBoxBaseComponentExtensions
     {
         var titleTextTransform = FindChildTransform(parent, MessageBoxBaseComponentConstants.TitleText);
         var titleText = titleTextTransform.GetComponent<TextMeshProUGUI>();
+        titleText.textPreprocessor = new FrenchSpacing();
         titleText.text = title;
     }
     
@@ -82,7 +106,8 @@ public static class MessageBoxBaseComponentExtensions
     /// <param name="buttonName">The name of the button within the game object.</param>
     /// <param name="setActive">Determines whether the button should be visible or not.</param>
     /// <param name="localizationKey">The localization key for the button's text.</param>
-    private static void ConfigureButton(GameObject parent, string buttonName, bool setActive, LocalizationKeys localizationKey)
+    /// <param name="text">F67: text shown instead of the localized one when not null.</param>
+    private static void ConfigureButton(GameObject parent, string buttonName, bool setActive, LocalizationKeys localizationKey, string text = null)
     {
         var buttonTransform = FindChildTransform(parent, buttonName);
         var buttonText = buttonTransform.GetComponentInChildren<TextMeshProUGUI>();
@@ -95,7 +120,7 @@ public static class MessageBoxBaseComponentExtensions
                 "MessageBoxBaseComponentExtensions.LocalizationService is not set. " +
                 "Ensure LegacySystemInitializer.Initialize() is called before using message box components.");
         }
-        buttonText.text = LocalizationService.GetLocalizedValue(localizationKey.ToString());
+        buttonText.text = text ?? LocalizationService.GetLocalizedValue(localizationKey.ToString());
 
         button.SetActive(setActive);
     }

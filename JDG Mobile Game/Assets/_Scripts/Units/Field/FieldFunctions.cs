@@ -1,5 +1,6 @@
 ﻿using System;
 using JDG.Application;
+using JDG.Application.Services;
 using JDG.Domain;
 using JDG.Domain.Enums;
 using JDG.Domain.Events;
@@ -27,16 +28,28 @@ namespace Cards.FieldCards
         private IEventBus _eventBus;
         private IDisposable _fieldPlayRequestedSubscription;
 
+        // F67: the side question
+        private ICardCollectionService _cardCollectionService;
+        private IDialogService _dialogService;
+        private ICanvasProvider _canvasProvider;
+
         /// <summary>
         /// Phase 156: Added null checks for injected dependencies.
         /// </summary>
         [Inject]
-        public void Construct(ICardPlacementService cardPlacementService, IEventBus eventBus)
+        public void Construct(ICardPlacementService cardPlacementService, IEventBus eventBus,
+            ICardCollectionService cardCollectionService, IDialogService dialogService, ICanvasProvider canvasProvider)
         {
             _cardPlacementService = cardPlacementService ?? throw new System.ArgumentNullException(
                 nameof(cardPlacementService), "FieldFunctions requires ICardPlacementService");
             _eventBus = eventBus ?? throw new System.ArgumentNullException(
                 nameof(eventBus), "FieldFunctions requires IEventBus for event subscriptions");
+            _cardCollectionService = cardCollectionService ?? throw new System.ArgumentNullException(
+                nameof(cardCollectionService), "FieldFunctions requires ICardCollectionService");
+            _dialogService = dialogService ?? throw new System.ArgumentNullException(
+                nameof(dialogService), "FieldFunctions requires IDialogService");
+            _canvasProvider = canvasProvider ?? throw new System.ArgumentNullException(
+                nameof(canvasProvider), "FieldFunctions requires ICanvasProvider");
         }
 
         /// <summary>
@@ -78,8 +91,53 @@ namespace Cards.FieldCards
         /// <param name="fieldCard">The field card to be placed on the field.</param>
         private void PutFieldCard(InGameFieldCard fieldCard)
         {
-            bool success = _cardPlacementService.PlaceFieldCard(fieldCard);
+            var own = _cardCollectionService.GetCurrentPlayerCards();
+            var other = _cardCollectionService.GetOpponentPlayerCards();
 
+            // F67: a field card can be laid on a free side only, either one. The tutorial plays its own script.
+            if (TutorialScene.IsActive || (own.FieldCard == null && other.FieldCard != null))
+            {
+                AfterLay(fieldCard, _cardPlacementService.PlaceFieldCard(fieldCard));
+            }
+            else if (own.FieldCard == null)
+            {
+                _dialogService.ShowMessageBox(_canvasProvider.GetGameCanvas(), new MessageBoxOptions
+                {
+                    Title = Text(LocalizationKeys.QUESTION_TITLE),
+                    Message = Text(LocalizationKeys.QUESTION_FIELD_SIDE_MESSAGE),
+                    ShowPositiveButton = true,
+                    PositiveButtonText = Text(LocalizationKeys.BUTTON_MY_FIELD),
+                    ShowNegativeButton = true,
+                    NegativeButtonText = Text(LocalizationKeys.BUTTON_OPPONENT_FIELD),
+                    OnPositive = () => AfterLay(fieldCard, _cardPlacementService.PlaceFieldCardOnSide(fieldCard, false)),
+                    OnNegative = () => AfterLay(fieldCard, _cardPlacementService.PlaceFieldCardOnSide(fieldCard, true))
+                });
+            }
+            else if (other.FieldCard == null)
+            {
+                _dialogService.ShowMessageBox(_canvasProvider.GetGameCanvas(), new MessageBoxOptions
+                {
+                    Title = Text(LocalizationKeys.QUESTION_TITLE),
+                    Message = Text(LocalizationKeys.QUESTION_FIELD_ON_OPPONENT_SIDE_MESSAGE),
+                    ShowPositiveButton = true,
+                    ShowNegativeButton = true,
+                    OnPositive = () => AfterLay(fieldCard, _cardPlacementService.PlaceFieldCardOnSide(fieldCard, true)),
+                    OnNegative = () => { } // the card stays in the hand
+                });
+            }
+            else
+            {
+                // Both sides hold a field card: PlaceFieldCard returns false, as before.
+                AfterLay(fieldCard, _cardPlacementService.PlaceFieldCard(fieldCard));
+            }
+        }
+
+        // MessageBoxBaseComponentExtensions.LocalizationService is what the message box itself reads its buttons from.
+        private static string Text(LocalizationKeys key) =>
+            MessageBoxBaseComponentExtensions.LocalizationService.GetLocalizedValue(key);
+
+        private void AfterLay(InGameFieldCard fieldCard, bool success)
+        {
             if (success)
             {
                 // Hide mini card menu on successful placement

@@ -161,7 +161,9 @@ namespace JDG.Infrastructure.Services
 
         public async Task<bool> ShowConfirmAsync(string message)
         {
-            return await ShowMessageBoxAsync("Confirm", message, MessageBoxType.YesNo);
+            return await ShowMessageBoxAsync(
+                MessageBoxBaseComponentExtensions.LocalizationService.GetLocalizedValue(LocalizationKeys.ACTION_CONFIRM_TITLE.ToString()),
+                message, MessageBoxType.YesNo);
         }
 
         public async Task ShowInfoAsync(string message)
@@ -194,7 +196,9 @@ namespace JDG.Infrastructure.Services
                 showPositiveButton: options.ShowPositiveButton,
                 positiveAction: options.OnPositive != null ? new UnityEngine.Events.UnityAction(options.OnPositive) : null,
                 showNegativeButton: options.ShowNegativeButton,
-                negativeAction: options.OnNegative != null ? new UnityEngine.Events.UnityAction(options.OnNegative) : null
+                negativeAction: options.OnNegative != null ? new UnityEngine.Events.UnityAction(options.OnNegative) : null,
+                positiveButtonText: options.PositiveButtonText,
+                negativeButtonText: options.NegativeButtonText
             );
 
             // Phase 144: Add null check for MessageBox
@@ -322,7 +326,14 @@ namespace JDG.Infrastructure.Services
                 negativeAction: options.OnNegative != null ? new UnityEngine.Events.UnityAction(options.OnNegative) : null,
                 numberCardSelection: options.NumberCardSelection,
                 showOrder: options.ShowOrder
-            );
+            )
+            {
+                LookOnly = options.NumberCardSelection == 0,
+                Accepts = options.Accepts == null ? null : card => options.Accepts(card),
+                KeepCardsOnClose = options.KeepCardsOnClose,
+                OnMissingChoice = () => WarnThatAChoiceIsMissing(canvas, options.NumberCardSelection),
+                OnRefusedChoice = () => Warn(canvas, options.RefusedMessage)
+            };
 
             // Phase 134: Add null check for CardSelector
             if (CardSelector == null)
@@ -332,6 +343,21 @@ namespace JDG.Infrastructure.Services
                 return;
             }
             CardSelector.CreateCardSelection(canvasTransform, config);
+        }
+
+        private void Warn(object canvas, string message) =>
+            ShowWarning(canvas, MessageBoxBaseComponentExtensions.LocalizationService.GetLocalizedValue(LocalizationKeys.WARNING_TITLE.ToString()), message);
+
+        /// <summary>
+        /// The one answer of every choice window to a confirmation without its cards.
+        /// </summary>
+        private void WarnThatAChoiceIsMissing(object canvas, int number)
+        {
+            var text = MessageBoxBaseComponentExtensions.LocalizationService;
+            Warn(canvas,
+                number == 1
+                    ? text.GetLocalizedValue(LocalizationKeys.WARNING_MUST_CHOOSE_CARD.ToString())
+                    : string.Format(text.GetLocalizedValue(LocalizationKeys.WARNING_MUST_CHOOSE_CARDS.ToString()), number));
         }
 
         /// <summary>

@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   title: Canard-signal
   description: La justice m'appelle !
-  detailedDescription: "Si vous n'avez pas de carte INVOCATION sur votre terrain
+  detailedDescription: "Si vous n'avez pas de cartes INVOCATION sur votre terrain
     et qu'une INVOCATION adverse attaque directement vos \xE9toiles de vie, vous
     pouvez faire l'invocation sp\xE9ciale sur votre terrain d'une carte INVOCATION
     de votre choix depuis votre main ou votre pioche pour faire barrage \xE0 cette

@@ -27,7 +27,7 @@ namespace OnePlayer
         [SerializeField] private HighlightElement element;
 
         private const float PulseDuration = 0.5f;
-        private static readonly Color PulseColor = Color.green;
+        private static readonly Color PulseColor = new Color(0f, 4f, 0f, 0.25f); // brighter than green, so that a green zone pulses too; the name of the zone and its cards are read through it
 
         private bool isActivated;
         private bool waitEndTurn = true;
@@ -54,6 +54,8 @@ namespace OnePlayer
         private void Awake()
         {
             meshRenderer = GetComponent<MeshRenderer>();
+            // The plane pulses over the cards of its zone
+            meshRenderer.sortingOrder = PhysicalCardDisplay.TopSortingOrder + 1;
         }
 
         /// <summary>
@@ -72,6 +74,13 @@ namespace OnePlayer
         private void OnDestroy()
         {
             _highlightSubscription?.Dispose();
+        }
+
+        // The pulse stops with its object: it starts again from its beginning when the object comes back
+        private void OnDisable()
+        {
+            meshRenderer.material.color = Color.clear;
+            waitEndTurn = true;
         }
 
         /// <summary>
@@ -99,7 +108,7 @@ namespace OnePlayer
         /// <summary>
         /// Handles the visual update of the highlight effect every frame.
         /// </summary>
-        void Update()
+        private void LateUpdate() // after the coroutine and the touches of the frame: a highlight switched off is never drawn lit
         {
             if (isActivated)
             {
@@ -123,7 +132,7 @@ namespace OnePlayer
         {
             waitEndTurn = false;
             yield return new WaitForSeconds(PulseDuration);
-            meshRenderer.material.color = PulseColor;
+            if (isActivated) meshRenderer.material.color = PulseColor; // the highlight may have gone off during the wait
             yield return new WaitForSeconds(PulseDuration);
             meshRenderer.material.color = Color.clear;
             waitEndTurn = true;

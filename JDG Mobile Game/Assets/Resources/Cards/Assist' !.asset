@@ -15,7 +15,7 @@ MonoBehaviour:
   title: Assist' !
   description: New challenger !
   detailedDescription: "Vous permet d'\xE9changer par invocation sp\xE9ciale une
-    carte INVOCATION de votre terrain contrre une autre carte INVOCATION de votre
+    carte INVOCATION de votre terrain contre une autre carte INVOCATION de votre
     main."
   type: 0
   materialCard: {fileID: 2100000, guid: c4780c1f0917b4f4094fffb760c4c644, type: 2}

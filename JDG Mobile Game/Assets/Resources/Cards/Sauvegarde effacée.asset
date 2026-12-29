@@ -15,7 +15,7 @@ MonoBehaviour:
   title: "Sauvegarde effac\xE9e"
   description: "C'est g\xE9nial ! J'ai h\xE2te de tout recommencer !"
   detailedDescription: "Si votre adversaire inflige des d\xE9g\xE2ts \xE0 vos \xE9toiles
-    de vie, ces d\xE9g\xE2ts sont annul\xE9s et toutes les cartes qu'il a jou\xE9
+    de vie, ces d\xE9g\xE2ts sont annul\xE9s et toutes les cartes qu'il a jou\xE9es
     ce tour vont directement \xE0 la poubelle jaune."
   type: 0
   materialCard: {fileID: 2100000, guid: 618ebd11d5dcbdd4785eca92de543093, type: 2}

@@ -14,6 +14,9 @@ using OnePlayer.DialogueBox;
 using UnityEngine;
 using VContainer;
 using VContainer.Unity;
+using IPlayerRepository = JDG.Application.Repositories.IPlayerRepository;
+using PlayerRepository = JDG.Infrastructure.Repositories.PlayerRepository;
+using ScreenPlayerMirror = JDG.Bridge.ScreenPlayerMirror;
 
 namespace JDG.DI
 {
@@ -275,6 +278,8 @@ namespace JDG.DI
                         "Ensure DialogService is properly registered in SharedServicesScope.");
                 }
                 dialogService.SetDialogComponents(messageBox, cardSelector);
+                // The async message boxes (the Fistiland question before the draw) need the canvas: without it they log an error and answer no.
+                dialogService.SetCanvas(canvas.transform);
 #if UNITY_EDITOR
                 Debug.Log("GameSceneScope: Set dialog components on DialogService from parent scope");
 #endif
@@ -307,8 +312,8 @@ namespace JDG.DI
             builder.Register<IRaycastService, RaycastService>(Lifetime.Scoped);
 
             // Services that need PlayerCardManagers (player1 and player2)
-            // Note: Using InstanceID sort to maintain backwards-compatible order
-            var playerCardManagers = FindObjectsByType<PlayerCardManager>(FindObjectsSortMode.InstanceID);
+            // Player one first, as the PlayerCards of each manager says (never the order Unity returns objects in)
+            var playerCardManagers = PlayerCardManager.FindInPlayerOrder();
             if (playerCardManagers.Length < 2)
             {
                 var errorMessage = $"GameSceneScope: Expected 2 PlayerCardManagers, found {playerCardManagers.Length}. " +
@@ -317,9 +322,14 @@ namespace JDG.DI
                 throw new System.InvalidOperationException(errorMessage);
             }
 
-            // PlayerCardManagers are ordered by scene hierarchy - player 1 first
+            // Player one first: see PlayerCardManager.FindInPlayerOrder()
             var player1CardManager = playerCardManagers[0];
             var player2CardManager = playerCardManagers[1];
+
+            // F58: the card rules, choice windows and lifetimes of the effect cards carried out on the screen
+            // F64: also the four cards Bloue touche, Quart de smiley sur la main, Filtre dégueulasse FMV and
+            // Convocation au lycée; it takes the IAbilityExecutor singleton of the root scope (field bonus, field family)
+            builder.Register<IEffectCardScreen, EffectCardScreen>(Lifetime.Scoped);
 
             // ITurnService - depends on GameStateService, PlayerCardManagers, IPlayerStatusProvider, ICardSyncService, Transform
             // Phase 151: Added ICardSyncService for SourceCard conversion in ability contexts
@@ -327,6 +337,8 @@ namespace JDG.DI
             // 1. GameSceneScope (LifetimeScope) is destroyed on scene unload
             // 2. VContainer disposes the container, releasing these lambdas
             // 3. Services are Scoped lifetime, destroyed with the container
+            // F64: the effect card screen is the last-but-one argument: TurnService.HandleEndTurn calls its OnTurnEnd
+            // (Convocation au lycée asks whether it is kept) and OnTurnStart moves the cards whose time ends.
             builder.Register<ITurnService>(container =>
             {
                 return new TurnService(
@@ -335,7 +347,9 @@ namespace JDG.DI
                     player2CardManager,
                     container.Resolve<IPlayerStatusProvider>(),
                     container.Resolve<ICardSyncService>(),
-                    container.Resolve<Transform>()
+                    container.Resolve<Transform>(),
+                    container.Resolve<IEffectCardScreen>(),
+                    container.Resolve<IInvocationCardScreen>()
                 );
             }, Lifetime.Scoped);
 
@@ -343,10 +357,26 @@ namespace JDG.DI
             // Phase 156: Same safety note as ITurnService above
             builder.Register<ICardDrawService>(container =>
             {
+                // F59: the dialog service and the texts are for the Fistiland question before the draw
                 return new CardDrawService(
                     container.Resolve<GameStateService>(),
                     player1CardManager,
-                    player2CardManager
+                    player2CardManager,
+                    container.Resolve<IDialogService>(),
+                    container.Resolve<ILocalizationService>(),
+                    container.Resolve<Transform>()
+                );
+            }, Lifetime.Scoped);
+
+            // F57: what the two PlayerCards and the life points show, as the players of IPlayerRepository.
+            // Attached to the repository in the build callback below. Disposing it detaches it.
+            builder.Register<ScreenPlayerMirror>(container =>
+            {
+                return new ScreenPlayerMirror(
+                    player1CardManager.GetComponent<PlayerCards>(),
+                    player2CardManager.GetComponent<PlayerCards>(),
+                    container.Resolve<IPlayerService>(),
+                    container.Resolve<IPlayerRepository>() as PlayerRepository
                 );
             }, Lifetime.Scoped);
 
@@ -363,6 +393,21 @@ namespace JDG.DI
 #if UNITY_EDITOR
                 Debug.Log("GameSceneScope: Injecting dependencies into scene MonoBehaviours...");
 #endif
+
+                // F57: a game starts with its two players at full life, and the players of IPlayerRepository
+                // follow the screen from now on (before PlayerStatus reads its life points in Start).
+                container.Resolve<IPlayerService>().ResetPlayers();
+
+                // F58: GameStateService is a singleton of the shared scope, so a game would start with the phase, turn
+                // and current player the previous game ended on (GameLoop.Draw expects Draw, turn 0, player one).
+                container.Resolve<GameStateService>().ResetGame();
+                var playerRepository = container.Resolve<IPlayerRepository>() as PlayerRepository;
+                if (playerRepository == null)
+                {
+                    throw new System.InvalidOperationException(
+                        "GameSceneScope: IPlayerRepository is not a PlayerRepository; the players of the game cannot follow the screen.");
+                }
+                playerRepository.Attach(container.Resolve<ScreenPlayerMirror>());
 
                 // ============================================
                 // CRITICAL ORDER DEPENDENCY - DO NOT REORDER
@@ -418,6 +463,8 @@ namespace JDG.DI
                 InjectAllOfType<HightLightText>(container);
                 InjectAllOfType<TutoInGameMenuScript>(container);
 
+                ForAllOfType<InGameMenuScript>(menu => ForAllOfType<GameLoop>(loop => loop.SetCardMenu(menu)));
+
                 // Phase 155: Log summary of any injection failures
                 LogInjectionSummary();
 
@@ -430,6 +477,11 @@ namespace JDG.DI
         // Phase 155: Track injection failures for summary logging
         private int _injectionFailureCount = 0;
         private readonly System.Collections.Generic.List<string> _failedInjections = new System.Collections.Generic.List<string>();
+
+        private static void ForAllOfType<T>(System.Action<T> action) where T : Component
+        {
+            foreach (var component in FindObjectsByType<T>(FindObjectsInactive.Include, FindObjectsSortMode.None)) action(component);
+        }
 
         private void InjectAllOfType<T>(IObjectResolver container) where T : Component
         {
@@ -544,6 +596,17 @@ namespace JDG.DI
             {
                 var canvasProvider = Container?.Resolve<CanvasProviderService>();
                 canvasProvider?.ClearCanvas();
+            }
+            catch (System.Exception)
+            {
+                // Container might already be disposed, which is fine
+            }
+
+            // F57: the mirror follows the PlayerCards of this scene; once they go, the repository must stop reading them.
+            // Disposing twice (the container disposes it too) does nothing.
+            try
+            {
+                Container?.Resolve<ScreenPlayerMirror>()?.Dispose();
             }
             catch (System.Exception)
             {

@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: Musique de Mega Drive
   m_EditorClassIdentifier: 
   title: Musique de Mega Drive
-  description: Mes oreilles viennent de vomir je crois.
+  description: Mes oreilles viennent de vomir, je crois.
   detailedDescription: "Votre adversaire perd 2,5 \xE9toiles de vie pour chaque carte
     INVOCATION pr\xE9sente sur son terrain."
   type: 1
@@ -22,4 +22,4 @@ MonoBehaviour:
   lifeTime: 1
   checkTurn: 0
   affectPv: -2.5
-  EffectAbilities: 0e000000
+  EffectAbilities: 0f000000

@@ -9,7 +9,7 @@ namespace JDG.Application.Abilities.Implementations
     /// Field ability that gives ATK/DEF bonus to family members.
     /// Migrated from EarnATKDEFForFamilyAbility.
     /// </summary>
-    public class FamilyBoostFieldAbility : IAbility, IPassiveAbility
+    public class FamilyBoostFieldAbility : IAbility, IPassiveAbility, IRevertibleAbility
     {
         private readonly IPlayerRepository _playerRepository;
         private readonly CardFamily _targetFamily;
@@ -36,6 +36,10 @@ namespace JDG.Application.Abilities.Implementations
 
         public bool CanActivate(AbilityContext context)
         {
+            // With a target card the ability acts on that card alone, when it is of the family.
+            if (context.TargetCard != null)
+                return context.TargetCard.Families != null && context.TargetCard.Families.Contains(_targetFamily);
+
             var player = _playerRepository.GetPlayer(context.CurrentPlayerId);
             return player != null && player.Field.Any(c =>
                 c.Families != null && c.Families.Contains(_targetFamily));
@@ -43,6 +47,13 @@ namespace JDG.Application.Abilities.Implementations
 
         public AbilityResult Execute(AbilityContext context)
         {
+            // With a target card: only that card, and the player is not saved (the caller syncs the card).
+            if (context.TargetCard != null)
+            {
+                context.TargetCard.ModifyStats(_attackBonus, _defenseBonus);
+                return AbilityResult.Success($"Boosted {context.TargetCard.Title}");
+            }
+
             var player = _playerRepository.GetPlayer(context.CurrentPlayerId);
             if (player == null)
                 return AbilityResult.Failure("Player not found");
@@ -58,6 +69,15 @@ namespace JDG.Application.Abilities.Implementations
 
             _playerRepository.SavePlayer(player);
             return AbilityResult.Success($"Boosted {familyCards.Count} {_targetFamily} cards");
+        }
+
+        public AbilityResult Revert(AbilityContext context)
+        {
+            if (context.TargetCard == null)
+                return AbilityResult.Failure("No target card");
+
+            context.TargetCard.ModifyStats(-_attackBonus, -_defenseBonus);
+            return AbilityResult.Success($"Took the bonus back from {context.TargetCard.Title}");
         }
     }
 
@@ -169,6 +189,9 @@ namespace JDG.Application.Abilities.Implementations
         public string Description { get; }
         public AbilityTrigger Trigger => AbilityTrigger.Continuous;
 
+        /// <summary>Cards drawn in addition to the usual one.</summary>
+        public int BonusDraws => _bonusDraws;
+
         public DrawBonusFieldAbility(int bonusDraws = 1)
         {
             Name = AbilityName.Default;
@@ -199,6 +222,9 @@ namespace JDG.Application.Abilities.Implementations
 
         public AbilityName Name { get; }
         public string Description { get; }
+
+        /// <summary>The family of the invocations the player can fetch instead of drawing.</summary>
+        public CardFamily TargetFamily => _targetFamily;
 
         public SkipDrawForFamilyCardFieldAbility(
             CardFamily targetFamily,

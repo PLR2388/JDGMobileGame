@@ -13,17 +13,17 @@ MonoBehaviour:
   m_Name: Le voisin
   m_EditorClassIdentifier: 
   title: Le voisin
-  description: C'est bizarre, ce type avait la voix de seb avant.
+  description: C'est bizarre, ce type avait la voix de Seb avant.
   detailedDescription: "Invoquer cette carte sur votre terrain vous permet d'y invoquer
-    \xE9galement au choix une carte \" Joueur du Grenier \" ou \" Seb du Grenier
-    \" depuis votre pioche."
+    \xE9galement au choix une carte \xAB Joueur du Grenier \xBB ou \xAB Seb du Grenier
+    \xBB depuis votre pioche."
   type: 4
   materialCard: {fileID: 2100000, guid: 7ba901c697b351342bf08f58344a3e9e, type: 2}
   collector: 0
   _invocationCardStats:
     Attack: 1.5
     Defense: 2
-    Families: 07000000
+    Families: 08000000
     AffectedByEffect: 1
   Conditions: 
   Abilities: 21000000

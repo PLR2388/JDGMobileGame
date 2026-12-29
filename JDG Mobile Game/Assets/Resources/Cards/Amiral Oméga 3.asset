@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: "Amiral Om\xE9ga 3"
   m_EditorClassIdentifier: 
   title: "Amiral Om\xE9ga 3"
-  description: Pour une bonne digestion !
+  description: Pour une bonne digestion.
   detailedDescription: "Le bonus pour toi, c'est un bon transit intestinal ! F\xE9licitations
     !"
   type: 4
@@ -22,7 +22,7 @@ MonoBehaviour:
   _invocationCardStats:
     Attack: 3
     Defense: 2
-    Families: 0a000000
+    Families: 0b000000
     AffectedByEffect: 1
   Conditions: 
-  Abilities: 3b000000
+  Abilities: 3d000000

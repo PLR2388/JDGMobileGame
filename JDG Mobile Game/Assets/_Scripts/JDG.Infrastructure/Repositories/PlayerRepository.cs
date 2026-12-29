@@ -20,8 +20,38 @@ namespace JDG.Infrastructure.Repositories
             _cardRepository = cardRepository;
         }
 
+        private IPlayerMirror _mirror;
+
+        /// <summary>
+        /// Attaches the screen of a game: GetPlayer reads its players from it and SavePlayer writes them to it.
+        /// Replaces any mirror already attached.
+        /// </summary>
+        public void Attach(IPlayerMirror mirror)
+        {
+            _mirror = mirror;
+        }
+
+        /// <summary>
+        /// Detaches a mirror. Does nothing when it is not the one attached (a newer game may have replaced it).
+        /// </summary>
+        public void Detach(IPlayerMirror mirror)
+        {
+            if (ReferenceEquals(_mirror, mirror))
+                _mirror = null;
+        }
+
         public Player GetPlayer(PlayerId playerId)
         {
+            if (_mirror != null)
+            {
+                var read = _mirror.Read(playerId);
+                if (read != null)
+                {
+                    _players[playerId] = read;
+                    return read;
+                }
+            }
+
             return _players.ContainsKey(playerId) ? _players[playerId] : null;
         }
 
@@ -31,6 +61,7 @@ namespace JDG.Infrastructure.Repositories
                 return;
 
             _players[player.Id] = player;
+            _mirror?.Write(player);
         }
 
         public Player CreatePlayer(PlayerId playerId, CardId[] deckCardIds, int maxHealth = 30)

@@ -484,10 +484,21 @@ namespace JDG.Application.Abilities.Implementations
             Description = $"Deal {damagePerUnit} damage per {calculationType}";
         }
 
+        // 2.1.1: the card can be put down only when what it counts is not 0.
         public bool CanActivate(AbilityContext context)
         {
-            return true;
+            var opponent = _playerRepository.GetPlayer(context.OpponentPlayerId);
+            var player = _playerRepository.GetPlayer(context.CurrentPlayerId);
+            return opponent != null && player != null && CountFor(player, opponent) > 0;
         }
+
+        private int CountFor(JDG.Domain.Entities.Player player, JDG.Domain.Entities.Player opponent) => _calculationType switch
+        {
+            DamageCalculationType.ByPlayerInvocationCount => player.Field.Count,
+            DamageCalculationType.ByOpponentInvocationCount => opponent.Field.Count,
+            DamageCalculationType.ByOpponentHandCount => opponent.Hand.Count,
+            _ => 0
+        };
 
         public AbilityResult Execute(AbilityContext context)
         {
@@ -496,13 +507,7 @@ namespace JDG.Application.Abilities.Implementations
             if (opponent == null || player == null)
                 return AbilityResult.Failure("Player not found");
 
-            int count = _calculationType switch
-            {
-                DamageCalculationType.ByPlayerInvocationCount => player.Field.Count,
-                DamageCalculationType.ByOpponentInvocationCount => opponent.Field.Count,
-                DamageCalculationType.ByOpponentHandCount => opponent.Hand.Count,
-                _ => 0
-            };
+            int count = CountFor(player, opponent);
 
             float totalDamage = count * _damagePerUnit;
             opponent.TakeDamage(totalDamage);

@@ -25,10 +25,13 @@ namespace JDG.PlayMode.Tests
         [SetUp]
         public void SetUp()
         {
-            // Skip these tests when run in EditMode - they require PlayMode for coroutines
-            // Use fully qualified name to avoid conflict with JDG.Application namespace
-            Assume.That(UnityEngine.Application.isPlaying, Is.True,
-                "These tests require PlayMode. Run them via the Test Runner in PlayMode tab.");
+            // These tests need Play Mode, and this assembly is limited to the Editor platform, so Unity runs it in
+            // Edit Mode: there they are ignored, with this reason. (A failed Assume makes a test inconclusive, and
+            // Unity then ends the whole run with code 2, as if a test had failed.)
+            if (!UnityEngine.Application.isPlaying)
+            {
+                Assert.Ignore("Needs Play Mode: this assembly is Editor-only, so Unity runs these tests in Edit Mode.");
+            }
 
             _testObject = new GameObject("TestObject");
         }

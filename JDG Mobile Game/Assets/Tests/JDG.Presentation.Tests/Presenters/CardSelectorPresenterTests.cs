@@ -150,6 +150,24 @@ public class CardSelectorPresenterTests
     }
 
     [Test]
+    public void ShowOpponentSelector_WithEmptyTargets_OkCallsOnCancelledAndShowsNextPhaseButton()
+    {
+        // Arrange
+        var cancelled = false;
+        IReadOnlyList<IInGameCard> emptyList = new List<IInGameCard>();
+
+        // Act - the warning opens, the touch and the button are given back by its OK
+        _presenter.ShowOpponentSelector(emptyList, card => { }, () => cancelled = true);
+        Assert.IsFalse(_nextPhaseButton.activeSelf);
+        Assert.IsNotNull(_dialogService.LastMessageBoxOptions.OnOk);
+        _dialogService.LastMessageBoxOptions.OnOk();
+
+        // Assert
+        Assert.IsTrue(cancelled);
+        Assert.IsTrue(_nextPhaseButton.activeSelf);
+    }
+
+    [Test]
     public void ShowOpponentSelector_HidesNextPhaseButton()
     {
         // Arrange

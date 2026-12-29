@@ -15,14 +15,14 @@ MonoBehaviour:
   title: "Clich\xE9 Raciste"
   description: "En plus elle est m\xEAme pas japonaise."
   detailedDescription: "Invoquer cette carte sur votre terrain vous permet d'y invoquer
-    \xE9galement la carte \" Tentacules \" depuis votre pioche."
+    \xE9galement la carte \xAB Tentacules \xBB depuis votre pioche."
   type: 4
   materialCard: {fileID: 2100000, guid: 40af43125afbf424cb6b1c15f1c751d8, type: 2}
   collector: 0
   _invocationCardStats:
     Attack: 1
     Defense: 1
-    Families: 06000000
+    Families: 07000000
     InvocationConditions: {fileID: 0}
     InvocationStartEffect: {fileID: 11400000, guid: c34966f9469fc684583b687b1af254e3,
       type: 2}

@@ -12,6 +12,9 @@ namespace JDG.Application.Abilities.Implementations
         public abstract AbilityName Name { get; }
         public abstract string Description { get; }
         public virtual bool CanAlwaysBePlaced => false;
+
+        /// <summary>True when the invocation this equipment is on cannot attack (Armure trop lourde).</summary>
+        public virtual bool PreventsAttack => false;
         public virtual AbilityTrigger Trigger => AbilityTrigger.OnEquip;
 
         public abstract bool CanActivate(AbilityContext context);
@@ -56,8 +59,12 @@ namespace JDG.Application.Abilities.Implementations
             if (context.TargetCard == null)
                 return AbilityResult.Failure("No target card");
 
-            context.TargetCard.SetStats(_attack, _defense);
-            return AbilityResult.Success($"Stats set to {_attack}/{_defense}");
+            // A negative value means "no change" (SetATKToOne keeps the defence, SetDefToZero keeps the attack).
+            var current = context.TargetCard.Stats;
+            var attack = _attack < 0 && current.HasValue ? current.Value.Attack : _attack;
+            var defense = _defense < 0 && current.HasValue ? current.Value.Defense : _defense;
+            context.TargetCard.SetStats(attack, defense);
+            return AbilityResult.Success($"Stats set to {attack}/{defense}");
         }
     }
 
@@ -107,15 +114,18 @@ namespace JDG.Application.Abilities.Implementations
     {
         private readonly float _attackMultiplier;
         private readonly float _defenseMultiplier;
+        private readonly bool _preventsAttack;
 
         public override AbilityName Name { get; }
         public override string Description { get; }
+        public override bool PreventsAttack => _preventsAttack;
 
-        public MultiplyStatsEquipmentAbility(float attackMultiplier, float defenseMultiplier)
+        public MultiplyStatsEquipmentAbility(float attackMultiplier, float defenseMultiplier, bool preventsAttack = false)
         {
             Name = AbilityName.Default;
             _attackMultiplier = attackMultiplier;
             _defenseMultiplier = defenseMultiplier;
+            _preventsAttack = preventsAttack;
             Description = $"Multiply ATK by {attackMultiplier}x, DEF by {defenseMultiplier}x";
         }
 
@@ -409,9 +419,9 @@ namespace JDG.Application.Abilities.Implementations
             return new BonusStatsEquipmentAbility(atk, def);
         }
 
-        public MultiplyStatsEquipmentAbility CreateMultiplyStats(float atkMult, float defMult)
+        public MultiplyStatsEquipmentAbility CreateMultiplyStats(float atkMult, float defMult, bool preventsAttack = false)
         {
-            return new MultiplyStatsEquipmentAbility(atkMult, defMult);
+            return new MultiplyStatsEquipmentAbility(atkMult, defMult, preventsAttack);
         }
 
         public ProtectFromDestructionEquipmentAbility CreateProtectFromDestruction()

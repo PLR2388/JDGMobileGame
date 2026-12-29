@@ -34,6 +34,12 @@ namespace Menu
         /// </summary>
         public bool isPlayerOneCardChosen;
 
+        // The game is being loaded: this screen stays as it is until the board appears, and answers no more
+        private bool _gameStarts;
+
+        // The cards player two had chosen before "Retour", kept for the next time
+        private HashSet<Card> playerTwoChoice = new HashSet<Card>();
+
         // Phase 41: Migrated to clean ICardSelectionService
         private JDG.Application.Services.ICardSelectionService _cardSelectionService;
 
@@ -91,6 +97,15 @@ namespace Menu
 #endif
         }
 
+        private void Start()
+        {
+            var list = container.GetComponentInParent<UnityEngine.UI.ScrollRect>(true);
+            if (list == null)
+                list = container.GetComponentInChildren<UnityEngine.UI.ScrollRect>(true);
+            if (list != null && list.GetComponent<CardListSnap>() == null)
+                list.gameObject.AddComponent<CardListSnap>();
+        }
+
         /// <summary>
         /// Checks and counts the selected cards in the deck.
         /// </summary>
@@ -120,26 +135,33 @@ namespace Menu
             _cardSelectionService?.ClearSelection();
         }
 
+        private void AnswerNoMore()
+        {
+            _gameStarts = true;
+            foreach (var card in container.GetComponentsInChildren<OnHover>(true)) card.enabled = false;
+        }
+
         /// <summary>
         /// Verifies and manages the cards chosen by the player.
         /// </summary>
         public void CheckPlayerCards()
         {
+            if (_gameStarts || OpenDialogWindow.AnyOpen) return; // the button stays behind the warning, which needs its answer first
+
             var deck = new List<Card>();
             var numberSelected = CheckCard(deck);
 
             if (numberSelected == DeckConfiguration.MaxDeckCards)
             {
-                // Phase 8: Use injected CardChoiceUIManager instead of .Instance
-                _cardChoiceUIManager.UpdateTitleAndButtonTextForPlayer(isPlayerOneCardChosen);
+                DeselectAllCards(); // before the change of player, which sets the counters back to 0
+                deck = deck.OrderBy(_ => Random.value).ToList(); // the list is in name order and a draw takes the last card
                 if (isPlayerOneCardChosen)
                 {
+                    AnswerNoMore();
                     // Phase 8: Use IAudioService instead of AudioSystem.Instance
                     _audioService?.StopMusic();
                     // Phase 55: Use ISceneLoaderService instead of SceneLoaderSystem
                     _sceneLoaderService.LoadGameScreen();
-                    isPlayerOneCardChosen = false;
-                    _eventBus.Publish(new ChoicePlayerChangedEvent { PlayerIndex = 1 });
 
                     // Phase 62: Use ICardFactory instead of static CardFactory.CreateInGameCard
                     _deckManagementService.Player2DeckCards = deck
@@ -149,6 +171,8 @@ namespace Menu
                 }
                 else
                 {
+                    // Phase 8: Use injected CardChoiceUIManager instead of .Instance
+                    _cardChoiceUIManager.UpdateTitleAndButtonTextForPlayer(false);
                     isPlayerOneCardChosen = true;
                     _eventBus.Publish(new ChoicePlayerChangedEvent { PlayerIndex = 2 });
 
@@ -157,7 +181,7 @@ namespace Menu
                         .Select(card => _cardFactory.CreateCard(card, JDG.Domain.CardOwner.Player1) as InGameCard)
                         .Where(card => card != null)
                         .ToList();
-                    DeselectAllCards();
+                    ChooseAgain(playerTwoChoice);
                 }
             }
             else
@@ -204,6 +228,8 @@ namespace Menu
         /// </summary>
         public void RandomDeck()
         {
+            if (_gameStarts) return;
+
 #if UNITY_EDITOR
             // Debug: Check all dependencies
             Debug.Log($"CardChoice.RandomDeck() called. Checking dependencies:");
@@ -278,6 +304,7 @@ namespace Menu
                 .Select(card2 => _cardFactory.CreateCard(card2, JDG.Domain.CardOwner.Player2) as InGameCard)
                 .Where(card => card != null)
                 .ToList();
+            AnswerNoMore();
             // Phase 8: Use IAudioService instead of AudioSystem.Instance
             _audioService?.StopMusic();
             // Phase 55: Use ISceneLoaderService instead of SceneLoaderSystem
@@ -292,8 +319,9 @@ namespace Menu
             var deck1 = new List<Card>();
             var deck2 = new List<Card>();
 
-            var deck1AllCard = _deckManagementService.Deck1AllCards;
-            var deck2AllCard = _deckManagementService.Deck2AllCards;
+            // Copies: the cards picked below leave their list, and the menu offers these
+            var deck1AllCard = new List<Card>(_deckManagementService.Deck1AllCards);
+            var deck2AllCard = new List<Card>(_deckManagementService.Deck2AllCards);
 
             deck2.Add(GetSpecificCard(CardNames.LycéeMagiqueGeorgesPompidou, deck2AllCard));
             deck1.Add(GetSpecificCard(CardNames.SandrineLePorteManteauExtraterrestre, deck1AllCard));
@@ -366,24 +394,42 @@ namespace Menu
         }
 
         /// <summary>
+        /// Selects cards of the list shown. After ChoicePlayerChangedEvent, which shows the list of the player and sets the counters back to 0.
+        /// </summary>
+        private void ChooseAgain(HashSet<Card> chosen)
+        {
+            foreach (var display in container.GetComponentsInChildren<CardDisplay>().Where(each => chosen.Contains(each.Card)))
+            {
+                _cardSelectionService?.SelectCard(display.InGameCard);
+            }
+        }
+
+        /// <summary>
         /// Handles the back action in the game menu.
         /// Phase 8: Uses injected CardChoiceUIManager instead of .Instance.
         /// </summary>
         public void Back()
         {
+            if (_gameStarts || OpenDialogWindow.AnyOpen) return;
+
             if (isPlayerOneCardChosen)
             {
                 // Phase 8: Use injected CardChoiceUIManager instead of .Instance
                 _cardChoiceUIManager.UpdateTitleAndButtonTextForPlayer(true);
                 isPlayerOneCardChosen = false;
+                var chosen = _deckManagementService.Player1DeckCards.Select(card => card.BaseCard).ToHashSet();
                 // Phase 17-18: Use IDeckManagementService instead of GameState.Instance
                 _deckManagementService.Player1DeckCards = new List<InGameCard>();
+                playerTwoChoice = new HashSet<Card>();
+                CheckCard(playerTwoChoice);
                 DeselectAllCards();
                 _eventBus.Publish(new ChoicePlayerChangedEvent { PlayerIndex = 1 });
+                ChooseAgain(chosen);
             }
             else
             {
                 DeselectAllCards();
+                playerTwoChoice.Clear();
                 // Phase 8: Use injected CardChoiceUIManager instead of .Instance
                 _cardChoiceUIManager.ShowChoiceCardMenu(false);
                 _cardChoiceUIManager.ShowTwoPlayerModeMenu(true);

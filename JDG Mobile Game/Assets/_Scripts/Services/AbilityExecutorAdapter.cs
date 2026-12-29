@@ -25,11 +25,27 @@ namespace Services
         private readonly ICanvasProvider _canvasProvider;
         private readonly ICardSyncService _cardSyncService;
 
-        public AbilityExecutorAdapter(ICanvasProvider canvasProvider, ICardSyncService cardSyncService)
+        /// <summary>F60: the rules of the invocations whose ability acts on the screen. Null: every card as before.</summary>
+        private readonly IInvocationCardScreen _invocationCardScreen;
+
+        /// <summary>F65: works the stars of an invocation out again, in one fixed order.</summary>
+        private readonly StarOrder _starOrder;
+
+        public AbilityExecutorAdapter(
+            ICanvasProvider canvasProvider,
+            ICardSyncService cardSyncService,
+            StarOrder starOrder,
+            IInvocationCardScreen invocationCardScreen = null)
         {
             _canvasProvider = canvasProvider ?? throw new System.ArgumentNullException(nameof(canvasProvider));
             _cardSyncService = cardSyncService ?? throw new System.ArgumentNullException(nameof(cardSyncService));
+            _starOrder = starOrder ?? throw new System.ArgumentNullException(nameof(starOrder));
+            _invocationCardScreen = invocationCardScreen;
         }
+
+        /// <summary>F60: the card is carried out by the screen, so none of its modern abilities runs.</summary>
+        private bool IsScreenCard(InGameInvocationCard card) =>
+            _invocationCardScreen != null && _invocationCardScreen.IsScreenCard(card);
 
         #region Modern Ability Helpers
 
@@ -137,6 +153,85 @@ namespace Services
             }
         }
 
+        /// <summary>
+        /// Syncs the linked domain card back to its invocation and clears the mapping.
+        /// </summary>
+        private void SyncAndClear(DomainCard linked)
+        {
+            _cardSyncService.SyncCardState(linked);
+            _cardSyncService.ClearMapping(linked);
+        }
+
+        #endregion
+
+        #region Field Bonus (F59)
+
+        /// <summary>
+        /// The Continuous abilities of a field card that can be given to one invocation and taken back.
+        /// </summary>
+        private static System.Collections.Generic.List<IAbility> FieldBonusAbilities(InGameFieldCard field)
+        {
+            var bonus = new System.Collections.Generic.List<IAbility>();
+            foreach (var ability in field?.ModernFieldAbilities ?? System.Linq.Enumerable.Empty<IAbility>())
+            {
+                if (ability is IRevertibleAbility &&
+                    ability is IPassiveAbility passive && passive.Trigger == AbilityTrigger.Continuous)
+                    bonus.Add(ability);
+            }
+            return bonus;
+        }
+
+        /// <summary>
+        /// Gives the bonus of a field card to an invocation of its owner, once.
+        /// </summary>
+        private void GiveFieldBonus(InGameFieldCard field, InGameInvocationCard card, CardOwner owner)
+        {
+            if (field == null || card == null || card.FieldBonusFrom != null) return;
+
+            var abilities = FieldBonusAbilities(field);
+            if (abilities.Count == 0) return;
+
+            var context = CreateAbilityContext(field, owner);
+            context.TargetCard = _cardSyncService.CreateLinkedCard(card);
+            if (context.TargetCard == null) return;
+
+            var attackBefore = context.TargetCard.Stats?.Attack ?? 0f;
+            var defenseBefore = context.TargetCard.Stats?.Defense ?? 0f;
+
+            var given = 0;
+            foreach (var ability in abilities)
+            {
+                if (ability.CanActivate(context) && ability.Execute(context).IsSuccess)
+                    given++;
+            }
+
+            // F65: the bonus is kept as an amount; the stars are worked out again in the order
+            var attackGiven = (context.TargetCard.Stats?.Attack ?? 0f) - attackBefore;
+            var defenseGiven = (context.TargetCard.Stats?.Defense ?? 0f) - defenseBefore;
+
+            SyncAndClear(context.TargetCard);
+            if (given == 0) return;
+
+            card.FieldAttack = attackGiven;
+            card.FieldDefense = defenseGiven;
+            card.FieldBonusFrom = field;
+            _starOrder.Recompute(card);
+        }
+
+        /// <summary>
+        /// Takes back from an invocation the bonus it holds, if any. Never skipped.
+        /// F65: the amount is set to 0, the stars are worked out again (no Revert: the amount is what was given).
+        /// </summary>
+        private void TakeFieldBonusBack(InGameInvocationCard card)
+        {
+            if (card?.FieldBonusFrom == null) return;
+
+            card.FieldAttack = 0f;
+            card.FieldDefense = 0f;
+            card.FieldBonusFrom = null;
+            _starOrder.Recompute(card);
+        }
+
         #endregion
 
         #region Death Triggers
@@ -148,6 +243,19 @@ namespace Services
         {
             if (deadCard is InGameInvocationCard concreteDeadCard)
             {
+                // F60: the card is in the yellow bin of its owner (the YellowCards event, not the earlier call of the
+                // combat): the death is counted here, on every path, and the screen carries out the rules of its text.
+                if (_invocationCardScreen != null && ownerCards is PlayerCards owner && owner.YellowCards.Contains(concreteDeadCard))
+                {
+                    concreteDeadCard.IncrementNumberDeaths();
+                    if (_invocationCardScreen.IsScreenCard(concreteDeadCard))
+                    {
+                        _invocationCardScreen.OnSentToYellowBin(concreteDeadCard, ownerCards, opponentCards, _canvasProvider.GetGameCanvas());
+                    }
+                }
+
+                if (IsScreenCard(concreteDeadCard)) return;
+
                 var context = CreateAbilityContext(concreteDeadCard, concreteDeadCard.CardOwner);
                 ExecuteModernAbilities(concreteDeadCard.ModernAbilities, AbilityTrigger.OnDeath, context);
             }
@@ -185,6 +293,8 @@ namespace Services
                 // 2. Trigger existing invocation card abilities on same field
                 foreach (var existingCard in concreteOwner.InvocationCards ?? System.Linq.Enumerable.Empty<InGameInvocationCard>())
                 {
+                    if (IsScreenCard(existingCard)) continue; // F60
+
                     var invocContext = CreateAbilityContext(existingCard, existingCard.CardOwner);
                     ExecuteModernAbilities(existingCard.ModernAbilities, AbilityTrigger.OnCardPlayed, invocContext);
                 }
@@ -199,20 +309,30 @@ namespace Services
                     }
                 }
 
-                // 4. Trigger field card abilities
-                if (concreteOwner.FieldCard != null)
-                {
-                    var fieldContext = CreateAbilityContext(concreteOwner.FieldCard, concreteOwner.FieldCard.CardOwner);
-                    ExecuteModernAbilities(concreteOwner.FieldCard.ModernFieldAbilities, AbilityTrigger.OnCardPlayed, fieldContext);
-                }
+                // 4. F59: the bonus of the owner's field card goes to the added card alone, once. This comes before the
+                // sync of step 5, which matches the cards by title. The put-down is announced twice (the collection
+                // event and CardPlacementService): FieldBonusFrom makes the second call harmless.
+                // F64: Convocation au lycée gives the field family first; Filtre dégueulasse FMV gives no bonus at all.
+                if (EffectCardRules.GivesFieldFamily(concreteOwner))
+                    concreteAdded.Families = EffectCardRules.WithFieldFamily(concreteAdded, concreteOwner.FieldCard.Family);
+                if (!EffectCardRules.FieldEffectsCancelled(concreteOwner, concreteOpponent))
+                    GiveFieldBonus(concreteOwner.FieldCard, concreteAdded,
+                        concreteOwner.IsPlayerOne ? CardOwner.Player1 : CardOwner.Player2);
 
-                // 5. Trigger OnSummon for the added card's modern abilities
-                var summonContext = CreateAbilityContext(concreteAdded, concreteAdded.CardOwner);
-                ExecuteModernAbilities(concreteAdded.ModernAbilities, AbilityTrigger.OnSummon, summonContext);
+                // 5. Trigger OnSummon for the added card's modern abilities (F60: not for a screen card)
+                if (!IsScreenCard(concreteAdded))
+                {
+                    var summonContext = CreateAbilityContext(concreteAdded, concreteAdded.CardOwner);
+                    ExecuteModernAbilities(concreteAdded.ModernAbilities, AbilityTrigger.OnSummon, summonContext);
+                }
 
                 // Phase 143: Sync all field cards after ability executions
                 var ownerPlayerId = PlayerId.FromCardOwner(concreteAdded.CardOwner);
                 _cardSyncService.SyncAllFieldCards(ownerPlayerId, concreteOwner);
+
+                // 6. F60: the bonuses and flags that depend on the board are recomputed for the whole side. This comes
+                // last, after the sync of step 5. The put-down is announced twice; the second call changes nothing.
+                _invocationCardScreen?.OnInvocationAdded(concreteAdded, concreteOwner);
             }
         }
 
@@ -222,6 +342,20 @@ namespace Services
             IPlayerCardCollection opponentCards)
         {
             // Phase 118: Modern abilities don't have a specific OnCardRemoved trigger yet
+            // F59: the card leaves with no bonus of a field card
+            if (removedCard is InGameInvocationCard concreteRemoved)
+            {
+                TakeFieldBonusBack(concreteRemoved);
+
+                // F65: no effect card acts on a card that is off the board
+                concreteRemoved.EffectSteps.Clear();
+
+                // F60: the card gives up its own bonus and the board is recomputed (the opponent is not needed)
+                if (ownerCards != null) _invocationCardScreen?.OnInvocationRemoved(concreteRemoved, ownerCards);
+
+                // F65: off the board, the card has its own stars again
+                _starOrder.Recompute(concreteRemoved);
+            }
         }
 
         public void ExecuteOnFieldCardChanged(
@@ -230,9 +364,44 @@ namespace Services
             IPlayerCardCollection ownerCards,
             IPlayerCardCollection opponentCards)
         {
-            if (oldFieldCard is InGameFieldCard concreteOldField)
+            if (ownerCards is not PlayerCards concreteOwner)
+                return;
+
+            var owner = concreteOwner.IsPlayerOne ? CardOwner.Player1 : CardOwner.Player2;
+            var board = concreteOwner.InvocationCards.ToList();
+
+            // 1. The bonus of the old field card goes back from every invocation of the owner that holds it
+            if (oldFieldCard is InGameFieldCard concreteOld)
             {
-                var context = CreateAbilityContext(concreteOldField, concreteOldField.CardOwner);
+                foreach (var invocation in board)
+                {
+                    if (ReferenceEquals(invocation.FieldBonusFrom, concreteOld))
+                        TakeFieldBonusBack(invocation);
+                }
+            }
+
+            // 1b. F64: Convocation au lycée: every invocation of the owner has the family of the field card
+            // (its own families when there is none)
+            if (EffectCardRules.HoldsFieldFamily(concreteOwner))
+            {
+                foreach (var invocation in board)
+                {
+                    invocation.Families = newFieldCard is InGameFieldCard family
+                        ? EffectCardRules.WithFieldFamily(invocation, family.Family)
+                        : invocation.BaseInvocationCard.BaseInvocationCardStats.Families;
+                }
+            }
+
+            // 2. The bonus of the new one goes to every invocation of the owner that holds none
+            // (F64: none while Filtre dégueulasse FMV cancels the effects of the field cards)
+            if (newFieldCard is InGameFieldCard concreteNew &&
+                !EffectCardRules.FieldEffectsCancelled(concreteOwner, opponentCards))
+            {
+                foreach (var invocation in board)
+                {
+                    if (invocation.FieldBonusFrom == null)
+                        GiveFieldBonus(concreteNew, invocation, owner);
+                }
             }
         }
 
@@ -248,14 +417,14 @@ namespace Services
             {
                 foreach (var invocation in concretePlayer.InvocationCards ?? System.Linq.Enumerable.Empty<InGameInvocationCard>())
                 {
-                    if (invocation is InGameInvocationCard invocationCard)
+                    if (invocation is InGameInvocationCard invocationCard && !IsScreenCard(invocationCard))
                     {
                         var context = CreateAbilityContext(invocationCard, invocationCard.CardOwner);
                         ExecuteModernAbilities(invocationCard.ModernAbilities, AbilityTrigger.OnTurnStart, context);
                     }
                 }
 
-                if (concretePlayer.FieldCard != null)
+                if (concretePlayer.FieldCard != null && !EffectCardRules.FieldEffectsCancelled(concretePlayer, opponentCards))
                 {
                     var fieldContext = CreateAbilityContext(concretePlayer.FieldCard, concretePlayer.FieldCard.CardOwner);
                     ExecuteModernAbilities(concretePlayer.FieldCard.ModernFieldAbilities, AbilityTrigger.OnTurnStart, fieldContext);
@@ -283,14 +452,14 @@ namespace Services
             {
                 foreach (var invocation in concretePlayer.InvocationCards ?? System.Linq.Enumerable.Empty<InGameInvocationCard>())
                 {
-                    if (invocation is InGameInvocationCard invocationCard)
+                    if (invocation is InGameInvocationCard invocationCard && !IsScreenCard(invocationCard))
                     {
                         var context = CreateAbilityContext(invocationCard, invocationCard.CardOwner);
                         ExecuteModernAbilities(invocationCard.ModernAbilities, AbilityTrigger.OnTurnEnd, context);
                     }
                 }
 
-                if (concretePlayer.FieldCard != null)
+                if (concretePlayer.FieldCard != null && !EffectCardRules.FieldEffectsCancelled(concretePlayer, opponentCards))
                 {
                     var fieldContext = CreateAbilityContext(concretePlayer.FieldCard, concretePlayer.FieldCard.CardOwner);
                     ExecuteModernAbilities(concretePlayer.FieldCard.ModernFieldAbilities, AbilityTrigger.OnTurnEnd, fieldContext);
@@ -322,20 +491,14 @@ namespace Services
         {
             if (playerCards is PlayerCards concretePlayer)
             {
-                foreach (var invocation in concretePlayer.InvocationCards ?? System.Linq.Enumerable.Empty<InGameInvocationCard>())
+                // F59: the hand counted is the hand of the equipped invocation's owner, after the change.
+                // F65: the stars are worked out again in the order, never added on top.
+                foreach (var invocationCard in (concretePlayer.InvocationCards ?? System.Linq.Enumerable.Empty<InGameInvocationCard>()).ToList())
                 {
-                    if (invocation is InGameInvocationCard invocationCard &&
-                        invocationCard.EquipmentCard != null)
-                    {
-                        var context = CreateAbilityContext(invocationCard.EquipmentCard, invocationCard.CardOwner);
-                        context.TargetCard = _cardSyncService.CreateLinkedCard(invocationCard);
-                        if (context.TargetCard == null) continue;
+                    var equipment = invocationCard?.EquipmentCard;
+                    if (equipment == null || !HasAbilityOnTrigger(equipment, AbilityTrigger.OnHandChange)) continue;
 
-                        ExecuteModernAbilities(invocationCard.EquipmentCard.ModernEquipmentAbilities, AbilityTrigger.OnHandChange, context);
-
-                        _cardSyncService.SyncCardState(context.TargetCard);
-                        _cardSyncService.ClearMapping(context.TargetCard);
-                    }
+                    _starOrder.Recompute(invocationCard);
                 }
             }
         }
@@ -353,14 +516,15 @@ namespace Services
             if (equipment is InGameEquipmentCard concreteEquipment &&
                 target is InGameInvocationCard concreteTarget)
             {
-                var context = CreateAbilityContext(concreteEquipment, concreteTarget.CardOwner);
-                context.TargetCard = _cardSyncService.CreateLinkedCard(target);
-                if (context.TargetCard == null) return;
+                // F59: the flags the invocation had before, to give back when the equipment leaves
+                concreteEquipment.CanDirectAttackBefore = concreteTarget.CanDirectAttack;
+                concreteEquipment.CantBeAttackBefore = concreteTarget.CantBeAttack;
+                concreteEquipment.CancelEffectBefore = concreteTarget.CancelEffect;
 
-                ExecuteModernAbilities(concreteEquipment.ModernEquipmentAbilities, AbilityTrigger.OnEquip, context);
-
-                _cardSyncService.SyncCardState(context.TargetCard);
-                _cardSyncService.ClearMapping(context.TargetCard);
+                // F65: the callers set the equipment after this call; the stars are worked out with it on the card.
+                // OnEquip, then OnHandChange (with the hand as it is now), are asked by StarOrder.
+                concreteTarget.SetEquipmentCard(concreteEquipment);
+                _starOrder.Recompute(concreteTarget);
             }
         }
 
@@ -373,15 +537,37 @@ namespace Services
             if (equipment is InGameEquipmentCard concreteEquipment &&
                 previousTarget is InGameInvocationCard concreteTarget)
             {
+                // F59: the flags go back
+                concreteTarget.CanDirectAttack = concreteEquipment.CanDirectAttackBefore;
+                concreteTarget.CantBeAttack = concreteEquipment.CantBeAttackBefore;
+                if (concreteTarget.CancelEffect != concreteEquipment.CancelEffectBefore)
+                    concreteTarget.CancelEffect = concreteEquipment.CancelEffectBefore;
+                concreteEquipment.GivenAttack = 0f;
+                concreteEquipment.GivenDefense = 0f;
+
+                // F65: the invocation lets go of the equipment, then the stars are worked out again without it
+                concreteTarget.SetEquipmentCard(null);
+
                 var context = CreateAbilityContext(concreteEquipment, concreteTarget.CardOwner);
                 context.TargetCard = _cardSyncService.CreateLinkedCard(previousTarget);
-                if (context.TargetCard == null) return;
+                if (context.TargetCard != null)
+                {
+                    ExecuteModernAbilities(concreteEquipment.ModernEquipmentAbilities, AbilityTrigger.OnUnequip, context);
+                    SyncAndClear(context.TargetCard);
+                }
 
-                ExecuteModernAbilities(concreteEquipment.ModernEquipmentAbilities, AbilityTrigger.OnUnequip, context);
-
-                _cardSyncService.SyncCardState(context.TargetCard);
-                _cardSyncService.ClearMapping(context.TargetCard);
+                _starOrder.Recompute(concreteTarget);
             }
+        }
+
+        private static bool HasAbilityOnTrigger(InGameEquipmentCard equipment, AbilityTrigger trigger)
+        {
+            foreach (var ability in equipment.ModernEquipmentAbilities ?? System.Linq.Enumerable.Empty<IAbility>())
+            {
+                if (ability is IPassiveAbility passive && passive.Trigger == trigger)
+                    return true;
+            }
+            return false;
         }
 
         #endregion

@@ -13,16 +13,16 @@ MonoBehaviour:
   m_Name: Le Hobbit
   m_EditorClassIdentifier: 
   title: Le Hobbit
-  description: "Ne l'\xE9coutez pas quand il vous dit qu'il est humain !"
+  description: "Ne l'\xE9coutez pas quand il vous dit qu'il est humain."
   detailedDescription: "Invoquer cette carte sur votre terrain vous permet d'ajouter
-    la carte \" For\xEAt des elfes sylvains \" \xE0 votre main depuis votre pioche."
+    la carte \xAB For\xEAt des elfes sylvains \xBB \xE0 votre main depuis votre pioche."
   type: 4
   materialCard: {fileID: 2100000, guid: 0b22a56ed661c7b4582103de667bdd40, type: 2}
   collector: 0
   _invocationCardStats:
     Attack: 2
     Defense: 2
-    Families: 09000000
+    Families: 0a000000
     InvocationConditions: {fileID: 0}
     InvocationStartEffect: {fileID: 11400000, guid: 2958c3ee7068f01488f2055623e96a3c,
       type: 2}
@@ -31,4 +31,4 @@ MonoBehaviour:
     InvocationDeathEffect: {fileID: 0}
     AffectedByEffect: 1
   Conditions: 
-  Abilities: 21000000
+  Abilities: 20000000

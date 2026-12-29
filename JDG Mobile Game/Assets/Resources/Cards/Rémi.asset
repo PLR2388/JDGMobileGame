@@ -13,8 +13,8 @@ MonoBehaviour:
   m_Name: "R\xE9mi"
   m_EditorClassIdentifier: 
   title: "R\xE9mi"
-  description: 'Une suite pour LOL ? MDR '
-  detailedDescription: Sa casquette pourrait presque lui donner un malus, alors 
+  description: 'Une suite pour LOL ? MDR !'
+  detailedDescription: Sa casquette pourrait presque lui donner un malus, alors
     estime-toi heureux de ne simplement pas avoir de bonus !
   type: 4
   materialCard: {fileID: 2100000, guid: ffebe219e7c7fe3499d059caa836ea21, type: 2}
@@ -22,7 +22,7 @@ MonoBehaviour:
   _invocationCardStats:
     Attack: 3
     Defense: 2
-    Families: 01000000
+    Families: 02000000
     AffectedByEffect: 1
   Conditions: 
-  Abilities: 3b000000
+  Abilities: 3d000000

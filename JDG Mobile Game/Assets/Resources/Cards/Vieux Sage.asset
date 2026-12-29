@@ -13,18 +13,18 @@ MonoBehaviour:
   m_Name: Vieux Sage
   m_EditorClassIdentifier: 
   title: Vieux Sage
-  description: "Pour m\xE9diter avec lui, appelez le 0835837512 num\xE9ro payant
-    1,30\u20AC/min."
+  description: "Pour m\xE9diter avec lui, appelez le 0835837512, num\xE9ro payant
+    1,30\xA0\u20AC/min."
   detailedDescription: "Cette carte ne peut \xEAtre invoqu\xE9e directement sur le
-    terrain. Invocable par invocation sp\xE9ciale, ou en sacrifiant la carte \" Seb
-    du grenier \" sur le TERRAIN \" For\xEAt des elfes sylvains \"."
+    terrain. Invocable par invocation sp\xE9ciale, ou en sacrifiant la carte \xAB
+    Seb du Grenier \xBB sur le TERRAIN \xAB For\xEAt des elfes sylvains \xBB."
   type: 4
   materialCard: {fileID: 2100000, guid: 2434d98821f186d4b9811658b1daad4e, type: 2}
   collector: 1
   _invocationCardStats:
     Attack: 4
     Defense: 5
-    Families: 09000000
+    Families: 0a000000
     AffectedByEffect: 1
   Conditions: 1300000007000000
   Abilities: 2e000000

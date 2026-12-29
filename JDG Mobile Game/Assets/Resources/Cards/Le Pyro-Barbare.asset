@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   title: Le Pyro-Barbare
   description: C'est comme L'Enfant De Juron, mais en moins bien.
-  detailedDescription: "Bisous Bob. Et pour la peine ta carte ne fait rien de sp\xE9cial
+  detailedDescription: "Bisous, Bob. Et pour la peine ta carte ne fait rien de sp\xE9cial
     !"
   type: 4
   materialCard: {fileID: 2100000, guid: 7a741dd0e8265aa469ae4dd3a617ac0f, type: 2}
@@ -22,7 +22,7 @@ MonoBehaviour:
   _invocationCardStats:
     Attack: 3
     Defense: 2
-    Families: 09000000
+    Families: 0a000000
     AffectedByEffect: 1
   Conditions: 
-  Abilities: 3b000000
+  Abilities: 3d000000

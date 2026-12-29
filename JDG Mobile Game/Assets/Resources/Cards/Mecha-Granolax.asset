@@ -13,18 +13,18 @@ MonoBehaviour:
   m_Name: Mecha-Granolax
   m_EditorClassIdentifier: 
   title: Mecha-Granolax
-  description: "Se d\xE9place \xE0 bord de sa N.E.M. (Nano-Electro-Machine)."
+  description: "Se d\xE9place \xE0 bord de sa N.E.M. (Nano-\xC9lectro-Machine)."
   detailedDescription: "Cette carte ne peut \xEAtre invoqu\xE9e directement sur le
-    terrain. Invocable uniquement en sacrifiant sur votre terrain une carte \" Granolax
-    \" qui a \xE9t\xE9 ramen\xE9e de la poubelle jaune. Cette carte est insensible
-    aux cartes EFFET jou\xE9es par l'adversaire."
+    terrain. Invocable uniquement en sacrifiant sur votre terrain une carte \xAB
+    Granolax \xBB qui a \xE9t\xE9 ramen\xE9e de la poubelle jaune. Cette carte est
+    insensible aux cartes EFFET jou\xE9es par l'adversaire."
   type: 4
   materialCard: {fileID: 2100000, guid: 223888a459c6e804fac269eead0881c3, type: 2}
   collector: 1
   _invocationCardStats:
     Attack: 5
     Defense: 4
-    Families: 0a000000
+    Families: 0b000000
     AffectedByEffect: 0
   Conditions: 10000000
   Abilities: 27000000

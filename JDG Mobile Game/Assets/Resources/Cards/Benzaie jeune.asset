@@ -15,14 +15,14 @@ MonoBehaviour:
   title: Benzaie jeune
   description: "Wow ! Alors l\xE0 on les voit bien les 16-bits !"
   detailedDescription: "Invoquer cette carte vous permet d'ajouter \xE0 votre main
-    la carte \" Nounours \" depuis votre pioche."
+    la carte \xAB Nounours \xBB depuis votre pioche."
   type: 4
   materialCard: {fileID: 2100000, guid: 8bf7cf77927d69a4487e25150c37c20a, type: 2}
   collector: 0
   _invocationCardStats:
     Attack: 2.5
     Defense: 2.5
-    Families: 03000000
+    Families: 04000000
     InvocationConditions: {fileID: 0}
     InvocationStartEffect: {fileID: 11400000, guid: e7214070992fd49469d973e88bc2369b,
       type: 2}

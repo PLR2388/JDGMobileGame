@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: Quart de smiley sur la main
   m_EditorClassIdentifier: 
   title: Quart de smiley sur la main
-  description: "S'accompagne en g\xE9n\xE9ral d'un dicours sur l'amiti\xE9."
+  description: "S'accompagne en g\xE9n\xE9ral d'un discours sur l'amiti\xE9."
   detailedDescription: "Les \xE9toiles de DEF des cartes INVOCATION de votre adversaire
     sont divis\xE9es par 2 pour ce tour."
   type: 1
@@ -22,4 +22,4 @@ MonoBehaviour:
   lifeTime: 1
   checkTurn: 0
   affectPv: 0
-  EffectAbilities: 13000000
+  EffectAbilities: 14000000

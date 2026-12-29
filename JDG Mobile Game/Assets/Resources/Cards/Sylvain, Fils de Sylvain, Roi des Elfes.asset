@@ -13,8 +13,8 @@ MonoBehaviour:
   m_Name: Sylvain, Fils de Sylvain, Roi des Elfes
   m_EditorClassIdentifier: 
   title: Sylvain, Fils de Sylvain, Roi des Elfes
-  description: "O\xF9 est l'office du tourisme ?"
-  detailedDescription: "Le costume valait 12 \u20AC. C'est s\xFBrement pour \xE7a
+  description: "O\xF9 est l'office de tourisme ?"
+  detailedDescription: "Le costume valait 12\xA0\u20AC. C'est s\xFBrement pour \xE7a
     que cette carte ne m\xE9rite aucun effet bonus."
   type: 4
   materialCard: {fileID: 2100000, guid: 6365160d4669c014ba829d2ec1d7f2ec, type: 2}
@@ -22,7 +22,7 @@ MonoBehaviour:
   _invocationCardStats:
     Attack: 2
     Defense: 3
-    Families: 09000000
+    Families: 0a000000
     AffectedByEffect: 1
   Conditions: 
-  Abilities: 3b000000
+  Abilities: 3d000000

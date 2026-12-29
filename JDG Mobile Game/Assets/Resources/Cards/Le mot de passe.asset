@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   title: Le mot de passe
   description: Moi aussi je perds la boule !
-  detailedDescription: "Aller chercher n'importe quelle carte dans votre pioche ou
+  detailedDescription: "Allez chercher n'importe quelle carte dans votre pioche ou
     votre poubelle jaune pour l'ajouter \xE0 votre main."
   type: 1
   materialCard: {fileID: 2100000, guid: f83339aec693bae48b514fd477c99fbd, type: 2}
@@ -22,4 +22,4 @@ MonoBehaviour:
   lifeTime: 1
   checkTurn: 0
   affectPv: 0
-  EffectAbilities: 0a000000
+  EffectAbilities: 0b000000

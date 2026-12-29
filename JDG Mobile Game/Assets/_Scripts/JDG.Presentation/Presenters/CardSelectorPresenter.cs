@@ -62,7 +62,7 @@ namespace JDG.Presentation.Presenters
             }
             else
             {
-                ShowNoTargetsWarning();
+                ShowNoTargetsWarning(onCancelled);
             }
         }
 
@@ -79,8 +79,12 @@ namespace JDG.Presentation.Presenters
                 ShowNegativeButton = true,
                 OnPositiveSingle = (selectedCard) =>
                 {
-                    onCardSelected?.Invoke(selectedCard as IInGameInvocationCard);
+                    // Nothing chosen: the window stays open, so the turn cannot go on yet
+                    if (selectedCard == null) return;
+
+                    // Before the callback: the attack may hide the button again until its target is chosen
                     EnableNextPhaseButton();
+                    onCardSelected?.Invoke(selectedCard as IInGameInvocationCard);
                 },
                 OnNegative = () =>
                 {
@@ -92,13 +96,19 @@ namespace JDG.Presentation.Presenters
             _dialogService.ShowCardSelector(_canvas, options);
         }
 
-        private void ShowNoTargetsWarning()
+        private void ShowNoTargetsWarning(Action onCancelled)
         {
             var options = new MessageBoxOptions
             {
                 Title = _localizationService.GetLocalizedValue(KEY_WARNING_TITLE),
                 Message = _localizationService.GetLocalizedValue(KEY_WARNING_CANNOT_ATTACK),
-                ShowOkButton = true
+                ShowOkButton = true,
+                // F66: OK gives the touch and the next-phase button back
+                OnOk = () =>
+                {
+                    onCancelled?.Invoke();
+                    EnableNextPhaseButton();
+                }
             };
 
             _dialogService.ShowMessageBox(_canvas, options);

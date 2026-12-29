@@ -15,16 +15,16 @@ MonoBehaviour:
   title: Alpha Man
   description: Est-ce que j'ai l'air de m'appeler Alpha Girl ?
   detailedDescription: "Cette carte ne peut \xEAtre invoqu\xE9e et subsister sur
-    le terrain que si s'y trouve une carte \" Benzaie jeune \" ou \" Benzaie \".
-    Tant que cette carte reste sur le terrain, les cartes INVOCATION adverses ne
-    peuvent pas attaquer d'autre carte que celle-ci."
+    le terrain que si s'y trouve une carte \xAB Benzaie jeune \xBB ou \xAB Benzaie
+    \xBB. Tant que cette carte reste sur le terrain, les cartes INVOCATION adverses
+    ne peuvent pas attaquer d'autre carte que celle-ci."
   type: 4
   materialCard: {fileID: 2100000, guid: e425be3e0c6408542900e2bd7d9c3226, type: 2}
   collector: 0
   _invocationCardStats:
     Attack: 4
     Defense: 3.5
-    Families: 0500000003000000
+    Families: 0600000004000000
     InvocationConditions: {fileID: 11400000, guid: e18178d1a83a0f345bc0832cde355dfe,
       type: 2}
     InvocationStartEffect: {fileID: 0}

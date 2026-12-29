@@ -38,6 +38,10 @@ namespace JDG.Application.Services
         public bool ShowOkButton { get; set; }
         public bool ShowPositiveButton { get; set; }
         public bool ShowNegativeButton { get; set; }
+        /// <summary>Text of the positive button; null shows « Oui ».</summary>
+        public string PositiveButtonText { get; set; }
+        /// <summary>Text of the negative button; null shows « Non ».</summary>
+        public string NegativeButtonText { get; set; }
         public Action OnOk { get; set; }
         public Action OnPositive { get; set; }
         public Action OnNegative { get; set; }
@@ -60,8 +64,17 @@ namespace JDG.Application.Services
         public Action<object> OnPositiveSingle { get; set; }
         public Action<List<object>> OnPositiveMultiple { get; set; }
         public Action OnNegative { get; set; }
+        /// <summary>
+        /// The number of cards to choose; 0: the window only shows its cards. A confirmation with fewer warns the player, leaves
+        /// the window open and calls nothing.
+        /// </summary>
         public int NumberCardSelection { get; set; } = 1;
         public bool ShowOrder { get; set; }
+        /// <summary>When set, Ok with a card it refuses unselects the card and warns with <see cref="RefusedMessage"/>.</summary>
+        public Func<object, bool> Accepts { get; set; }
+        public string RefusedMessage { get; set; }
+        /// <summary>The window does not give its card objects back to the pool when it closes.</summary>
+        public bool KeepCardsOnClose { get; set; }
     }
 
     /// <summary>

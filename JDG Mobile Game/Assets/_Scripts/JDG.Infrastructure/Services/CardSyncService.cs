@@ -71,6 +71,8 @@ namespace JDG.Infrastructure.Services
                 domainCard.EnableDirectAttack();
             if (concreteCard.CantBeAttack)
                 domainCard.SetCantBeAttacked(true);
+            if (concreteCard.IsAttackBlocked)
+                domainCard.BlockAttack();
 
             // Phase 142: Sync additional runtime state
             for (int i = 0; i < concreteCard.TimesRevived; i++)

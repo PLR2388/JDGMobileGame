@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   title: David Goodenough
   description: Le personnage que tout le monde attendait.
-  detailedDescription: Ok, elle fait rien mais elle est pas si mal cette carte non
+  detailedDescription: Ok, elle fait rien mais elle est pas si mal cette carte, non
     ?
   type: 4
   materialCard: {fileID: 2100000, guid: 180a63e7c011b3342ad2bd417987fb5d, type: 2}
@@ -22,7 +22,7 @@ MonoBehaviour:
   _invocationCardStats:
     Attack: 2.5
     Defense: 2.5
-    Families: 01000000
+    Families: 02000000
     AffectedByEffect: 1
   Conditions: 
-  Abilities: 3b000000
+  Abilities: 3d000000

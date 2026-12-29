@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Linq;
 using Cards;
 using JDG.Application;
 using JDG.Application.Services;
@@ -21,6 +22,8 @@ using VContainer;
 public class TutoInGameMenuScript : InGameMenuScript
 {
     private const int CardDialogChangeIndex = 36;
+    private const int LineOfTheInvocation = 13;
+    private const int LineOfTheEffect = 38;
     private const int PutCardIndex = 38;
 
     // Phase 90: Tutorial state service replaces DialogueTutoHandler singleton
@@ -88,9 +91,12 @@ public class TutoInGameMenuScript : InGameMenuScript
     /// </summary>
     private void OnTutoCardClicked(InGameCardClickedEvent evt)
     {
+        // A window is waiting for an answer: the cards of the hand behind it do not answer
+        if (OpenDialogWindow.AnyOpen) return;
+
         if (evt.Card is InGameCard card)
         {
-            ClickOnCard(card);
+            ClickOnCard(card, GetClickPosition(evt));
         }
     }
 
@@ -107,7 +113,8 @@ public class TutoInGameMenuScript : InGameMenuScript
     /// Handles the logic when a card is clicked.
     /// </summary>
     /// <param name="card">The in-game card that was clicked.</param>
-    private void ClickOnCard(InGameCard card)
+    /// <param name="clickPosition">Where it was clicked, in screen pixels.</param>
+    private void ClickOnCard(InGameCard card, Vector3 clickPosition)
     {
         // Phase 90: Use injected service instead of singleton
         var currentIndex = _tutorialStateService?.CurrentDialogIndex ?? 0;
@@ -125,7 +132,6 @@ public class TutoInGameMenuScript : InGameMenuScript
             Debug.LogError($"Unexpected card type: {card.Type}");
         }
 
-        var clickPosition = GetClickPosition();
         putCardHighLightButton.isActivated = true;
         DisplayMiniMenuCardAtPosition(clickPosition);
     }
@@ -137,6 +143,8 @@ public class TutoInGameMenuScript : InGameMenuScript
     /// </summary>
     public override void ClickPutCard()
     {
+        if (OpenDialogWindow.AnyOpen) return;
+
         if (CardHandlerMap.TryGetValue(CurrentSelectedCard.Type, out var handler))
         {
             handler.HandleCardPut(CurrentSelectedCard);
@@ -154,11 +162,7 @@ public class TutoInGameMenuScript : InGameMenuScript
             _eventBus?.Publish(new HighlightRequestedEvent { Element = (int)HighlightElement.InHandButton, IsActivated = true });
         }
 
-        if (!detailCardPanel.activeSelf) return;
-        // The detail panel is visible. One must go back to card display
-        detailCardPanel.SetActive(false);
-        handScreen.SetActive(true);
-        inHandButton.SetActive(true);
+        CloseDetailCard();
     }
     
     /// <summary>
@@ -166,6 +170,9 @@ public class TutoInGameMenuScript : InGameMenuScript
     /// </summary>
     public new void ClickHandCard()
     {
+        // A window is waiting for an answer: the hand stays as it is behind it
+        if (OpenDialogWindow.AnyOpen) return;
+
         invocationMenu.SetActive(false);
         if (handScreen.activeSelf)
         {
@@ -223,6 +230,34 @@ public class TutoInGameMenuScript : InGameMenuScript
             Player = domainOwner,
             HandCards = playerCards.HandCards
         });
+        ShowFirstCardOfHand();
+        ShowTheAskedCard(playerCards.HandCards.ToList().FindIndex(card => card.Title == AskedCard()), playerCards.HandCards.Count);
+    }
+
+    /// <summary>
+    /// The card that the current line waits for; null when it waits for none.
+    /// </summary>
+    private string AskedCard() => _tutorialStateService?.CurrentDialogIndex switch
+    {
+        LineOfTheInvocation => CardNameMappings.CardNameMap[CardNames.ClichéRaciste],
+        LineOfTheEffect => CardNameMappings.CardNameMap[CardNames.MusiqueDeMegaDrive],
+        _ => null
+    };
+
+    /// <summary>
+    /// A card that is not whole on the screen comes to the right end of it: the list moves no further.
+    /// </summary>
+    private void ShowTheAskedCard(int index, int count)
+    {
+        if (index < 0 || !handScreen.TryGetComponent<ScrollRect>(out var handList)) return;
+
+        LayoutRebuilder.ForceRebuildLayoutImmediate(handList.content); // the cards have just been created
+        var view = (RectTransform)handList.transform;
+        var card = (RectTransform)handList.content.GetChild(index);
+        if (view.InverseTransformPoint(card.TransformPoint(card.rect.max)).x <= view.rect.xMax) return;
+
+        var width = handList.content.rect.width * handList.content.localScale.x;
+        handList.horizontalNormalizedPosition = (width / count * (index + 1) - view.rect.width) / (width - view.rect.width);
     }
 
     /// <summary>
@@ -248,12 +283,6 @@ public class TutoInGameMenuScript : InGameMenuScript
         {
             // Phase 123: Publish via EventBus instead of static TriggerDoneEvent
             _eventBus?.Publish(new DialogueTriggerCompletedEvent { TriggerType = (int)NextDialogueTrigger.PutEffectCard });
-        }
-        // Phase 17-18: Use ICardCollectionService from base class instead of CardManager.Instance
-        if (_cardCollectionService.GetCurrentPlayerCards().InvocationCards.Count == 2)
-        {
-            // Phase 122: Publish via EventBus
-            _eventBus?.Publish(new HighlightRequestedEvent { Element = (int)HighlightElement.NextPhaseButton, IsActivated = true });
         }
     }
 }
