@@ -45,7 +45,8 @@ namespace Cards.ContreCards
 
         private void OnContreCardResolved(ContreCardResolvedEvent evt)
         {
-            if (evt.Executed) return;
+            // This warning is for a card left without a target: a card cancelled by another Contre had one
+            if (evt.Executed || evt.Cancelled) return;
 
             Debug.LogWarning($"[ContreFunctions] Contre card fizzled: {evt.Message}");
 

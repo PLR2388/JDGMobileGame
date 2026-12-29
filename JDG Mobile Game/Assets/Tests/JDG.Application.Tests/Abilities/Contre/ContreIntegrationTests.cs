@@ -99,6 +99,14 @@ namespace JDG.Application.Tests.Abilities.Contre
             return card;
         }
 
+        // What the components that put a card down do, before it leaves the hand
+        private AttackOutcome? DeclarePlay(CardOwner actor, IInGameCard card)
+        {
+            AttackOutcome? outcome = null;
+            _attackGate.DeclareCardPlayed(new ContreTriggerInfo { Actor = actor, PlayedCard = card }, o => outcome = o);
+            return outcome;
+        }
+
         // ============================================
         // FULL FLOW: Attack Declaration → Window → Resolution
         // ============================================
@@ -195,30 +203,26 @@ namespace JDG.Application.Tests.Abilities.Contre
         }
 
         [Test]
-        public void FullFlow_CardPlayed_P2PlaysLeCancer_DestroysP1RecentSummon()
+        public void FullFlow_CardPlayed_P2PlaysLeCancer_P1CardGoesToTheBin()
         {
-            // P1 just summoned an invocation
-            var recent = Inv("Fresh Summon");
-            _p1Cards.Field.Add(recent);
-            _reaction.Summoned[P1] = 1;
-
-            // P2 has Le Cancer
+            var played = Inv("Fresh Summon");
+            _p1Cards.Hand.Add(played);
             var leCancer = ContreCard("Le cancer");
             _p2Cards.Hand.Add(leCancer);
 
-            // CardPlayedEvent triggers window for P2
-            _bus.Publish(new CardPlayedEvent { Owner = P1, CardType = CardType.Invocation, CardTitle = "Fresh Summon" });
+            AttackOutcome? outcome = null;
+            _attackGate.DeclareCardPlayed(new ContreTriggerInfo { Actor = P1, PlayedCard = played }, o => outcome = o);
 
             Assert.IsTrue(_window.IsOpen);
             Assert.AreEqual(P2, _window.WaitingPlayer);
             Assert.AreEqual(ContreTrigger.CardPlayed, _window.CurrentTrigger.Kind);
+            Assert.IsNull(outcome); // the card waits for the answer
 
-            // P2 plays Le Cancer
             _bus.Publish(new ContreCardPlayRequestedEvent { ContreCard = leCancer, Owner = P2 });
 
-            // Recent summon destroyed
-            Assert.IsFalse(_p1Cards.Field.Contains(recent));
-            Assert.IsTrue(_p1Cards.Graveyard.Contains(recent));
+            Assert.IsTrue(outcome.Value.Cancelled);
+            Assert.IsFalse(_p1Cards.Hand.Contains(played));
+            Assert.IsTrue(_p1Cards.Graveyard.Contains(played));
             Assert.IsTrue(_p2Cards.Graveyard.Contains(leCancer));
 
             Assert.AreEqual(1, _resolved.Count);
@@ -229,14 +233,10 @@ namespace JDG.Application.Tests.Abilities.Contre
         [Test]
         public void FullFlow_PlayerDamaged_P2PlaysCependant_RegainsDoubleLife()
         {
-            // P2 took 4 damage this turn
-            _reaction.Damage[P2] = 4f;
-
             var cependant = ContreCard("Cependant !");
             _p2Cards.Hand.Add(cependant);
 
-            // PlayerDamagedEvent triggers window for P2 (actor is P1 who dealt damage)
-            _bus.Publish(new PlayerDamagedEvent { PlayerId = P2, Damage = 4f });
+            _bus.Publish(new PlayerDamagedEvent { PlayerId = P2, Damage = 4f, HealthDamage = 4f });
 
             Assert.IsTrue(_window.IsOpen);
             Assert.AreEqual(P2, _window.WaitingPlayer);
@@ -249,34 +249,46 @@ namespace JDG.Application.Tests.Abilities.Contre
         }
 
         [Test]
-        public void FullFlow_EndOfTurn_P1PlaysLeTripleDwa_RevivesThree()
+        public void FullFlow_EndOfP1Turn_P2PlaysLeTripleDwa_RevivesThree()
         {
-            // P1 has 4 invocations in graveyard
+            var dead = new List<IInGameInvocationCard>();
             for (int i = 0; i < 4; i++)
             {
-                var inv = Inv($"Dead {i}");
-                _p1Cards.Graveyard.Add(inv);
+                dead.Add(Inv($"Dead {i}"));
+                _p2Cards.Graveyard.Add(dead[i]);
             }
+            _reaction.Died[P2] = dead;
 
             var tripleDwa = ContreCard("Le triple dwa");
-            _p1Cards.Hand.Add(tripleDwa);
+            _p2Cards.Hand.Add(tripleDwa);
 
-            // End of turn declared
             bool callbackCalled = false;
             _attackGate.DeclareEndOfTurn(P1, () => callbackCalled = true);
 
             Assert.IsTrue(_window.IsOpen);
-            Assert.AreEqual(P1, _window.WaitingPlayer);
+            Assert.AreEqual(P2, _window.WaitingPlayer);
             Assert.AreEqual(ContreTrigger.EndOfTurn, _window.CurrentTrigger.Kind);
 
-            _bus.Publish(new ContreCardPlayRequestedEvent { ContreCard = tripleDwa, Owner = P1 });
+            _bus.Publish(new ContreCardPlayRequestedEvent { ContreCard = tripleDwa, Owner = P2 });
 
-            // 3 revived (max field room = 4)
-            Assert.AreEqual(3, _p1Cards.Field.Count);
-            // 4 - 3 = 1 invocation remains in graveyard + tripleDwa card = 2 cards total
-            Assert.AreEqual(2, _p1Cards.Graveyard.Count); // 3 revived, 1 inv left + Le triple dwa
-            Assert.IsTrue(_p1Cards.Graveyard.Contains(tripleDwa)); // Contre card discarded
+            Assert.AreEqual(3, _p2Cards.Field.Count);
+            Assert.AreEqual(2, _p2Cards.Graveyard.Count); // one invocation left + Le triple dwa
+            Assert.IsTrue(_p2Cards.Graveyard.Contains(tripleDwa));
+            Assert.IsTrue(callbackCalled);
+        }
 
+        [Test]
+        public void EndOfTurn_TheActivePlayerIsNotOfferedLeTripleDwa()
+        {
+            var dead = Inv("Dead");
+            _p1Cards.Graveyard.Add(dead);
+            _reaction.Died[P1] = new List<IInGameInvocationCard> { dead };
+            _p1Cards.Hand.Add(ContreCard("Le triple dwa"));
+
+            bool callbackCalled = false;
+            _attackGate.DeclareEndOfTurn(P1, () => callbackCalled = true);
+
+            Assert.IsFalse(_window.IsOpen);
             Assert.IsTrue(callbackCalled);
         }
 
@@ -342,7 +354,7 @@ namespace JDG.Application.Tests.Abilities.Contre
 
             // P1 plays an Effect card (not an invocation), so no summons recorded
             // Crotte de nez requires opponent to have summoned invocations to be eligible
-            _bus.Publish(new CardPlayedEvent { Owner = P1, CardType = CardType.Effect, CardTitle = "Some Effect" });
+            DeclarePlay(P1, Substitute.For<IInGameEffectCard>());
 
             // Window should NOT open because no Contre cards are eligible
             Assert.IsFalse(_window.IsOpen);
@@ -364,21 +376,14 @@ namespace JDG.Application.Tests.Abilities.Contre
         }
 
         [Test]
-        public void Eligibility_LeCancer_NotEligibleWithoutFieldInvocations()
+        public void Eligibility_LeCancer_NotEligibleWhenTheCardBeingPlayedIsNotAnInvocation()
         {
-            // Le Cancer requires opponent to have invocations on field
-            var leCancer = ContreCard("Le cancer");
-            _p2Cards.Hand.Add(leCancer);
-            
-            // Record summons but DON'T add invocation to field
-            _reaction.Summoned[P1] = 1;
+            _p2Cards.Hand.Add(ContreCard("Le cancer"));
 
-            // CardPlayedEvent is published but Le Cancer can't be eligible
-            // because P1 has no invocations on field
-            _bus.Publish(new CardPlayedEvent { Owner = P1, CardType = CardType.Invocation, CardTitle = "Test" });
+            var outcome = DeclarePlay(P1, Substitute.For<IInGameEffectCard>());
 
-            // Window should NOT open - Le Cancer needs invocations on field
             Assert.IsFalse(_window.IsOpen);
+            Assert.IsFalse(outcome.Value.Cancelled);
         }
 
         // ============================================
@@ -390,9 +395,8 @@ namespace JDG.Application.Tests.Abilities.Contre
         {
             var card = ContreCard("Crotte de nez");
             _p2Cards.Hand.Add(card);
-            _reaction.Summoned[P1] = 1;
 
-            _bus.Publish(new CardPlayedEvent { Owner = P1, CardType = CardType.Invocation, CardTitle = "Test" });
+            DeclarePlay(P1, Inv("Test"));
             Assert.IsTrue(_window.IsOpen);
 
             _bus.Publish(new PhaseChangedEvent { OldPhase = Phase.Choose, NewPhase = Phase.Attack, TurnNumber = 1 });
@@ -406,9 +410,8 @@ namespace JDG.Application.Tests.Abilities.Contre
         {
             var card = ContreCard("Crotte de nez");
             _p2Cards.Hand.Add(card);
-            _reaction.Summoned[P1] = 1;
 
-            _bus.Publish(new CardPlayedEvent { Owner = P1, CardType = CardType.Invocation, CardTitle = "Test" });
+            DeclarePlay(P1, Inv("Test"));
             Assert.IsTrue(_window.IsOpen);
 
             _bus.Publish(new TurnStartEvent { CurrentPlayer = P1, TurnNumber = 2 });
@@ -426,14 +429,14 @@ namespace JDG.Application.Tests.Abilities.Contre
         {
             var card = ContreCard("Crotte de nez");
             _p2Cards.Hand.Add(card);
-            _reaction.Summoned[P1] = 1;
 
-            _bus.Publish(new CardPlayedEvent { Owner = P1, CardType = CardType.Invocation, CardTitle = "First" });
+            DeclarePlay(P1, Inv("Test"));
             Assert.IsTrue(_window.IsOpen);
             Assert.AreEqual(ContreTrigger.CardPlayed, _window.CurrentTrigger.Kind);
 
             // Second trigger while window open
-            _bus.Publish(new PlayerDamagedEvent { PlayerId = P2, Damage = 3f });
+            _p2Cards.Hand.Add(ContreCard("Cependant !")); // playable on the second trigger
+            _bus.Publish(new PlayerDamagedEvent { PlayerId = P2, Damage = 3f, HealthDamage = 3f });
 
             // Window unchanged
             Assert.IsTrue(_window.IsOpen);
@@ -452,10 +455,9 @@ namespace JDG.Application.Tests.Abilities.Contre
             var segpa = ContreCard("Classe de Segpa"); // AttackDeclared trigger
             _p2Cards.Hand.Add(crotte);
             _p2Cards.Hand.Add(segpa);
-            _reaction.Summoned[P1] = 1;
 
             // CardPlayed trigger -> only Crotte eligible
-            _bus.Publish(new CardPlayedEvent { Owner = P1, CardType = CardType.Invocation, CardTitle = "Test" });
+            DeclarePlay(P1, Inv("Test"));
 
             Assert.IsTrue(_window.IsOpen);
             CollectionAssert.AreEqual(new[] { crotte }, _window.EligibleCards);
@@ -492,7 +494,6 @@ namespace JDG.Application.Tests.Abilities.Contre
             
             isolatedZones.Set(P1, isolatedP1Cards);
             isolatedZones.Set(P2, isolatedP2Cards);
-            isolatedReaction.Summoned[P1] = 1;
             
             // Create isolated eligibility for the disabled window test
             var isolatedEligibility = new ContreEligibility(
@@ -504,7 +505,10 @@ namespace JDG.Application.Tests.Abilities.Contre
             var card = ContreCard("Crotte de nez");
             isolatedP2Cards.Hand.Add(card);
 
-            isolatedBus.Publish(new CardPlayedEvent { Owner = P1, CardType = CardType.Invocation, CardTitle = "Test" });
+            var passed = false;
+            var gate = new AttackReactionGate(isolatedBus, disabledWindow, new ContrePendingAction());
+            gate.DeclareCardPlayed(new ContreTriggerInfo { Actor = P1, PlayedCard = Inv("Test") }, _ => passed = true);
+            Assert.IsTrue(passed);
 
             Assert.IsFalse(disabledWindow.IsOpen);
             

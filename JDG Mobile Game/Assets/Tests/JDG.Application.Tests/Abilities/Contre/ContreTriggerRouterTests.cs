@@ -28,11 +28,10 @@ namespace JDG.Application.Tests.Abilities.Contre
         public void TearDown() => _router.Dispose();
 
         [Test]
-        public void CardPlayed_OffersCardPlayed_ActorIsPlayer()
+        public void CardPlayed_NotOffered_TheGateDeclaresItBeforeItIsPutDown()
         {
             _bus.Publish(new CardPlayedEvent { Owner = CardOwner.Player1, CardType = CardType.Effect });
-            Assert.AreEqual(ContreTrigger.CardPlayed, _last.Kind);
-            Assert.AreEqual(CardOwner.Player1, _last.Actor);
+            _window.DidNotReceive().Offer(Arg.Any<ContreTriggerInfo>());
         }
 
         [Test]
@@ -45,7 +44,7 @@ namespace JDG.Application.Tests.Abilities.Contre
         [Test]
         public void PlayerDamaged_ActorIsOpponentOfVictim()
         {
-            _bus.Publish(new PlayerDamagedEvent { PlayerId = CardOwner.Player2, Damage = 3f });
+            _bus.Publish(new PlayerDamagedEvent { PlayerId = CardOwner.Player2, Damage = 5f, HealthDamage = 3f });
             Assert.AreEqual(ContreTrigger.PlayerDamaged, _last.Kind);
             Assert.AreEqual(CardOwner.Player1, _last.Actor);
             Assert.AreEqual(3f, _last.Damage);
@@ -72,6 +71,42 @@ namespace JDG.Application.Tests.Abilities.Contre
             _bus.Publish(new CardDiedEvent { Owner = CardOwner.Player2 });
             Assert.AreEqual(ContreTrigger.CardDied, _last.Kind);
             Assert.AreEqual(CardOwner.Player1, _last.Actor);
+        }
+
+        // Who is offered a reaction: only the player who is not playing, in the Choose and Attack phases, while the game goes on
+
+        private void Turn(CardOwner player, Phase phase)
+        {
+            _bus.Publish(new TurnStartEvent { CurrentPlayer = player, TurnNumber = 1 });
+            _bus.Publish(new PhaseChangedEvent { NewPhase = phase });
+        }
+
+        [TestCase(Phase.Choose, 1)]
+        [TestCase(Phase.Attack, 1)]
+        [TestCase(Phase.Draw, 0)]
+        [TestCase(Phase.End, 0)]
+        public void Loss_OfTheWaitingPlayer_OfferedOnlyInChooseAndAttack(Phase phase, int offers)
+        {
+            Turn(CardOwner.Player1, phase);
+            _bus.Publish(new PlayerDamagedEvent { PlayerId = CardOwner.Player2, Damage = 3f, HealthDamage = 3f });
+            _window.Received(offers).Offer(Arg.Any<ContreTriggerInfo>());
+        }
+
+        [Test]
+        public void Loss_OfThePlayerWhoPlays_NotOffered()
+        {
+            Turn(CardOwner.Player1, Phase.Choose);
+            _bus.Publish(new PlayerDamagedEvent { PlayerId = CardOwner.Player1, Damage = 3f, HealthDamage = 3f });
+            _bus.Publish(new CardDiedEvent { Owner = CardOwner.Player1 });
+            _window.DidNotReceive().Offer(Arg.Any<ContreTriggerInfo>());
+        }
+
+        [Test]
+        public void LossThatEndsTheGame_NotOffered()
+        {
+            Turn(CardOwner.Player1, Phase.Attack);
+            _bus.Publish(new PlayerDamagedEvent { PlayerId = CardOwner.Player2, Damage = 30f, HealthDamage = 30f, IsDefeated = true });
+            _window.DidNotReceive().Offer(Arg.Any<ContreTriggerInfo>());
         }
 
         [Test]

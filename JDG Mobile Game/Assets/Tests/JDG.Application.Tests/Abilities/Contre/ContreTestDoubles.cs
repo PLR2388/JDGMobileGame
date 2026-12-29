@@ -119,7 +119,10 @@ namespace JDG.Application.Tests.Abilities.Contre
         public IReadOnlyList<PlayedCardInfo> CardsPlayedThisTurn(CardOwner player)
             => Played.TryGetValue(player, out var list) ? list : new List<PlayedCardInfo>();
 
-        public IReadOnlyList<IInGameInvocationCard> InvocationsDiedThisTurn(CardOwner player) => Array.Empty<IInGameInvocationCard>();
+        public readonly Dictionary<CardOwner, List<IInGameInvocationCard>> Died = new Dictionary<CardOwner, List<IInGameInvocationCard>>();
+
+        public IReadOnlyList<IInGameInvocationCard> InvocationsDiedThisTurn(CardOwner player)
+            => Died.TryGetValue(player, out var list) ? list : new List<IInGameInvocationCard>();
 
         public void SetPlayed(CardOwner player, params PlayedCardInfo[] cards)
             => Played[player] = cards.ToList();

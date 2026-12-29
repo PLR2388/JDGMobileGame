@@ -37,6 +37,16 @@ namespace JDG.Application.Tests.Abilities.Contre
         private ContreAbilityContext Ctx()
             => new ContreAbilityContext(Me, Foe, _mine, _foe, _playerService, _reaction, null);
 
+        // What the card answers, as the router or the gate hands it over
+        private ContreAbilityContext Ctx(ContreTriggerInfo info, ContrePendingAction pending = null)
+            => new ContreAbilityContext(Me, Foe, _mine, _foe, _playerService, _reaction, null, info, pending);
+
+        private static ContreTriggerInfo Lost(float damage)
+            => new ContreTriggerInfo { Kind = ContreTrigger.PlayerDamaged, Actor = Foe, Damage = damage };
+
+        private static ContreTriggerInfo BeingPlayed(IInGameCard card)
+            => new ContreTriggerInfo { Kind = ContreTrigger.CardPlayed, Actor = Foe, PlayedCard = card };
+
         private static IInGameInvocationCard Inv(string title, float atk = 1, float def = 1, bool collector = false)
         {
             var card = Substitute.For<IInGameInvocationCard>();
@@ -84,13 +94,14 @@ namespace JDG.Application.Tests.Abilities.Contre
         }
 
         [Test]
-        public void Cependant_RegainsDoubleTheDamageTaken()
+        public void Cependant_RegainsDoubleTheLifeJustLost()
         {
-            _reaction.Damage[Me] = 4f;
+            _reaction.Damage[Me] = 9f; // what the turn cost is not the amount
             var ability = new CependantAbility();
+            var context = Ctx(Lost(4f));
 
-            Assert.IsTrue(ability.CanActivate(Ctx()));
-            Assert.IsTrue(ability.Execute(Ctx()).IsSuccess);
+            Assert.IsTrue(ability.CanActivate(context));
+            Assert.IsTrue(ability.Execute(context).IsSuccess);
             _playerService.Received(1).ChangeHealth(Me, 8f);
         }
 
@@ -110,40 +121,44 @@ namespace JDG.Application.Tests.Abilities.Contre
         // ---------- Destruction ----------
 
         [Test]
-        public void LeCancer_SendsMostRecentlySummonedInvocationToGraveyard()
+        public void LeCancer_SendsTheInvocationBeingPlayedToGraveyard()
         {
-            var older = Inv("Older");
-            var fresh = Inv("Fresh");
-            _foe.Field.Add(older);
-            _foe.Field.Add(fresh);
-            _reaction.Summoned[Foe] = 1;
+            var onField = Inv("Older");
+            var played = Inv("Fresh");
+            _foe.Field.Add(onField);
+            _foe.Hand.Add(played);
+            var pending = new ContrePendingAction();
 
-            var result = new LeCancerAbility().Execute(Ctx());
+            var result = new LeCancerAbility().Execute(Ctx(BeingPlayed(played), pending));
 
             Assert.IsTrue(result.IsSuccess);
-            Assert.IsFalse(_foe.Field.Contains(fresh));
-            Assert.IsTrue(_foe.Graveyard.Contains(fresh));
-            Assert.IsTrue(_foe.Field.Contains(older));
+            Assert.IsTrue(pending.Cancelled);
+            Assert.IsFalse(_foe.Hand.Contains(played));
+            Assert.IsTrue(_foe.Graveyard.Contains(played));
+            Assert.IsTrue(_foe.Field.Contains(onField));
         }
 
         [Test]
-        public void DanseDeLaVictoire_StrongestDestroysAllAllies()
+        public void DanseDeLaVictoire_WinnerFightsEachAlly()
         {
-            var strong = Inv("Champion", atk: 9);
+            var winner = Inv("Champion", atk: 9);
             var weak1 = Inv("Weak1", atk: 1);
             var weak2 = Inv("Weak2", atk: 2);
-            _foe.Field.Add(strong);
             _foe.Field.Add(weak1);
+            _foe.Field.Add(winner);
             _foe.Field.Add(weak2);
+            var context = Ctx(new ContreTriggerInfo
+            {
+                Kind = ContreTrigger.AttackResolved, Actor = Foe, Attacker = winner, TargetDestroyed = true
+            });
 
             var ability = new DanseDeLaVictoireAbility();
-            Assert.IsTrue(ability.CanActivate(Ctx()));
-            Assert.IsTrue(ability.Execute(Ctx()).IsSuccess);
+            Assert.IsTrue(ability.CanActivate(context));
+            Assert.IsTrue(ability.Execute(context).IsSuccess);
 
-            Assert.AreEqual(1, _foe.Field.Count);
-            Assert.IsTrue(_foe.Field.Contains(strong));
-            Assert.IsTrue(_foe.Graveyard.Contains(weak1));
-            Assert.IsTrue(_foe.Graveyard.Contains(weak2));
+            CollectionAssert.AreEqual(new[] { winner }, _foe.Field);
+            CollectionAssert.AreEquivalent(new[] { weak1, weak2 }, _foe.Graveyard);
+            _playerService.DidNotReceiveWithAnyArgs().ChangeHealth(default, default);
         }
 
         [Test]
@@ -174,32 +189,34 @@ namespace JDG.Application.Tests.Abilities.Contre
         // ---------- Revival / summon ----------
 
         [Test]
-        public void LeTripleDwa_RevivesUpToThreeInvocationsFromGraveyard()
+        public void LeTripleDwa_RevivesUpToThreeInvocationsDeadThisTurn()
         {
-            for (int i = 0; i < 4; i++) _foe.Graveyard.Add(Plain($"junk{i}", CardType.Effect)); // ignored
+            var earlier = Inv("Earlier");
             var i1 = Inv("R1"); var i2 = Inv("R2"); var i3 = Inv("R3"); var i4 = Inv("R4");
-            _mine.Graveyard.Add(i1);
-            _mine.Graveyard.Add(i2);
-            _mine.Graveyard.Add(i3);
-            _mine.Graveyard.Add(i4);
+            foreach (var card in new[] { earlier, i1, i2, i3, i4 }) _mine.Graveyard.Add(card);
+            _reaction.Died[Me] = new System.Collections.Generic.List<IInGameInvocationCard> { i1, i2, i3, i4 };
 
             var ability = new LeTripleDwaAbility();
             Assert.IsTrue(ability.CanActivate(Ctx()));
             Assert.IsTrue(ability.Execute(Ctx()).IsSuccess);
 
             Assert.AreEqual(3, _mine.Field.Count);
-            Assert.AreEqual(1, _mine.Graveyard.Count); // 4 - 3 revived
+            CollectionAssert.DoesNotContain(_mine.Field, earlier);
+            Assert.AreEqual(2, _mine.Graveyard.Count); // the one that died earlier, and one of the four
         }
 
         [Test]
-        public void Repop_ResummonsMostRecentGraveyardInvocation()
+        public void Repop_ResummonsTheInvocationThatJustDied()
         {
-            var buried = Inv("Buried");
-            _mine.Graveyard.Add(buried);
+            var died = Inv("Buried");
+            var later = Inv("Other");
+            _mine.Graveyard.Add(died);
+            _mine.Graveyard.Add(later);
+            var context = Ctx(new ContreTriggerInfo { Kind = ContreTrigger.CardDied, Actor = Foe, Target = died });
 
-            Assert.IsTrue(new RepopAbility().Execute(Ctx()).IsSuccess);
-            Assert.IsTrue(_mine.Field.Contains(buried));
-            Assert.IsFalse(_mine.Graveyard.Contains(buried));
+            Assert.IsTrue(new RepopAbility().Execute(context).IsSuccess);
+            CollectionAssert.AreEqual(new[] { died }, _mine.Field);
+            CollectionAssert.AreEqual(new[] { later }, _mine.Graveyard);
         }
 
         [Test]
@@ -235,29 +252,33 @@ namespace JDG.Application.Tests.Abilities.Contre
         // ---------- Cancel / bounce ----------
 
         [Test]
-        public void MauvaiseTraduction_SendsOpponentEffectCardToGraveyard()
+        public void MauvaiseTraduction_SendsTheEffectCardBeingPlayedToGraveyard()
         {
             var effect = Effect("Buff");
-            _foe.Effects.Add(effect);
+            _foe.Hand.Add(effect);
+            var pending = new ContrePendingAction();
 
-            Assert.IsTrue(new MauvaiseTraductionAbility().Execute(Ctx()).IsSuccess);
-            Assert.IsFalse(_foe.Effects.Contains(effect));
+            Assert.IsTrue(new MauvaiseTraductionAbility().Execute(Ctx(BeingPlayed(effect), pending)).IsSuccess);
+            Assert.IsTrue(pending.Cancelled);
+            Assert.IsFalse(_foe.Hand.Contains(effect));
             Assert.IsTrue(_foe.Graveyard.Contains(effect));
         }
 
         [Test]
-        public void Slime_BouncesOpponentsMostRecentPlayToHand()
+        public void Slime_KeepsTheCardBeingPlayedInTheHand()
         {
             var played = Inv("Recent");
-            _foe.Field.Add(played);
-            _reaction.SetPlayed(Foe, new PlayedCardInfo("Recent", CardType.Invocation));
+            _foe.Hand.Add(played);
+            var pending = new ContrePendingAction();
+            var context = Ctx(BeingPlayed(played), pending);
 
             var ability = new SlimeAbility();
-            Assert.IsTrue(ability.CanActivate(Ctx()));
-            Assert.IsTrue(ability.Execute(Ctx()).IsSuccess);
+            Assert.IsTrue(ability.CanActivate(context));
+            Assert.IsTrue(ability.Execute(context).IsSuccess);
 
-            Assert.IsFalse(_foe.Field.Contains(played));
-            Assert.IsTrue(_foe.Hand.Contains(played));
+            Assert.IsTrue(pending.Cancelled);
+            CollectionAssert.AreEqual(new[] { played }, _foe.Hand);
+            CollectionAssert.IsEmpty(_foe.Graveyard);
         }
 
         [Test]
@@ -305,18 +326,20 @@ namespace JDG.Application.Tests.Abilities.Contre
         [Test]
         public void SauvegardeEffacee_RefundsDamageAndGraveyardsTurnPlays()
         {
-            _reaction.Damage[Me] = 5f;
-            var invocation = Inv("Threat");
-            _foe.Field.Add(invocation);
-            _reaction.SetPlayed(Foe, new PlayedCardInfo("Threat", CardType.Invocation));
+            var threat = Inv("Threat");
+            var sameTitle = Inv("Threat"); // put down on an earlier turn
+            _foe.Field.Add(sameTitle);
+            _foe.Field.Add(threat);
+            _reaction.SetPlayed(Foe, new PlayedCardInfo("Threat", CardType.Invocation, threat));
 
             var ability = new SauvegardeEffaceeAbility();
-            Assert.IsTrue(ability.CanActivate(Ctx()));
-            Assert.IsTrue(ability.Execute(Ctx()).IsSuccess);
+            var context = Ctx(Lost(5f));
+            Assert.IsTrue(ability.CanActivate(context));
+            Assert.IsTrue(ability.Execute(context).IsSuccess);
 
             _playerService.Received(1).ChangeHealth(Me, 5f);
-            Assert.IsTrue(_foe.Graveyard.Contains(invocation));
-            Assert.IsFalse(_foe.Field.Contains(invocation));
+            CollectionAssert.AreEqual(new[] { threat }, _foe.Graveyard);
+            CollectionAssert.AreEqual(new[] { sameTitle }, _foe.Field);
         }
 
         // ---------- Declared-attack mode (trigger-aware) ----------

@@ -1,10 +1,10 @@
 # Contre — reaction window for two players on one phone
 
-Updated 2026-12-23, branch `agent/v2.2`. The first part says how the game works now. The last part, "History", is the record of September and October 2026.
+Updated 2026-12-28, branch `agent/v2.2`. The first part says how the game works now. The last part, "History", is the record of September and October 2026.
 
-**How it was checked:** by reading the code and by compiling it in the Unity editor. For the work of 2026-12-23 no test was written or run, and nothing was played, in the editor or on a phone.
+**How it was checked:** until 2026-12-23 by reading the code and by compiling it. On 2026-12-28, after the merge of `agent/v2.1.3`, by automated tests run in batch mode: each of the 22 cards is played in a headless game with the real board, and the flows of `Game.unity` are played through the overlay and the picker (see "Automated tests"). Nothing was played by hand, in the editor or on a phone.
 
-**Scope:** two humans, one phone. When the player whose turn it is does something, the other player gets a window if they hold a Contre card that can answer it. The tutorial never opens a window.
+**Scope:** two humans, one phone. When the player whose turn it is does something, the other player gets a window if they hold a Contre card that can answer it. The tutorial never opens a window (true since 2026-12-28: until then `GameSceneScope` looked for a component that no scene holds, and a Contre card in the random hand of the opponent kept an effect card from being put down).
 
 ## The flow
 
@@ -43,41 +43,41 @@ The invocation, effect, equipment and field components announce the card through
 | Life taken by Bolossage gratuit, Musique de Mega Drive or Torture Ninja | `PlayerDamagedEvent` once, for the life really lost; the window opens while the card is put down, and the card is on its board when the other player answers |
 | Card killed in a fight | window for its owner if they are not playing; the fight finishes under the overlay |
 | Contre with no valid target | card kept in hand, window closed, warning on the board after "Continuer" |
-| Contre answered by a Contre | overlay for the other player before the picker goes; passing resolves the held card |
+| Contre answered by a Contre | overlay for the other player before the picker goes; passing resolves the held card; a cancelled card shows no "no effect" warning (since 2026-12-28) |
 | Phase or turn change during a window or a chain | window closed, held card stays in hand; a declared attack is dropped, the turn passes once |
 | Turn passes when the window closes | the return screen names the player whose turn starts |
-| Contre that takes the last life points | the game ends, in an attack or not |
+| Contre that takes the last life points | the game ends, in an attack or not; a card that was being played stays in the hand (since 2026-12-28: `CardPlacementService.CanPlace` refuses a card once a player has no life left) |
 | Effect card that takes the last life points (Bolossage gratuit, Musique de Mega Drive, Torture Ninja) | no window; the game ends once the card is on its board (`GameLoop` listens to `CardPlayedEvent`) |
 | Last life points paid in a choice window (7.5 to destroy a field card) | the game ends at the next card played or the next press on the next-phase button |
 
 ## The 22 cards
 
-Every card was checked the same way: its text compared with the code, then compilation. None was played.
+Every card was checked by comparing its text with the code, and since 2026-12-28 by a test named after it in `ContreCardsTests`, which plays it on its trigger and asserts the effect below (`EveryContreCardHasATestNamedAfterIt` fails when a card has none). None was played by hand.
 
 | Card | Trigger | Effect as coded | Choice | Checked by |
 |---|---|---|---|---|
-| Canard-signal | attack declared | direct attack on an empty board: an invocation of the hand or the deck takes the attack; the deck is shuffled when the card comes from it | one invocation | reading, compilation |
-| Assist' ! | attack declared | the attacked invocation goes back to its owner's hand, the chosen one comes on the board and takes the attack | one invocation of the hand | reading, compilation |
-| Classe de Segpa | attack declared | attack cancelled, attack phase over | no | reading, compilation |
-| Hitbox buguée | attack declared | attack cancelled, the opponent loses the ATK of the attacker | no | reading, compilation |
-| Revers du droit | attack declared | attack cancelled, the opponent loses twice the ATK of the attacker | no | reading, compilation |
-| Étouffé sous les jeux de merde | attack declared | a hand card is discarded, the attacker is destroyed, attack cancelled | the discard | reading, compilation |
-| Salut métalleux | attack declared | attack cancelled; with a free slot the attacker changes side until the end of the next turn of its new holder, who can attack with it | no | reading, compilation |
-| Kenavo ! | attack declared | one invocation fights the attacker first, life lost as in an attack; the attack is cancelled only if the attacker dies | the fighter | reading, compilation |
-| Le cancer | card played (invocation) | the invocation being played goes to its owner's yellow bin | no | reading, compilation |
-| Clochette de 10 grammes | card played (invocation that has an ability) | the invocation being played goes to its owner's yellow bin | no | reading, compilation |
-| Crotte de nez | card played (any, once an invocation was summoned this turn or is being played) | the opponent loses 3 life per invocation played this turn, the one being played included; the card is played all the same | no | reading, compilation |
-| Mauvaise traduction | card played (effect) | the effect card does not act and goes to the yellow bin | no | reading, compilation |
-| Slime | card played (any) | the card does not act, stays in the hand, and cannot be played before the next turn: "Poser la carte" shows a warning | no | reading, compilation |
-| Injonction du tribunal | card played (shiny, any type) | a hand card is discarded, the shiny card does not act and goes to the yellow bin | the discard | reading, compilation |
-| Danse de la victoire | attack resolved, defender destroyed, attacker still on its board | that attacker fights each other invocation of its board, in board order, until it dies; nobody loses life | no | reading, compilation |
-| Écran de fin nul | attack resolved, defender destroyed, attacker still on its board | that attacker never attacks again in the duel, even after it left the board | no | reading, compilation |
-| Repop | card died | the invocation that just died comes back on the board, if it is still in the yellow bin and a slot is free | no | reading, compilation |
-| Cependant ! | life lost | twice the life just lost is added | no | reading, compilation |
-| Sauvegarde effacée | life lost | the life just lost is given back; every card the opponent played this turn and still on a board goes to its owner's yellow bin, equipment first | no | reading, compilation |
-| Claquement de doigts | Contre played | the answered Contre does not act and goes to the yellow bin | no | reading, compilation |
-| Steelbook vide | Contre played | the answered Contre does not act and goes back to its owner's deck, which is shuffled | no | reading, compilation |
-| Le triple dwa | end of the opponent's turn | up to three of your invocations sent to the yellow bin this turn, and still in it, come back on the free slots | which ones, only when there are more than can come back | reading, compilation |
+| Canard-signal | attack declared | direct attack on an empty board: an invocation of the hand or the deck takes the attack; the deck is shuffled when the card comes from it | one invocation | reading, test |
+| Assist' ! | attack declared | the attacked invocation goes back to its owner's hand, the chosen one comes on the board and takes the attack | one invocation of the hand | reading, test |
+| Classe de Segpa | attack declared | attack cancelled, attack phase over | no | reading, test |
+| Hitbox buguée | attack declared | attack cancelled, the opponent loses the ATK of the attacker | no | reading, test |
+| Revers du droit | attack declared | attack cancelled, the opponent loses twice the ATK of the attacker | no | reading, test |
+| Étouffé sous les jeux de merde | attack declared | a hand card is discarded, the attacker is destroyed, attack cancelled | the discard | reading, test |
+| Salut métalleux | attack declared | attack cancelled; with a free slot the attacker changes side until the end of the next turn of its new holder, who can attack with it | no | reading, test |
+| Kenavo ! | attack declared | one invocation fights the attacker first, life lost as in an attack; the attack is cancelled only if the attacker dies | the fighter | reading, test |
+| Le cancer | card played (invocation) | the invocation being played goes to its owner's yellow bin | no | reading, test |
+| Clochette de 10 grammes | card played (invocation that has an ability) | the invocation being played goes to its owner's yellow bin | no | reading, test |
+| Crotte de nez | card played (any, once an invocation was summoned this turn or is being played) | the opponent loses 3 life per invocation played this turn, the one being played included; the card is played all the same | no | reading, test |
+| Mauvaise traduction | card played (effect) | the effect card does not act and goes to the yellow bin | no | reading, test |
+| Slime | card played (any) | the card does not act, stays in the hand, and cannot be played before the next turn: "Poser la carte" shows a warning | no | reading, test |
+| Injonction du tribunal | card played (shiny, any type) | a hand card is discarded, the shiny card does not act and goes to the yellow bin | the discard | reading, test |
+| Danse de la victoire | attack resolved, defender destroyed, attacker still on its board | that attacker fights each other invocation of its board, in board order, until it dies; nobody loses life | no | reading, test |
+| Écran de fin nul | attack resolved, defender destroyed, attacker still on its board | that attacker never attacks again in the duel, even after it left the board | no | reading, test |
+| Repop | card died | the invocation that just died comes back on the board, if it is still in the yellow bin and a slot is free | no | reading, test |
+| Cependant ! | life lost | twice the life just lost is added | no | reading, test |
+| Sauvegarde effacée | life lost | the life just lost is given back; every card the opponent played this turn and still on a board goes to its owner's yellow bin, equipment first | no | reading, test |
+| Claquement de doigts | Contre played | the answered Contre does not act and goes to the yellow bin | no | reading, test |
+| Steelbook vide | Contre played | the answered Contre does not act and goes back to its owner's deck, which is shuffled | no | reading, test |
+| Le triple dwa | end of the opponent's turn | up to three of your invocations sent to the yellow bin this turn, and still in it, come back on the free slots | which ones, only when there are more than can come back | reading, test |
 
 Cards move through `IContreBoard` (`ContreBoardAdapter` in the game), with the rules of the other cards: equipment off first, effects undone, the bin or the hand of the owner. A Turbo Cradozaure already in place saves an invocation from being destroyed. The deck is shown by title, so its order stays secret.
 
@@ -136,26 +136,28 @@ Layout, in canvas units (2340 wide, scaled by the width, inside the safe area; c
 - A full duel on a phone with at least five different Contre cards.
 - Both reaction screens on a small phone and on a tablet.
 
-## Existing tests whose expectation changes
+## Automated tests (2026-12-28)
 
-Found by reading; they compile and were not run. Each one needs its expectation, or its set-up, rewritten.
+Run on the merge of `agent/v2.1.3` into `agent/v2.2`, in batch mode (`jdg-unity-tests`). Whole suites: EditMode 2081 tests, 2073 passed, 0 failed, 8 skipped; PlayMode 391 of 391.
 
-| Test class | Tests | Why |
-|---|---|---|
-| `ContreAbilityTests` | `Cependant_RegainsDoubleTheDamageTaken`, `SauvegardeEffacee_RefundsDamageAndGraveyardsTurnPlays` | the amount comes from the trigger, not from the turn; cards are followed by object, not by title |
-| `ContreAbilityTests` | `LeCancer_SendsMostRecentlySummonedInvocationToGraveyard`, `MauvaiseTraduction_SendsOpponentEffectCardToGraveyard`, `Slime_BouncesOpponentsMostRecentPlayToHand` | they act on the card being played, still in the hand |
-| `ContreAbilityTests` | `DanseDeLaVictoire_StrongestDestroysAllAllies` | the real winner fights its allies, it does not destroy them |
-| `ContreAbilityTests` | `LeTripleDwa_RevivesUpToThreeInvocationsFromGraveyard`, `Repop_ResummonsMostRecentGraveyardInvocation` | only invocations that died this turn, or that just died |
-| `ContreEligibilityTests` | the `IsEligible_` tests of LeTripleDwa, Cependant, SauvegardeEffacee, DanseDeLaVictoire, EcranDeFinNul, Repop, LeCancer, ClochetteDe10Grammes, MauvaiseTraduction, Slime and InjonctionDuTribunal | same reasons: their triggers carry no card and no damage |
-| `ContreIntegrationTests` | `FullFlow_CardPlayed_P2PlaysLeCancer_DestroysP1RecentSummon`, `DefensiveClose_PhaseChange_ClosesWindow`, `DefensiveClose_TurnStart_ClosesWindow`, `MultipleTriggers_WhileWindowOpen_Ignored`, `Eligibility_OnlyOffersCardsMatchingTrigger` | `CardPlayedEvent` opens no window any more; use `DeclareCardPlayed` |
-| `ContreIntegrationTests` | `FullFlow_PlayerDamaged_P2PlaysCependant_RegainsDoubleLife` | the event must set `HealthDamage` |
-| `ContreIntegrationTests` | `FullFlow_EndOfTurn_P1PlaysLeTripleDwa_RevivesThree` | invocations that died this turn; it also expects the active player to be offered the card, which the window service does not do |
-| `ContreTriggerRouterTests` | `CardPlayed_OffersCardPlayed_ActorIsPlayer` | the router offers no played card any more |
-| `ContreTriggerRouterTests` | `PlayerDamaged_ActorIsOpponentOfVictim` | the damage is `HealthDamage`, without what the shields took |
+| Tests | What they play |
+|---|---|
+| `ContreCardsTests` (EditMode, 34) | each of the 22 cards on its trigger, in a headless game with the real services and `ContreBoardAdapter`; the chain; a window closed by a change of phase or of turn; a Contre left without a target |
+| `ContreAbilityTests`, `ContreEligibilityTests`, `ContreIntegrationTests`, `ContreTriggerRouterTests` (EditMode) | the 28 tests that still described the game of October, rewritten for the rules above |
+| `ContreReactionAcceptanceTests` (PlayMode, 19) | `Game.unity` through the overlay, the picker and the return screen: an attack declared (Classe de Segpa, "Passer", Canard-signal with "Retour"), life lost (Cependant !), life taken by an effect card and the last life taken by one, a card that died (Repop), the turn ending under a window, the end of a turn (Le triple dwa), Slime and Mauvaise traduction on a card being played, Claquement de doigts on Revers du droit with and without Patate, what is off under the overlay, two duels in a row |
 
-These still pass by reading, but prove less than their name says, because `CardPlayedEvent` opens nothing: `ContreCardPlayed_NotOffered`, `Fizzle_CrotteDeNezPlaysWhenNoSummonsRecorded_CardNotOffered`, `Eligibility_LeCancer_NotEligibleWithoutFieldInvocations`, `DisabledWindow_NeverOpens`.
+The tests were themselves checked by changing the code and putting it back: every per-card test fails when the cards are made to do nothing, and six scene tests fail when `RefreshTurnFlow` holds nothing and a cancelled attack is carried out.
 
-The PlayMode presenter tests (`ContreReactionPromptPresenterPlayTests`, `ContreCardPickerPresenterPlayTests`) keep their expectations.
+Two faults found by these tests and corrected the same day:
+
+- a Contre cancelled by Claquement de doigts or Steelbook vide showed the warning "Ce contre n'a eu aucun effet", which also covered the choice of the protector (Patate);
+- a card being played was put down after Crotte de nez had taken the last life points.
+
+Not reached by a test:
+
+- Repop after the death of Jean-Marc Soul is not offered (Jean-Marc Soul is back in the hand by then), so the warning of a Contre without target was only played in the headless game.
+- The touch under the overlay is checked by the state of `InputManager`, not by a finger.
+- The two screens on real devices and a duel by hand: see "Still to do by hand".
 
 ## History (2026-09-29 to 2026-10-02)
 

@@ -130,7 +130,7 @@ namespace JDG.Application.Abilities.Contre
             DiscardContreCard(counterCards, counter);
 
             Publish(counter, evt.Owner, name, true, $"Cancelled {heldCard.Title}.");
-            Publish(heldCard, held.Owner, _resolver.Resolve(heldCard.Title), false, "Cancelled by a counter Contre card.");
+            Publish(heldCard, held.Owner, _resolver.Resolve(heldCard.Title), false, "Cancelled by a counter Contre card.", cancelled: true);
         }
 
         private void Resolve(ContreCardPlayRequestedEvent evt)
@@ -205,7 +205,7 @@ namespace JDG.Application.Abilities.Contre
             ownerCards.AddToGraveyard(card);
         }
 
-        private void Publish(IInGameCard card, CardOwner owner, ContreAbilityName ability, bool executed, string message)
+        private void Publish(IInGameCard card, CardOwner owner, ContreAbilityName ability, bool executed, string message, bool cancelled = false)
         {
             _eventBus.Publish(new ContreCardResolvedEvent
             {
@@ -213,6 +213,7 @@ namespace JDG.Application.Abilities.Contre
                 Owner = owner,
                 Ability = ability,
                 Executed = executed,
+                Cancelled = cancelled,
                 Message = message
             });
         }

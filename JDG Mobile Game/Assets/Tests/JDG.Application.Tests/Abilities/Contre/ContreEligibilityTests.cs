@@ -59,6 +59,17 @@ namespace JDG.Application.Tests.Abilities.Contre
         private static ContreTriggerInfo Trigger(ContreTrigger kind, CardOwner actor = Me, bool direct = false)
             => new ContreTriggerInfo { Kind = kind, Actor = actor, IsDirect = direct };
 
+        private static ContreTriggerInfo Lost(float damage)
+            => new ContreTriggerInfo { Kind = ContreTrigger.PlayerDamaged, Actor = Foe, Damage = damage };
+
+        private static ContreTriggerInfo BeingPlayed(IInGameCard card)
+            => new ContreTriggerInfo { Kind = ContreTrigger.CardPlayed, Actor = Foe, PlayedCard = card };
+
+        private static ContreTriggerInfo Won(IInGameInvocationCard attacker)
+            => new ContreTriggerInfo { Kind = ContreTrigger.AttackResolved, Actor = Foe, Attacker = attacker, TargetDestroyed = true };
+
+        private static IInGameInvocationCard Invocation() => Substitute.For<IInGameInvocationCard>();
+
         // ============================================
         // TRIGGER MATCHING (ContreTriggerCatalog)
         // ============================================
@@ -262,23 +273,21 @@ namespace JDG.Application.Tests.Abilities.Contre
         // ============================================
 
         [Test]
-        public void IsEligible_LeTripleDwa_RequiresGraveyardInvocationsAndFieldRoom()
+        public void IsEligible_LeTripleDwa_RequiresInvocationsDeadThisTurnAndFieldRoom()
         {
             var card = ContreCard("Le triple dwa");
 
-            // No graveyard invocations -> not eligible
-            Assert.IsFalse(_eligibility.IsEligible(card, Me, Trigger(ContreTrigger.EndOfTurn)));
+            // In the bin since an earlier turn -> not eligible
+            var dead = Invocation();
+            _mine.Graveyard.Add(dead);
+            Assert.IsFalse(_eligibility.IsEligible(card, Me, Trigger(ContreTrigger.EndOfTurn, Foe)));
 
-            // Add graveyard invocation but field full -> not eligible
-            var graveInv = Substitute.For<IInGameInvocationCard>();
-            _mine.Graveyard.Add(graveInv);
-            for (int i = 0; i < ContreOps.MaxFieldInvocations; i++)
-                _mine.Field.Add(Substitute.For<IInGameInvocationCard>());
-            Assert.IsFalse(_eligibility.IsEligible(card, Me, Trigger(ContreTrigger.EndOfTurn)));
+            _reaction.Died[Me] = new System.Collections.Generic.List<IInGameInvocationCard> { dead };
+            Assert.IsTrue(_eligibility.IsEligible(card, Me, Trigger(ContreTrigger.EndOfTurn, Foe)));
 
-            // Field has room -> eligible
-            _mine.Field.Clear();
-            Assert.IsTrue(_eligibility.IsEligible(card, Me, Trigger(ContreTrigger.EndOfTurn)));
+            // Field full -> not eligible
+            for (int i = 0; i < ContreOps.MaxFieldInvocations; i++) _mine.Field.Add(Invocation());
+            Assert.IsFalse(_eligibility.IsEligible(card, Me, Trigger(ContreTrigger.EndOfTurn, Foe)));
         }
 
         // ============================================
@@ -286,30 +295,23 @@ namespace JDG.Application.Tests.Abilities.Contre
         // ============================================
 
         [Test]
-        public void IsEligible_Cependant_RequiresDamageTaken()
+        public void IsEligible_Cependant_RequiresLifeJustLost()
         {
             var card = ContreCard("Cependant !");
+            _reaction.Damage[Me] = 3f; // the life lost earlier in the turn does not count
 
-            Assert.IsFalse(_eligibility.IsEligible(card, Me, Trigger(ContreTrigger.PlayerDamaged)));
-
-            _reaction.Damage[Me] = 3f;
-            Assert.IsTrue(_eligibility.IsEligible(card, Me, Trigger(ContreTrigger.PlayerDamaged)));
+            Assert.IsFalse(_eligibility.IsEligible(card, Me, Lost(0f)));
+            Assert.IsTrue(_eligibility.IsEligible(card, Me, Lost(3f)));
         }
 
         [Test]
-        public void IsEligible_SauvegardeEffacee_RequiresDamageOrOpponentPlays()
+        public void IsEligible_SauvegardeEffacee_RequiresLifeJustLost()
         {
             var card = ContreCard("Sauvegarde effacée");
+            _reaction.SetPlayed(Foe, new PlayedCardInfo("Some Card", CardType.Invocation)); // not enough by itself
 
-            Assert.IsFalse(_eligibility.IsEligible(card, Me, Trigger(ContreTrigger.PlayerDamaged)));
-
-            _reaction.Damage[Me] = 1f;
-            Assert.IsTrue(_eligibility.IsEligible(card, Me, Trigger(ContreTrigger.PlayerDamaged)));
-
-            // Or opponent played cards
-            _reaction.Damage[Me] = 0f;
-            _reaction.SetPlayed(Foe, new PlayedCardInfo("Some Card", CardType.Invocation));
-            Assert.IsTrue(_eligibility.IsEligible(card, Me, Trigger(ContreTrigger.PlayerDamaged)));
+            Assert.IsFalse(_eligibility.IsEligible(card, Me, Lost(0f)));
+            Assert.IsTrue(_eligibility.IsEligible(card, Me, Lost(1f)));
         }
 
         // ============================================
@@ -317,26 +319,28 @@ namespace JDG.Application.Tests.Abilities.Contre
         // ============================================
 
         [Test]
-        public void IsEligible_DanseDeLaVictoire_RequiresTwoOpponentInvocations()
+        public void IsEligible_DanseDeLaVictoire_RequiresWinnerAndAnAllyOfIt()
         {
             var card = ContreCard("Danse de la victoire");
+            var winner = Invocation();
 
-            _foe.Field.Add(Substitute.For<IInGameInvocationCard>());
-            Assert.IsFalse(_eligibility.IsEligible(card, Me, Trigger(ContreTrigger.AttackResolved)));
+            _foe.Field.Add(winner);
+            Assert.IsFalse(_eligibility.IsEligible(card, Me, Won(winner)));
 
-            _foe.Field.Add(Substitute.For<IInGameInvocationCard>());
-            Assert.IsTrue(_eligibility.IsEligible(card, Me, Trigger(ContreTrigger.AttackResolved)));
+            _foe.Field.Add(Invocation());
+            Assert.IsTrue(_eligibility.IsEligible(card, Me, Won(winner)));
         }
 
         [Test]
-        public void IsEligible_EcranDeFinNul_RequiresOpponentInvocation()
+        public void IsEligible_EcranDeFinNul_RequiresWinnerOnItsBoard()
         {
             var card = ContreCard("Écran de fin nul");
+            var winner = Invocation();
 
-            Assert.IsFalse(_eligibility.IsEligible(card, Me, Trigger(ContreTrigger.AttackResolved)));
+            Assert.IsFalse(_eligibility.IsEligible(card, Me, Won(winner)));
 
-            _foe.Field.Add(Substitute.For<IInGameInvocationCard>());
-            Assert.IsTrue(_eligibility.IsEligible(card, Me, Trigger(ContreTrigger.AttackResolved)));
+            _foe.Field.Add(winner);
+            Assert.IsTrue(_eligibility.IsEligible(card, Me, Won(winner)));
         }
 
         // ============================================
@@ -344,20 +348,21 @@ namespace JDG.Application.Tests.Abilities.Contre
         // ============================================
 
         [Test]
-        public void IsEligible_Repop_RequiresGraveyardInvocationAndFieldRoom()
+        public void IsEligible_Repop_RequiresTheDeadInvocationAndFieldRoom()
         {
             var card = ContreCard("Repop");
+            var dead = Invocation();
+            var died = new ContreTriggerInfo { Kind = ContreTrigger.CardDied, Actor = Foe, Target = dead };
+            _mine.Graveyard.Add(Invocation()); // another one does not count
 
-            Assert.IsFalse(_eligibility.IsEligible(card, Me, Trigger(ContreTrigger.CardDied)));
+            Assert.IsFalse(_eligibility.IsEligible(card, Me, died));
 
-            var graveInv = Substitute.For<IInGameInvocationCard>();
-            _mine.Graveyard.Add(graveInv);
-            Assert.IsTrue(_eligibility.IsEligible(card, Me, Trigger(ContreTrigger.CardDied)));
+            _mine.Graveyard.Add(dead);
+            Assert.IsTrue(_eligibility.IsEligible(card, Me, died));
 
             // Field full -> not eligible
-            for (int i = 0; i < ContreOps.MaxFieldInvocations; i++)
-                _mine.Field.Add(Substitute.For<IInGameInvocationCard>());
-            Assert.IsFalse(_eligibility.IsEligible(card, Me, Trigger(ContreTrigger.CardDied)));
+            for (int i = 0; i < ContreOps.MaxFieldInvocations; i++) _mine.Field.Add(Invocation());
+            Assert.IsFalse(_eligibility.IsEligible(card, Me, died));
         }
 
         // ============================================
@@ -365,73 +370,63 @@ namespace JDG.Application.Tests.Abilities.Contre
         // ============================================
 
         [Test]
-        public void IsEligible_LeCancer_RequiresOpponentSummonThisTurn()
+        public void IsEligible_LeCancer_RequiresAnInvocationBeingPlayed()
         {
             var card = ContreCard("Le cancer");
 
-            Assert.IsFalse(_eligibility.IsEligible(card, Me, Trigger(ContreTrigger.CardPlayed)));
-
-            _reaction.Summoned[Foe] = 1;
-            _foe.Field.Add(Substitute.For<IInGameInvocationCard>());
-            Assert.IsTrue(_eligibility.IsEligible(card, Me, Trigger(ContreTrigger.CardPlayed)));
+            Assert.IsFalse(_eligibility.IsEligible(card, Me, BeingPlayed(Substitute.For<IInGameEffectCard>())));
+            Assert.IsTrue(_eligibility.IsEligible(card, Me, BeingPlayed(Invocation())));
         }
 
         [Test]
-        public void IsEligible_ClochetteDe10Grammes_RequiresOpponentSummonThisTurn()
+        public void IsEligible_ClochetteDe10Grammes_RequiresAnInvocationWithAnAbilityBeingPlayed()
         {
             var card = ContreCard("Clochette de 10 grammes");
+            var played = Invocation();
+            played.Abilities.Returns(new System.Collections.Generic.List<object>());
 
-            _reaction.Summoned[Foe] = 1;
-            _foe.Field.Add(Substitute.For<IInGameInvocationCard>());
-            Assert.IsTrue(_eligibility.IsEligible(card, Me, Trigger(ContreTrigger.CardPlayed)));
+            Assert.IsFalse(_eligibility.IsEligible(card, Me, BeingPlayed(played)));
+
+            played.Abilities.Returns(new System.Collections.Generic.List<object> { new object() });
+            Assert.IsTrue(_eligibility.IsEligible(card, Me, BeingPlayed(played)));
         }
 
         [Test]
-        public void IsEligible_MauvaiseTraduction_RequiresOpponentEffectCard()
+        public void IsEligible_MauvaiseTraduction_RequiresAnEffectCardBeingPlayed()
         {
             var card = ContreCard("Mauvaise traduction");
+            _foe.Effects.Add(Substitute.For<IInGameEffectCard>()); // one already on the board is too late
 
-            Assert.IsFalse(_eligibility.IsEligible(card, Me, Trigger(ContreTrigger.CardPlayed)));
-
-            var effect = Substitute.For<IInGameEffectCard>();
-            _foe.Effects.Add(effect);
-            Assert.IsTrue(_eligibility.IsEligible(card, Me, Trigger(ContreTrigger.CardPlayed)));
+            Assert.IsFalse(_eligibility.IsEligible(card, Me, BeingPlayed(Invocation())));
+            Assert.IsTrue(_eligibility.IsEligible(card, Me, BeingPlayed(Substitute.For<IInGameEffectCard>())));
         }
 
         [Test]
-        public void IsEligible_Slime_RequiresOpponentPlayedCardThisTurn()
+        public void IsEligible_Slime_RequiresACardBeingPlayed()
         {
             var card = ContreCard("Slime");
-
-            Assert.IsFalse(_eligibility.IsEligible(card, Me, Trigger(ContreTrigger.CardPlayed)));
-
             _reaction.SetPlayed(Foe, new PlayedCardInfo("Recent", CardType.Invocation));
-            var invocation = Substitute.For<IInGameInvocationCard>();
-            invocation.Title.Returns("Recent");
-            _foe.Field.Add(invocation);
-            Assert.IsTrue(_eligibility.IsEligible(card, Me, Trigger(ContreTrigger.CardPlayed)));
+
+            Assert.IsFalse(_eligibility.IsEligible(card, Me, Trigger(ContreTrigger.CardPlayed, Foe)));
+            Assert.IsTrue(_eligibility.IsEligible(card, Me, BeingPlayed(Invocation())));
         }
 
         [Test]
-        public void IsEligible_InjonctionDuTribunal_RequiresDiscardAndOpponentShiny()
+        public void IsEligible_InjonctionDuTribunal_RequiresDiscardAndAShinyCardBeingPlayed()
         {
             var card = ContreCard("Injonction du tribunal");
+            var shiny = Invocation();
+            shiny.Collector.Returns(true);
 
             // No discard -> not eligible
-            Assert.IsFalse(_eligibility.IsEligible(card, Me, Trigger(ContreTrigger.CardPlayed)));
+            Assert.IsFalse(_eligibility.IsEligible(card, Me, BeingPlayed(shiny)));
 
             var fodder = Substitute.For<IInGameCard>();
             fodder.Type.Returns(CardType.Effect);
             _mine.Hand.Add(fodder);
 
-            // No shiny -> not eligible
-            Assert.IsFalse(_eligibility.IsEligible(card, Me, Trigger(ContreTrigger.CardPlayed)));
-
-            // Opponent has shiny invocation
-            var shiny = Substitute.For<IInGameInvocationCard>();
-            shiny.Collector.Returns(true);
-            _foe.Field.Add(shiny);
-            Assert.IsTrue(_eligibility.IsEligible(card, Me, Trigger(ContreTrigger.CardPlayed)));
+            Assert.IsFalse(_eligibility.IsEligible(card, Me, BeingPlayed(Invocation())));
+            Assert.IsTrue(_eligibility.IsEligible(card, Me, BeingPlayed(shiny)));
         }
     }
 }

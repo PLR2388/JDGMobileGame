@@ -631,6 +631,9 @@ namespace JDG.Domain.Events
         /// <summary>True if the effect activated and executed successfully.</summary>
         public bool Executed;
 
+        /// <summary>True when a Contre card of the other player cancelled this one: it did not act, though it had a target.</summary>
+        public bool Cancelled;
+
         /// <summary>Human-readable result / reason.</summary>
         public string Message;
     }

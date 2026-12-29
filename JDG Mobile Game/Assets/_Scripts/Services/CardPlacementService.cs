@@ -78,6 +78,11 @@ public class CardPlacementService : ICardPlacementService
             return false;
         }
 
+        // A Contre card may just have taken the last life points: the duel is lost before its end is announced
+        if (_playerStatusProvider?.GetCurrentPlayerStatus()?.GetCurrentHealth() <= 0f
+            || _playerStatusProvider?.GetOpponentPlayerStatus()?.GetCurrentHealth() <= 0f)
+            return false;
+
         switch (card)
         {
             case InGameInvocationCard _: // max 4 invocations
