@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using JDG.Application.Abilities.Implementations;
 using JDG.Application.Cards;
 using JDG.Domain;
 using JDG.Domain.Enums;
@@ -133,7 +134,9 @@ namespace JDG.Application.Abilities.Contre
         public ContreAbilityName Name => ContreAbilityName.ClochetteDe10Grammes;
         public string Description => "Send the invocation with a bonus effect being played to the graveyard.";
 
-        public bool CanActivate(ContreAbilityContext c) => ContreOps.PlayedCard(c) is IInGameInvocationCard played && played.Abilities?.Count > 0;
+        // A card without effect holds the ability that does nothing
+        public bool CanActivate(ContreAbilityContext c)
+            => ContreOps.PlayedCard(c) is IInGameInvocationCard played && played.Abilities?.Any(each => !(each is DefaultAbility)) == true;
 
         public ContreAbilityResult Execute(ContreAbilityContext c) => ContreOps.DestroyPlayedCard(c);
     }
