@@ -112,6 +112,7 @@ namespace Cards.ContreCards
         public void OnBeginDrag(PointerEventData eventData)
         {
             _dragInProgress = true;
+            if (_longPressTriggered) _onLongPressEnd?.Invoke(); // the release of a swipe does not close the large card
             _longPressTriggered = false;
             if (_longPressRoutine != null)
             {

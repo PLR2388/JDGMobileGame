@@ -166,6 +166,24 @@ namespace JDG.PlayMode.Tests
         }
 
         [Test]
+        public void LargeCard_LeavesWhenTheFingerSlidesBeforeItIsLifted()
+        {
+            _root = new GameObject("card", typeof(RectTransform));
+            var card = _root.AddComponent<ContreCardPickerCardInteraction>();
+            var closed = 0;
+            var played = 0;
+            card.Configure(() => played++, () => { }, () => closed++);
+            // the long press has just shown the large card
+            typeof(ContreCardPickerCardInteraction).GetField("_longPressTriggered", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(card, true);
+
+            card.OnBeginDrag(null);
+            card.OnPointerUp(null);
+
+            Assert.AreEqual(1, closed);
+            Assert.AreEqual(0, played);
+        }
+
+        [Test]
         public void Hide_HidesPanel()
         {
             Build(true, CardOwner.Player2, Card(CardType.Contre));
