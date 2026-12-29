@@ -17,7 +17,7 @@ MonoBehaviour:
   detailedDescription: "Cette carte ne peut \xEAtre invoqu\xE9e directement sur le
     terrain. Invocable par invocation sp\xE9ciale, ou en sacrifiant sur votre terrain
     une autre carte INVOCATION d'au moins 3 \xE9toiles d'ATQ ou de DEF. Cette carte
-    vous permet d'aller chercher et de poser imm\xE9diatement uen carte TERRAIN de
+    vous permet d'aller chercher et de poser imm\xE9diatement une carte TERRAIN de
     votre pioche sur votre terrain."
   type: 4
   materialCard: {fileID: 2100000, guid: b43499c4a57a1da49af54357bb9508f3, type: 2}

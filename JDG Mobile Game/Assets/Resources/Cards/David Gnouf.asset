@@ -15,8 +15,8 @@ MonoBehaviour:
   title: David Gnouf
   description: Mais c'est ce que recherchent tous ces cons...ommateurs !
   detailedDescription: "Cette carte gagne 1 \xE9toile en ATQ et en DEF pour chaque
-    autre carte INVOCATION de la famille \" D\xE9veloppeur \" pr\xE9sente sur votre
-    terrain."
+    autre carte INVOCATION de la famille \xAB D\xE9veloppeur \xBB pr\xE9sente sur
+    votre terrain."
   type: 4
   materialCard: {fileID: 2100000, guid: 84dc4a483d3040f49ac9fe5fdcba2d60, type: 2}
   collector: 0

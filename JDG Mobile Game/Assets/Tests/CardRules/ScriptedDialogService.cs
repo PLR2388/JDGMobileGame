@@ -31,7 +31,7 @@ namespace JDG.CardRules
             _titleOfId = titleOfId ?? (id => id.ToString());
         }
 
-        /// <summary>One line per dialog, in order: <c>window "title": [titles]</c> (then <c> (order)</c>) or <c>message "title": "text"</c>.</summary>
+        /// <summary>One line per dialog, in order: <c>window "title": [titles]</c> (then <c> (order)</c>) or <c>message "title": "text"</c> (then <c> [buttons]</c> when they have names of their own).</summary>
         public IReadOnlyList<string> Shown => _shown;
 
         /// <summary>Queues the answer of the next card window: the titles to pick, in this order.</summary>
@@ -134,7 +134,8 @@ namespace JDG.CardRules
         /// <inheritdoc />
         public void ShowMessageBox(object canvas, MessageBoxOptions options)
         {
-            _shown.Add($"message \"{options.Title}\": \"{options.Message}\"");
+            var named = options.PositiveButtonText == null ? "" : $" [{options.PositiveButtonText} | {options.NegativeButtonText}]";
+            _shown.Add($"message \"{options.Title}\": \"{options.Message}\"{named}");
             if (options.ShowPositiveButton || options.ShowNegativeButton)
             {
                 var action = NextAnswer() ? options.OnPositive : options.OnNegative;

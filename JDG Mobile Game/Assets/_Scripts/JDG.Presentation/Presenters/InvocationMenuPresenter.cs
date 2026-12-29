@@ -69,6 +69,7 @@ namespace JDG.Presentation.Presenters
                 visible: true, // Keep visible, just update interactability
                 interactable: canAttack
             );
+            if (!canAttack) _view.HideMenu();
         }
 
         /// <summary>

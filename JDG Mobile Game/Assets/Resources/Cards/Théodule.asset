@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   title: "Th\xE9odule"
   description: "Adopt\xE9 ? Mais alors c'est pour \xE7a que j'ai pas l'accent du
-    poitou !"
+    Poitou !"
   detailedDescription: Au moment de l'invocation de cette carte sur votre terrain,
     vous pouvez piocher deux cartes.
   type: 4

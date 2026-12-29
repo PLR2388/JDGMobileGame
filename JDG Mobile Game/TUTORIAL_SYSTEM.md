@@ -66,7 +66,7 @@ Defined in `Assets/_Scripts/OnePlayer/DialogueBox/NextDialogueTrigger.cs`:
 | Trigger | Description |
 |---------|-------------|
 | `Tap` | Player must tap/click to continue |
-| `Automatic` | Continues immediately after typewriter effect |
+| `Automatic` | Continues in step with the voice; typed faster, so that the whole line stays up to 0.8 s |
 | `PutCard` | Waits for player to place a card |
 | `PutEffectCard` | Waits for effect card placement |
 | `NextPhase` | Waits for next phase button click |
@@ -128,6 +128,7 @@ Player Action (e.g., places card)
   { "index": 1, "highlight": "space" },
   { "index": 2, "highlight": "deck" },
   { "index": 7, "highlight": "invocation_cards" },
+  { "index": 8, "highlight": "invocation_cards" },
   { "index": 11, "putCard": "Fisti;Jean-Michel Bruitages" },
   { "index": 19, "highlight": "tentacules" },
   { "index": 20, "putCard": "Merde magique>Fisti" },
@@ -141,7 +142,7 @@ Player Action (e.g., places card)
 | Field | Format | Description |
 |-------|--------|-------------|
 | `index` | int | Dialogue line that triggers this action |
-| `highlight` | string | Element to highlight (space, deck, tentacules, etc.) |
+| `highlight` | string | Element to highlight (space, deck, tentacules, etc.) while this line is shown; the next line names it again if it still speaks of it |
 | `putCard` | string | Cards to place: "Card1;Card2" or "Equipment>Target" |
 | `attack` | string | Attack: "Attacker>Defender" or "Attacker>" (direct attack) |
 | `action` | string | "next_phase" to advance game phase |
@@ -159,6 +160,7 @@ OnDialogueIndexChanged(DialogueIndexChangedEvent evt)
 TriggerScenarioAction(int index)
   │
   ├─► Find ActionScenario where scenario.Index == index
+  │     └─► None: the highlight of the line before goes off, nothing else happens
   │
   ├─► HandleHighlight(scenario.Highlight)
   │     └─► Publish HighlightRequestedEvent
@@ -229,7 +231,11 @@ All highlight components:
 
 #### HighLightPlane.cs
 - Highlights board areas with semi-transparent green overlay
-- Pulses between `Color.green` and `Color.clear`
+- Pulses between a green that lets the zone be read and `Color.clear`
+
+#### HightLightText.cs
+- Highlights the life points of player two
+- Pulses between green and white: the number is never hidden
 
 #### HighLightPhysicalCard.cs
 - Highlights specific 3D cards (e.g., Tentacules)
@@ -438,12 +444,12 @@ Step 4: TutoInvocationFunctions handles card placement
 
 **File**: `Assets/_Scripts/Services/DeckManagementService.cs` method `BuildTutorialDecks()`
 
-### Player 1 (AI) Deck:
-- Fisti, Jean-Michel Bruitages, Le Pyro-Barbare
-- Plus 27 random cards
+### Player 1 (AI) Deck (30 cards):
+- Fisti, Jean-Michel Bruitages, Le Pyro-Barbare, Fistiland, Merde magique en plastique rose (in hand)
+- Plus 25 random cards
 
-### Player 2 (Human) Deck:
-- ClichéRaciste, MusiqueDeMegaDrive, LElfette (in hand)
+### Player 2 (Human) Deck (30 cards):
+- ClichéRaciste, MusiqueDeMegaDrive, LElfette (in hand, with the first 2 random cards)
 - **Tentacules at position 0** (stays in deck to be invoked by ClichéRaciste ability)
 - Plus 26 random cards
 

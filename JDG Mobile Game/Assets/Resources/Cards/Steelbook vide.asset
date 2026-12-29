@@ -15,7 +15,7 @@ MonoBehaviour:
   title: Steelbook vide
   description: "C'est \xE0 moi de finir l'assemblage des jeux ou quoi ?!"
   detailedDescription: "Si votre adversaire joue une carte CONTRE, elle est annul\xE9e
-    et retourne dans sa pioche avant de la rem\xE9langer."
+    et retourne dans sa pioche, qui est ensuite rem\xE9lang\xE9e."
   type: 0
   materialCard: {fileID: 2100000, guid: dd6efb888eb535340aae803608c0db99, type: 2}
   collector: 0

@@ -1,8 +1,8 @@
 {
   "ACTION": {
     "CONFIRM_TITLE": "Confirmation",
-    "CONFIRM_TRANSFER_ATK_DEF_MESSAGE": "Veux-tu transférer tes points d'ATK et de DEF à une carte de la même famille ?",
-    "CONTINUE_APPLY_FAMILY_MESSAGE": "Veux-tu continuer d'appliquer la famille du terrain aux cartes invocations sur le terrain pour {0} étoiles ?",
+    "CONFIRM_TRANSFER_ATK_DEF_MESSAGE": "Veux-tu transférer tes points d'ATQ et de DEF à une carte de la même famille ?",
+    "CONTINUE_APPLY_FAMILY_MESSAGE": "Veux-tu continuer d'appliquer la famille du terrain aux cartes INVOCATION sur le terrain pour {0} étoile{1} ?",
     "SKIP_DRAW_FOR_FISTILAND_CARD_MESSAGE": "Veux-tu sauter ta phase de pioche pour aller chercher une INVOCATION de type Fistiland dans ta pioche ou ta poubelle jaune ?",
     "TITLE": "Action nécessaire"
   },
@@ -13,9 +13,11 @@
     "DETAILS": "Détails",
     "EQUIP_INVOCATION": "Équiper une invocation",
     "HAND": "Cartes en main",
+    "MY_DECK": "Ma pioche",
     "MY_FIELD": "Mon terrain",
     "NO": "Non",
     "OK": "Ok",
+    "OPPONENT_DECK": "Pioche adverse",
     "OPPONENT_FIELD": "Terrain adverse",
     "PASS": "Passer",
     "PUT_CARD": "Poser la carte",
@@ -24,16 +26,16 @@
   },
   "CARD_CHOICE": {
     "BUTTON": {
-      "PLAYER_ONE": "Choix joueur 2",
+      "PLAYER_ONE": "Au joueur 2",
       "PLAYER_TWO": "Commencer"
     },
     "TITLE": {
-      "PLAYER_ONE" : "Choix de cartes pour le joueur 1",
-      "PLAYER_TWO": "Choix de cartes pour le joueur 2"
+      "PLAYER_ONE" : "Choix des cartes du joueur 1",
+      "PLAYER_TWO": "Choix des cartes du joueur 2"
     }
   },
   "CARDS_SELECTOR_TITLE": {
-    "CHANGE_ORDER_CARTES": "Change l'ordre des cartes (Non si pas voulu)",
+    "CHANGE_ORDER_CARTES": "Choisis l'ordre des cartes",
     "CHOICE_CARD_FROM_DECK_YELLOW": "Choix de la carte à aller chercher",
     "CHOICE_CONTRE_REACTION": "Choisis une carte Contre à jouer en réaction",
     "CHOICE_CONTRE_TARGET": "Choisis une carte pour {0}",
@@ -46,17 +48,18 @@
     "CHOICE_INVOCATION_FOR_EQUIPMENT": "Choisis l'invocation à équiper",
     "CHOICE_INVOKE": "Carte à invoquer",
     "CHOICE_PROTECTOR": "Choisis l'invocation qui protège {0}",
-    "CHOICE_RECEIVER_CARD": "Choix de la carte récepteur",
-    "CHOICE_REMOVE_CARDS_FROM_HAND": "Joueur {0} doit enlever {1} carte{2} de sa main",
-    "CHOICE_SACRIFICE": "Carte à sacrifier",
-    "CHOICE_SACRIFICES": "Cartes à sacrifier",
+    "CHOICE_RECEIVER_CARD": "Choix de la carte réceptrice",
+    "CHOICE_REMOVE_CARDS_FROM_HAND": "Le joueur {0} doit enlever {1} carte{2} de sa main",
+    "CHOICE_SACRIFICE": "1 carte à sacrifier",
+    "CHOICE_SACRIFICES": "{0} cartes à sacrifier",
     "CHOICE_SET_FIELD": "Carte terrain à poser",
-    "CHOICE_SKIP_ATTACK": "Choix carte à empêcher d'attaquer",
+    "CHOICE_SKIP_ATTACK": "Choix de la carte à empêcher d'attaquer",
     "CHOOSE_OPPONENT": "Choisis ton adversaire",
-    "DEFAULT_CHOICE_CARD": "Choix carte",
-    "OPPONENT_CARDS": "Carte de l'adversaire",
+    "DEFAULT_CHOICE_CARD": "Choix d'une carte",
+    "OPPONENT_CARDS": "Cartes de l'adversaire",
     "REMOVE_CARD_FROM_HAND": "Carte à défausser",
-    "REMOVE_CARD_FROM_OPPONENT_HAND": "Carte de l'adversaire à défausser"
+    "REMOVE_CARD_FROM_OPPONENT_HAND": "Carte de l'adversaire à défausser",
+    "YELLOW_BIN": "Poubelle jaune du joueur {0}"
   },
   "CONTRE_HANDOFF_REACT": "Joueur {0} : une réaction est possible.\nPasse-lui le téléphone.",
   "CONTRE_HANDOFF_SEE": "Voir mes cartes",
@@ -66,15 +69,15 @@
   "CONTRE_REACTION_WINDOW_BANNER": "L'adversaire peut jouer une carte Contre en réaction...",
   "FAMILY": {
     "COMICS": "Comics",
-    "DEVELOPER": "Developpeur",
+    "DEVELOPER": "Développeur",
     "FISTILAND": "Fistiland",
-    "HARD_CORNER": "HardCorner",
+    "HARD_CORNER": "Hard Corner",
     "HUMAN": "Humain",
     "INCARNATION": "Incarnation",
     "JAPAN": "Japon",
     "MONSTER": "Monstre",
     "POLICE": "Police",
-    "RPG": "Rpg",
+    "RPG": "RPG",
     "SPATIAL": "Spatial",
     "WIZARD": "Sorcier"
   },
@@ -84,17 +87,20 @@
     "WINNER_MESSAGE": "{0} a gagné !"
   },
   "INFORMATION": {
-    "NO_CARD_GET_FROM_DECK_MESSAGE": "Aucune carte n'a été récupéré du deck.",
+    "ATTACK_CANCELLED_MESSAGE": "{0} annule ta phase d'attaque !",
+    "CARD_CALLS_CARD_MESSAGE": "{0} appelle {1} sur le terrain !",
+    "NO_CARD_GET_FROM_DECK_MESSAGE": "Aucune carte n'a été récupérée de la pioche.",
     "NO_DESTROY_CARD_MESSAGE": "Aucune carte n'a été détruite.",
-    "NO_FIELD_CARD_SET_MESSAGE": "Aucune carte terrain n'a été posé.",
-    "NO_INVOKED_CARD_MESSAGE": "Aucune carte n'a été invoqué.",
+    "NO_FIELD_CARD_SET_MESSAGE": "Aucune carte terrain n'a été posée.",
+    "NO_INVOKED_CARD_MESSAGE": "Aucune carte n'a été invoquée.",
     "NO_SKIP_ATTACK_MESSAGE": "Aucune carte n'a perdu sa capacité d'attaque.",
     "NO_WIN_STARS_MESSAGE": "Aucune carte n'a bénéficié des étoiles.",
     "OPPONENT_CANT_ATTACK_MESSAGE": "{0} ne pourra pas attaquer au prochain tour.",
+    "SACRIFICED_CARDS_MESSAGE": "Carte{1} sacrifiée{1} : {0}",
     "TITLE": "Information"
   },
   "MODIFY_DECK": {
-    "MESSAGE": "Tu dois avoir 30 cartes !\n {0} cartes restantes à choisir !",
+    "MESSAGE": "Tu dois avoir 30 cartes !\n{0} carte{1} restante{1} à choisir !",
     "TITLE": "Modifie ton deck"
   },
   "PAUSE": {
@@ -111,18 +117,18 @@
     "TWO": "Joueur 2"
   },
   "QUESTION": {
-    "CHOICE_SEE_DECK_MESSAGE": "Veux-tu voir les cartes de ton deck (Oui) ou les cartes de ton adversaire (Non) ?",
+    "CHOICE_SEE_DECK_MESSAGE": "Veux-tu voir les cartes de ta pioche ou de celle de ton adversaire ?",
     "CHOICE_TITLE": "Choix",
     "DESTROY_OPPONENT_INVOCATION_MESSAGE": "Veux-tu détruire une carte invocation de l'adversaire ?",
     "DIVIDE_TO_DESTROY_FIELD_MESSAGE": "Veux-tu diviser {0} par {1} pour détruire un terrain ?",
-    "DRAW_CARDS_MESSAGE": "Veux-tu piocher {0} cartes ?",
+    "DRAW_CARDS_MESSAGE": "Veux-tu piocher {0} carte{1} ?",
     "FIELD_ON_OPPONENT_SIDE_MESSAGE": "Ton terrain est déjà occupé. Poser cette carte sur le terrain de ton adversaire ?",
     "FIELD_SIDE_MESSAGE": "Sur quel terrain poser cette carte ?",
-    "GET_CARD_FROM_FAMILY_MESSAGE": "Veux-tu chercher une carte de la famille {0} dans ton deck ?",
-    "GET_SPECIFIC_CARD_IN_DECK_AND_YELLOW_MESSAGE": "Veux-tu chercher directement {0} dans ton deck ou ta poubelle jaune ?",
-    "GET_SPECIFIC_CARD_IN_DECK_MESSAGE": "Veux-tu chercher directement {0} dans ton deck ?",
-    "GET_TYPE_CARD_MESSAGE": "Veux-tu aller chercher directement une carte de type {0} dans ton deck ?",
-    "INVOKE_NON_COLLECTOR_BY_SACRFICE_MESSAGE": "Veux-tu sacrifier {0} pour invoquer une carte non-brillante depuis la poubelle jaune ?",
+    "GET_CARD_FROM_FAMILY_MESSAGE": "Veux-tu chercher une carte de la famille {0} dans ta pioche ?",
+    "GET_SPECIFIC_CARD_IN_DECK_AND_YELLOW_MESSAGE": "Veux-tu chercher directement {0} dans ta pioche ou ta poubelle jaune ?",
+    "GET_SPECIFIC_CARD_IN_DECK_MESSAGE": "Veux-tu chercher directement {0} dans ta pioche ?",
+    "GET_TYPE_CARD_MESSAGE": "Veux-tu aller chercher directement une carte de type {0} dans ta pioche ?",
+    "INVOKE_NON_COLLECTOR_BY_SACRFICE_MESSAGE": "Veux-tu sacrifier {0} pour invoquer une carte non brillante depuis la poubelle jaune ?",
     "INVOKE_SPECIFIC_CARD_MESSAGE": "Veux-tu invoquer directement {0} ?",
     "OR_OPTION": " ou ",
     "REMOVE_CARD_OPPONENT_HAND_MESSAGE": "Veux-tu défausser une carte de ton adversaire en défaussant aussi une de tes cartes ?",
@@ -131,7 +137,7 @@
     "SKIP_OPPONENT_ATTACK_MESSAGE": "Veux-tu faire sauter la phase d'attaque d'une carte adverse ?",
     "TITLE": "Question"
   },
-  "TOAST_ASK": "Si tu as des idées pour l'histoire, je t'invite à me contacter !",
+  "TOAST_ASK": "Si tu as des idées pour l'histoire, je t'invite à me contacter\u00a0!",
   "TYPE": {
     "CONTRE": "CONTRE",
     "EFFECT": "EFFET",
@@ -146,14 +152,16 @@
     "CONTRE_ONLY_ALLOWED_MESSAGE": "Seule une carte Contre peut être jouée en réaction.",
     "CONTRE_OWN_TURN_MESSAGE": "Tu ne peux pas jouer une carte Contre pendant ton tour. Elle ne peut être jouée qu'en réaction, pendant le tour de l'adversaire.",
     "CONTRE_PLAY_FORBIDDEN_MESSAGE": "Slime a annulé cette carte. Tu ne peux pas la rejouer avant le tour suivant.",
-    "LIMIT_COLLECTOR_CARD": "Tu ne peux pas avoir plus de 5 cartes brillantes !",
+    "LIMIT_COLLECTOR_CARD": "Tu ne peux pas avoir plus de 5 cartes\u00a0brillantes !",
     "LIMIT_EFFECT_CARDS": "Tu ne peux pas poser plus de 4 cartes effet durant un tour !",
-    "LIMIT_NUMBER_CARDS": "Tu ne peux pas avoir plus de 30 cartes !",
+    "LIMIT_INVOCATION_CARDS": "Tu ne peux pas avoir plus de 4 invocations sur le terrain\u00a0!",
+    "LIMIT_NUMBER_CARDS": "Tu ne peux pas avoir plus de 30 cartes\u00a0!",
     "MUST_CHOOSE_CARD": "Tu dois choisir une carte !",
     "MUST_CHOOSE_CARDS": "Tu dois choisir {0} cartes !",
     "MUST_CHOOSE_FIELD_CARD": "Tu dois choisir une carte terrain !",
     "MUST_CHOOSE_SACRIFICE": "Tu dois choisir une carte à sacrifier !",
     "MUST_CHOOSE_SACRIFICES": "Tu dois choisir {0} cartes à sacrifier !",
+    "MUST_CHOOSE_THIS_CARD": "Choisis {0} !",
     "MUST_ORDER_CARDS": "Tu dois ordonner toutes les cartes !",
     "MUST_REMOVE_CARDS": "Tu dois enlever des cartes !",
     "TITLE": "Attention"

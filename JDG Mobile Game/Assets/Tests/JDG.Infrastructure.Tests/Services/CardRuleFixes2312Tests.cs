@@ -2,9 +2,11 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
+using JDG.Application;
 using JDG.Application.Cards;
 using JDG.Application.Services;
 using JDG.CardRules;
+using JDG.Domain.Events;
 using JDG.Infrastructure.Cards;
 using NSubstitute;
 using NUnit.Framework;
@@ -259,6 +261,7 @@ namespace JDG.Infrastructure.Tests.Services
 
             PutDown(Koaloutre);
 
+            StringAssert.StartsWith("window \"2 cartes à sacrifier\":", _game.Shown.First(line => line.StartsWith("window")));
             CollectionAssert.AreEquivalent(Of(ghost, raciste), _game.YellowBin(1));
             Assert.IsNull(_game.FieldCard(2));
             CollectionAssert.Contains(_game.YellowBin(2), Zozan);
@@ -301,8 +304,20 @@ namespace JDG.Infrastructure.Tests.Services
 
             PutDown("Georges Tuséki");
 
+            StringAssert.StartsWith("window \"1 carte à sacrifier\":", _game.Shown.First(line => line.StartsWith("window")));
             CollectionAssert.AreEquivalent(Of("Prof de SVT"), _game.YellowBin(1));
             CollectionAssert.AreEquivalent(Of(Texas, "Georges Tuséki"), _game.Invocations(1));
+        }
+
+        [Test]
+        public void MjCorrompu_AsksWhichPile_WithButtonsThatNameIt()
+        {
+            _game.Start(Of("MJ corrompu"), Of());
+
+            PutDown("MJ corrompu");
+
+            CollectionAssert.Contains(_game.Shown,
+                "message \"Choix\": \"Veux-tu voir les cartes de ta pioche ou de celle de ton adversaire ?\" [Ma pioche | Pioche adverse]");
         }
 
         [Test]
@@ -574,6 +589,127 @@ namespace JDG.Infrastructure.Tests.Services
             }
         }
 
+        // ---- a sacrifice without a choice is told -----------------------------------------------------------------
+
+        private string[] Told() => _game.Shown.Where(line => line.Contains("sacrifiée")).ToArray();
+
+        [Test]
+        public void ASacrificeWithoutAChoice_IsToldOnce_WithTheCard()
+        {
+            _game.Start(Of(Texas, "Georges Tuséki"), Of());
+            Board(1, Texas);
+
+            PutDown("Georges Tuséki");
+
+            CollectionAssert.AreEqual(Of("message \"Information\": \"Carte sacrifiée : " + Texas + "\""), Told());
+            CollectionAssert.AreEqual(Of("Georges Tuséki"), _game.Invocations(1));
+        }
+
+        [Test]
+        public void ASacrificeThatWasChosen_IsNotToldAgain()
+        {
+            _game.Start(Of(Texas, "Henry Potdebeurre", "Georges Tuséki"), Of());
+            Board(1, Texas, "Henry Potdebeurre");
+            _game.Choose(Texas);
+
+            PutDown("Georges Tuséki");
+
+            CollectionAssert.Contains(_game.YellowBin(1), Texas);
+            CollectionAssert.IsEmpty(Told());
+        }
+
+        [TestCase("Benzaie", "Benzaie jeune", "Cassette VHS", null)]
+        [TestCase("Canardman", Jdg, Canarang, null)]
+        [TestCase("Patron D'Infogrames", Seb, "Merde tournoyante en plastique bleu", null)]
+        [TestCase("Sailor Justice", "Cliché Raciste", "Merde magique en plastique rose", null)]
+        [TestCase("Enfant De Juron", Jdg, null, "Forêt des elfes sylvains")]
+        [TestCase("Vieux Sage", Seb, null, "Forêt des elfes sylvains")]
+        [TestCase("Henry Potdebeurre", Jdg, null, "Lycée magique Georges Pompidou")]
+        [TestCase("Professeur Humblebundledore", Seb, null, "Lycée magique Georges Pompidou")]
+        public void ACardSummonedByTheSacrificeOfOneCard_TellsWhich(string card, string sacrificed, string equipment, string field)
+        {
+            _game.Start(Of(new[] { card, sacrificed, equipment, field }.Where(each => each != null).ToArray()), Of());
+            Board(1, sacrificed);
+            if (equipment != null) Equip(equipment, 1, sacrificed);
+            if (field != null) Cards(1).FieldCard = (InGameFieldCard)Take(1, field);
+
+            PutDown(card);
+
+            CollectionAssert.AreEqual(Of("message \"Information\": \"Carte sacrifiée : " + sacrificed + "\""), Told());
+            CollectionAssert.AreEqual(Of(card), _game.Invocations(1));
+            CollectionAssert.AreEquivalent(new[] { sacrificed, equipment }.Where(each => each != null), _game.YellowBin(1));
+        }
+
+        [Test]
+        public void MechaGranolax_TellsThatGranolaxWasSacrificed()
+        {
+            _game.Start(Of("Mecha-Granolax", "Granolax"), Of());
+            Board(1, "Granolax");
+            var granolax = Invocation(1, "Granolax");
+            Cards(1).InvocationCards.Remove(granolax);
+            Cards(1).YellowCards.Add(granolax);
+            Cards(1).YellowCards.Remove(granolax);
+            Cards(1).InvocationCards.Add(granolax);
+
+            PutDown("Mecha-Granolax");
+
+            CollectionAssert.AreEqual(Of("message \"Information\": \"Carte sacrifiée : Granolax\""), Told());
+            CollectionAssert.AreEqual(Of("Mecha-Granolax"), _game.Invocations(1));
+            CollectionAssert.AreEqual(Of("Granolax"), _game.YellowBin(1));
+        }
+
+        [Test]
+        public void TwoCardsSacrificed_AreToldTogether_BeforeTheQuestionOfTheCard()
+        {
+            _game.Start(Of(Koaloutre, Texas, Karim, "Le grenier"), Of());
+            foreach (var title in Of(Texas, Karim))
+            {
+                Board(1, title);
+                Invocation(1, title).Families = new[] { JDG.Domain.Enums.CardFamily.Japan };
+            }
+            Cards(1).FieldCard = (InGameFieldCard)Take(1, "Le grenier");
+            _game.Say(false);
+
+            PutDown(Koaloutre);
+
+            StringAssert.Contains("Cartes sacrifiées : " + Texas + ", " + Karim, _game.Shown[0]);
+            StringAssert.Contains("Veux-tu diviser ton attaque", _game.Shown[1]);
+        }
+
+        // ---- Papy Grenier leaves, and asks, while the turn is still its player's ----------------------------------
+
+        [Test]
+        public void PapyGrenier_LeavesAndAsks_BeforeTheTurnPasses_Once()
+        {
+            _game.Start(Of("Papy Grenier", "La Mort"), Of());
+            PutToTheDeck(1, "La Mort");
+            Board(1, "Papy Grenier");
+
+            Field<ITurnService>(_game, "_turns").HandleEndTurn();
+
+            CollectionAssert.IsEmpty(_game.Invocations(1));
+            Assert.IsTrue(Cards(1).HandCards.Any(card => card.Title == "La Mort"), string.Join("\n", _game.Shown));
+            CollectionAssert.AreEqual(Of("message \"Question\": \"Joueur 1 : Veux-tu chercher directement La Mort dans ta pioche ?\""), _game.Shown);
+            Field<ITurnService>(_game, "_turns").OnTurnStart();
+            Assert.AreEqual(1, _game.Shown.Length, "asked again when the next turn starts");
+        }
+
+        [Test]
+        public void ACardThatNeededPapyGrenier_StaysAsLongAsBefore()
+        {
+            const string moise = "Moïse, le plus grand de tous les Hébreux";
+            _game.Start(Of("Papy Grenier", moise), Of());
+            Board(1, "Papy Grenier", moise);
+            Invocation(1, "Papy Grenier").Families = new[] { JDG.Domain.Enums.CardFamily.Human };
+
+            _game.EndTurn();
+            CollectionAssert.AreEqual(Of(moise), _game.Invocations(1), "it leaves at the end of a turn that Papy Grenier did not see");
+            _game.EndTurn();
+            CollectionAssert.IsEmpty(_game.Invocations(1));
+        }
+
+        private void PutToTheDeck(int player, string title) => Cards(player).Deck.Insert(0, Take(player, title));
+
         // ---- 8. Canardman -----------------------------------------------------------------------------------------
 
         [Test]
@@ -591,6 +727,235 @@ namespace JDG.Infrastructure.Tests.Services
             CollectionAssert.AreEquivalent(Of(Jdg, Canarang), _game.YellowBin(1));
             Assert.IsFalse(jdg.CanDirectAttack, "direct attack of the lost Canarang");
             CollectionAssert.IsEmpty(_game.Misplaced());
+        }
+
+        // ---- 9. a choice window opened by an invocation can be refused --------------------------------------------
+
+        // An empty choice is "Non": the last dialog is then the information message of the window
+        private void AssertRefused(string message) =>
+            StringAssert.EndsWith(": \"" + message + "\"", _game.Shown.Last(), string.Join("\n", _game.Shown));
+
+        [Test]
+        public void DictateurSympa_TheFieldCardChoiceCanBeRefused()
+        {
+            _game.Start(Of("Dictateur Sympa", Seb, Jdg, Karim, BonFlic, JeuPourri, "Le Japon", Zozan), Of());
+            Board(1, Seb, Jdg);
+            _game.Choose(Jdg);
+            _game.Choose();
+
+            PutDown("Dictateur Sympa");
+
+            AssertRefused("Aucune carte terrain n'a été posée.");
+            Assert.IsNull(_game.FieldCard(1));
+        }
+
+        [Test]
+        public void LaMort_TheDestructionCanBeRefused()
+        {
+            _game.Start(Of("La Mort"), Of(Karim, Seb));
+            FillYellowBin(1, 10);
+            Board(2, Karim, Seb);
+            _game.Choose();
+
+            PutDown("La Mort");
+
+            AssertRefused("Aucune carte n'a été détruite.");
+            CollectionAssert.AreEquivalent(Of(Karim, Seb), _game.Invocations(2));
+        }
+
+        [Test]
+        public void StarlightUnicorn_TheSkippedAttackCanBeRefused()
+        {
+            _game.Start(Of("Granolax", "Starlight Unicorn"), Of(Karim, Seb));
+            Board(1, "Granolax");
+            Board(2, Karim, Seb);
+            _game.Choose();
+
+            PutDown("Starlight Unicorn");
+
+            AssertRefused("Aucune carte n'a perdu sa capacité d'attaque.");
+        }
+
+        [Test]
+        public void LeVoisin_TheInvocationChoiceCanBeRefused()
+        {
+            _game.Start(Of("Le voisin", Karim, BonFlic, JeuPourri, Patate, Texas, Jdg, Seb), Of());
+            _game.Choose();
+
+            PutDown("Le voisin");
+
+            AssertRefused("Aucune carte n'a été invoquée.");
+            CollectionAssert.AreEquivalent(Of("Le voisin"), _game.Invocations(1));
+        }
+
+        [Test]
+        public void ManuelFerrara_TheEquipmentChoiceCanBeRefused()
+        {
+            _game.Start(Of("Manuel Ferrara", Karim, BonFlic, JeuPourri, Patate, Texas, Bionique), Of());
+            _game.Choose();
+
+            PutDown("Manuel Ferrara");
+
+            AssertRefused("Aucune carte n'a été récupérée de la pioche.");
+            CollectionAssert.Contains(_game.Pile(1), Bionique);
+        }
+
+        [Test]
+        public void SheikPoint_TheReturnFromTheYellowBinCanBeRefused()
+        {
+            _game.Start(Of("Sheik Point"), Of());
+            Board(1, "Sheik Point");
+            FillYellowBin(1, 3);
+            _game.Choose();
+
+            Assert.IsTrue(_game.UseAction("Sheik Point"), "the action of Sheik Point");
+
+            AssertRefused("Aucune carte n'a été invoquée.");
+            CollectionAssert.Contains(_game.Invocations(1), "Sheik Point");
+        }
+
+        // ---- what the windows say ---------------------------------------------------------------------------------
+
+        private void RequestToPutDown(string title) => Field<IEventBus>(_game, "_bus")
+            .Publish(new InvocationCardPlayRequestedEvent { InvocationCard = Take(1, title), Owner = JDG.Domain.CardOwner.Player1 });
+
+        [Test]
+        public void AnInvocationThatCannotBePutDown_IsRefusedForTheReasonItHas()
+        {
+            _game.Start(Of(Karim, BonFlic, JeuPourri, Patate, Texas, Seb), Of());
+            Board(1, Karim, BonFlic, JeuPourri, Patate);
+
+            RequestToPutDown(Texas);
+
+            AssertRefused("Tu ne peux pas avoir plus de 4 invocations sur le terrain\xa0!");
+            CollectionAssert.DoesNotContain(_game.Invocations(1), Texas);
+        }
+
+        [Test]
+        public void AnInvocationPutDownOutOfThePhase_IsNotSaidToBeOneTooMany()
+        {
+            _game.Start(Of(Texas), Of());
+            ToTurnThree();
+            _game.NextPhase();
+            Assert.AreEqual("Attack", _game.Phase, "setup");
+            var shown = _game.Shown.Length;
+
+            RequestToPutDown(Texas);
+
+            CollectionAssert.DoesNotContain(_game.Invocations(1), Texas);
+            Assert.AreEqual(shown, _game.Shown.Length, _game.Shown.LastOrDefault());
+        }
+
+        [TestCase(1, "Veux-tu piocher 1 carte ?")]
+        [TestCase(5, "Veux-tu piocher 2 cartes ?")]
+        public void Theodule_AsksForTheCardsThePileCanGive(int left, string question)
+        {
+            _game.Start(Of("Théodule"), Of());
+            var pile = Cards(1).Deck;
+            while (pile.Count > left) pile.RemoveAt(0);
+
+            PutDown("Théodule");
+
+            Assert.IsTrue(_game.Shown.Any(line => line.EndsWith(": \"" + question + "\"")), string.Join("\n", _game.Shown));
+        }
+
+        // The window itself tells how many cards to choose: ChoiceWindow_ConfirmedWithoutItsCards, in the acceptance tests
+        [TestCase(6)]
+        [TestCase(7)]
+        public void BloueTouche_WithoutAChoice_DiscardsNothing(int held)
+        {
+            _game.Start(Of("Bloue touche"), Of());
+            while (Cards(1).HandCards.Count < held + 1) // the card itself leaves the hand
+            {
+                var top = Cards(1).Deck.Last();
+                Cards(1).Deck.Remove(top);
+                Cards(1).HandCards.Add(top);
+            }
+            _game.Choose();
+
+            PutDown("Bloue touche");
+
+            Assert.AreEqual(held, Cards(1).HandCards.Count);
+            CollectionAssert.IsEmpty(_game.YellowBin(1));
+            Assert.AreEqual(1, _game.Shown.Length, string.Join("\n", _game.Shown));
+        }
+
+        [Test]
+        public void LeVoisin_NamesTheTwoCardsWithOu()
+        {
+            _game.Start(Of("Le voisin", Karim, BonFlic, JeuPourri, Patate, Texas, Jdg, Seb), Of());
+            _game.Say(false);
+
+            PutDown("Le voisin");
+
+            Assert.IsTrue(_game.Shown.Any(line => line.Contains("Veux-tu invoquer directement")
+                && (line.Contains(Jdg + " ou " + Seb) || line.Contains(Seb + " ou " + Jdg))), string.Join("\n", _game.Shown));
+        }
+
+        // Five abilities ask for a family, which the cards of the screen carry out: the registry has no card title for them
+        private static readonly string[] Families = { "Spatial", "Wizard", "Comics", "Human", "Japon" };
+
+        [Test]
+        public void TheRegisteredAbilities_LookForTitlesThatCardsHave()
+        {
+            var titles = UnityEngine.Resources.LoadAll<global::Cards.Card>("Cards").Select(card => card.Title).ToList();
+            var registry = _game.Resolve<JDG.Application.Abilities.AbilityRegistry>();
+            var wanted = new List<string>();
+            foreach (var name in registry.GetRegisteredAbilities().ToList())
+            {
+                var ability = registry.GetAbility(name);
+                foreach (var field in ability.GetType().GetFields(Private).Where(each => each.Name.Contains("Card")))
+                {
+                    var value = field.GetValue(ability);
+                    foreach (var title in value as string[] ?? (value is string one ? new[] { one } : new string[0]))
+                    {
+                        wanted.Add(title);
+                        if (!Families.Contains(title)) CollectionAssert.Contains(titles, title, name.ToString());
+                    }
+                }
+            }
+
+            Assert.Greater(wanted.Count, 15, "the check no longer reads the titles");
+        }
+
+        [Test]
+        public void TheCardSelector_InjectedAgainByTheNextScene_HearsEachSelectionOnce()
+        {
+            var root = new UnityEngine.GameObject("CardSelector");
+            try
+            {
+                var selector = root.AddComponent<CardSelector>();
+                var bus = new JDG.Infrastructure.Events.EventBus();
+                var arguments = new[] { Substitute.For<ICardSelectionService>(), bus, Field<object>(_game, "_container") };
+                var construct = typeof(CardSelector).GetMethod("Construct");
+
+                construct.Invoke(selector, arguments);
+                construct.Invoke(selector, arguments);
+
+                Assert.AreEqual(1, bus.GetSubscriberCount<CardSelectionChangedEvent>());
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(root);
+            }
+        }
+
+        // ---- 10. Convocation au lycée loses its field card --------------------------------------------------------
+
+        [Test]
+        public void ConvocationAuLycee_WhenTheFieldCardIsDestroyed_GivesBackTheOwnFamilies()
+        {
+            const string convocation = "Convocation au lycée";
+            _game.Start(Of("Le Japon", convocation, Seb), Of());
+            Board(1, Seb);
+            var own = _game.FamiliesOf(1, Seb);
+            PutDown("Le Japon");
+            PutDown(convocation);
+            CollectionAssert.AreNotEquivalent(own, _game.FamiliesOf(1, Seb), "the family of the field card was given");
+
+            Cards(1).FieldCard = null;
+
+            CollectionAssert.AreEquivalent(own, _game.FamiliesOf(1, Seb));
         }
     }
 }

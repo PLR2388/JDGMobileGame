@@ -22,7 +22,13 @@ namespace JDG.Infrastructure.Cards
         /// and the owner has a field card.
         /// </summary>
         public static bool GivesFieldFamily(IPlayerCardCollection owner) =>
-            owner?.FieldCard != null && Holds(owner, EffectAbilityName.ApplyFamilyFieldToInvocations);
+            owner?.FieldCard != null && HoldsFieldFamily(owner);
+
+        /// <summary>
+        /// True when the effect cards of the owner hold Convocation au lycée, with or without a field card.
+        /// </summary>
+        public static bool HoldsFieldFamily(IPlayerCardCollection owner) =>
+            Holds(owner, EffectAbilityName.ApplyFamilyFieldToInvocations);
 
         /// <summary>
         /// F69: Convocation au lycée adds the family of the field card to the families the invocation has by itself

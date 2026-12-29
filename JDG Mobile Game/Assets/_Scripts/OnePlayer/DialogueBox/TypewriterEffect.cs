@@ -12,6 +12,8 @@ namespace OnePlayer.DialogueBox
         [Tooltip("Default typing speed")]
         [SerializeField] private float defaultTypewriterSpeed = 25f;
         private float currentTypewriterSpeed;
+
+        private const float ReadingSeconds = 0.8f;
         
         /// <summary>
         /// Initializes the current typing speed to its default value.
@@ -43,10 +45,12 @@ namespace OnePlayer.DialogueBox
         /// </summary>
         /// <param name="textToType">The text to apply the typewriter effect on.</param>
         /// <param name="textLabel">The TMP_Text component to display the typed text.</param>
+        /// <param name="leavesTimeToRead">Types faster and keeps the whole text until the time the typing would have ended:
+        /// the next line comes at once, and still in step with the voice.</param>
         /// <returns>Coroutine to handle the typing effect over time.</returns>
-        public Coroutine Run(string textToType, TMP_Text textLabel)
+        public Coroutine Run(string textToType, TMP_Text textLabel, bool leavesTimeToRead = false)
         {
-            if (textLabel != null) return StartCoroutine(TypeText(textToType, textLabel));
+            if (textLabel != null) return StartCoroutine(TypeText(textToType, textLabel, leavesTimeToRead));
             Debug.LogError("Text label is null!");
             return null;
         }
@@ -56,18 +60,20 @@ namespace OnePlayer.DialogueBox
         /// </summary>
         /// <param name="textToType">The text to type out.</param>
         /// <param name="textLabel">The TMP_Text component to display the typed text.</param>
+        /// <param name="leavesTimeToRead">See <see cref="Run"/>.</param>
         /// <returns>An enumerator needed for the coroutine to operate.</returns>
-        private IEnumerator TypeText(string textToType, TMP_Text textLabel)
+        private IEnumerator TypeText(string textToType, TMP_Text textLabel, bool leavesTimeToRead)
         {
             textLabel.text = string.Empty;
 
             float t = 0;
-            int charIndex = 0;
 
-            while (charIndex < textToType.Length)
+            while (t < textToType.Length)
             {
                 t += Time.deltaTime * currentTypewriterSpeed;
-                charIndex = Mathf.FloorToInt(t);
+                // in characters, at most a third of the line
+                var reading = leavesTimeToRead ? Mathf.Min(ReadingSeconds * currentTypewriterSpeed, textToType.Length / 3f) : 0f;
+                var charIndex = Mathf.FloorToInt(t * textToType.Length / (textToType.Length - reading));
                 charIndex = Mathf.Clamp(charIndex, 0, textToType.Length);
 
                 textLabel.text = textToType.Substring(0, charIndex);

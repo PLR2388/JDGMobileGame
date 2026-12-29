@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: La drooogue !
   m_EditorClassIdentifier: 
   title: La drooogue !
-  description: "Mais ils ont pris de la drogue ces d\xE9veloppeurs ?!?"
+  description: "Mais ils ont pris de la drogue, ces d\xE9veloppeurs ?!?"
   detailedDescription: "L'ATQ de l'INVOCATION \xE9quip\xE9e est multipli\xE9e par
     3 et sa DEF passe \xE0 0 \xE9toile."
   type: 2

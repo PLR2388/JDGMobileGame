@@ -45,6 +45,8 @@ namespace Menu
             soundEffectSlider.onValueChanged.AddListener(SoundEffectVolumeChanged);
         }
 
+        private void OnDisable() => PlayerPrefs.Save(); // leaving the options: a later kill or crash keeps the volumes
+
         /// <summary>
         /// Updates the music volume in the audio system.
         /// </summary>

@@ -382,7 +382,7 @@ namespace Services
 
             // 1b. F64: Convocation au lycée: every invocation of the owner has the family of the field card
             // (its own families when there is none)
-            if (EffectCardRules.GivesFieldFamily(concreteOwner))
+            if (EffectCardRules.HoldsFieldFamily(concreteOwner))
             {
                 foreach (var invocation in board)
                 {

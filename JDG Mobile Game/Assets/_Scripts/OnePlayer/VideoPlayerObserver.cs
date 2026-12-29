@@ -1,8 +1,10 @@
 using System.Collections;
 using JDG.Application;
+using JDG.Application.Services;
 using JDG.Domain.Events;
 using OnePlayer.DialogueBox;
 using UnityEngine;
+using UnityEngine.UI;
 using UnityEngine.Video;
 using VContainer;
 
@@ -16,6 +18,8 @@ public class VideoPlayerObserver : MonoBehaviour
     private const float PreparationSeconds = 5f;
 
     private VideoPlayer videoPlayer;
+
+    private IAudioService _audioService;
 
     // Phase 123: EventBus for dialogue trigger events
     private IEventBus _eventBus;
@@ -48,6 +52,19 @@ public class VideoPlayerObserver : MonoBehaviour
             Debug.LogError("No VideoPlayer component found on this GameObject!", this);
             EndVideo();
         }
+
+        // On a screen wider than the video, the picture keeps its shape; this object stays behind it, black, and hides the board
+        var screen = GetComponent<RawImage>();
+        var picture = new GameObject("Picture", typeof(RawImage)).GetComponent<RawImage>();
+        picture.transform.SetParent(transform, false);
+        picture.transform.SetAsFirstSibling();
+        picture.texture = screen.texture;
+        picture.raycastTarget = false;
+        var fitter = picture.gameObject.AddComponent<AspectRatioFitter>();
+        fitter.aspectRatio = 16f / 9f;
+        fitter.aspectMode = AspectRatioFitter.AspectMode.FitInParent;
+        screen.texture = null;
+        screen.color = Color.black;
     }
     
     /// <summary>
@@ -92,6 +109,18 @@ public class VideoPlayerObserver : MonoBehaviour
     {
         // Phase 123: Publish via EventBus instead of static TriggerDoneEvent
         _eventBus?.Publish(new DialogueTriggerCompletedEvent { TriggerType = (int)NextDialogueTrigger.EndVideo });
+        _audioService?.PlayMusic(nameof(Music.Fight)); // the tutorial shows the video in an attack phase
         gameObject.SetActive(false);
     }
+
+    /// <summary>
+    /// VContainer method injection for the music.
+    /// </summary>
+    [Inject]
+    public void ConstructMusic(IAudioService audioService) => _audioService = audioService;
+
+    /// <summary>
+    /// The video has its own sound: the music is silent until its end.
+    /// </summary>
+    private void OnEnable() => _audioService?.StopMusic();
 }

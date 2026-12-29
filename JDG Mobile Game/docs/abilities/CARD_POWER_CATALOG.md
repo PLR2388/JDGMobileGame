@@ -105,7 +105,7 @@ This document catalogs all abilities, powers, and synergies in the JDG Trading C
 | Card | ATK | DEF | Abilities | Conditions |
 |------|-----|-----|-----------|------------|
 | "Fant\xF4me De Japonaise" | 3 | 2 | GiveAtkDefToRpgMember | None |
-| "Mo\xEFse, le plus grand de tous les h\xE9breux" | 4 | 2 | CantLiveWithoutHuman | None |
+| "Mo\xEFse, le plus grand de tous les H\xE9breux" | 4 | 2 | CantLiveWithoutHuman | None |
 | Alpha Man | 4 | 4 | CanOnlyAttackItself, CantLiveWithoutBenzaieOrBenzaieJeune | None |
 | Archibald Von Grenier | 2 | 2 | GiveAtkDefToRpgMember | None |
 | Jacques Chirac en 3D | 3 | 2 | GiveAtkDefToRpgMember | None |
@@ -210,11 +210,11 @@ This document catalogs all abilities, powers, and synergies in the JDG Trading C
 |------|-----------|-------------|
 | "Parachute dor\xE9" | MultiplyAtkBy2AndDefByHalf | L'INVOCATION \xE9quip\xE9e gagne 0,25 \xE9toile de DEF par |
 | "Tatouage gold\xE9" | SwitchEquipmentCard | L'INVOCATION \xE9quip\xE9e perd 2 \xE9toiles d'ATQ. |
-| Armure trop lourde | Default | La DEF de l'INVOCATION \xE9quip\xE9e est multipl\xE9e par |
-| Canarang | MultiplyDefBy2ButPreventAttack, Earn1ATKAndMinus1DEF | Ajoute 1 \xE9toile d'ATQ et soustraint une \xE9toile de DEF |
+| Armure trop lourde | Default | La DEF de l'INVOCATION \xE9quip\xE9e est multipli\xE9e par |
+| Canarang | MultiplyDefBy2ButPreventAttack, Earn1ATKAndMinus1DEF | Ajoute 1 \xE9toile d'ATQ et soustrait une \xE9toile de DEF |
 | Cassette VHS | DirectAttack | L'INVOCATION \xE9quip\xE9e gagne 0,25 \xE9toile d'ATQ par |
 | Cicatrice maudite | EarnOneQuarterATKPerHandCards | Tant qu'une des cartes INVOCATION pr\xE9sentes sur votre |
-| Cosplay pourri | PreventNewOpponentToAttack | Enl\xE8ve \xE0 une invocation une \xE9toile en ATQ et une |
+| Cosplay pourri | PreventNewOpponentToAttack | Enl\xE8ve \xE0 une INVOCATION une \xE9toile en ATQ et une |
 | Deltaplane | Remove1ATKAnd1DEF | L'ATQ de l'INVOCATION \xE9quip\xE9e passe \xE0 1 \xE9toile. |
 | Hypno-boobs | SetATKToOne | L'INVOCATION \xE9quip\xE9e ne peut \xEAtre attaqu\xE9e ni |
 | La drooogue ! | SetDefToZero, CantBeAttackByOtherInvocations | L'ATQ de l'INVOCATION \xE9quip\xE9e est multipli\xE9e par |
@@ -230,16 +230,16 @@ This document catalogs all abilities, powers, and synergies in the JDG Trading C
 
 | Card | Family | Abilities | Description |
 |------|--------|-----------|-------------|
-| "For\xEAt des elfes sylvains" | Police | DrawOneMoreCard | Toutes les cartes INVOCATION de type \" RPG \" sur ce terrai... |
-| "Lyc\xE9e magique Georges Pompidou" | Spatial | Earn2DEFAndMinusOneATKForIncarnationFamily | Toutes les cartes INVOCATION de la famille \" Sorcier \ |
-| "Magasin de jeux vid\xE9o du coin" | Human | ChangeJMBruitagesFamilyToDev | Toutes les cartes INVOCATION de la famille \" Incarnation |
-| "Studio de d\xE9veloppement" | Comics | Earn1DEFForSpatialFamily, Earn1HalfDEFAndMinusHalfATKForDevFamily, ChangePatronInfogramFamilyToDev | Toutes les cartes INVOCATION de la famille \" D\xE9veloppeur |
-| Canardcity | None | SkipDrawToGetFistilandInvocation | Toutes les cartes INVOCATION de la famille \" Comics \" sur |
+| "For\xEAt des elfes sylvains" | Police | DrawOneMoreCard | Toutes les cartes INVOCATION de type \xAB RPG \xBB sur ce terrai... |
+| "Lyc\xE9e magique Georges Pompidou" | Spatial | Earn2DEFAndMinusOneATKForIncarnationFamily | Toutes les cartes INVOCATION de la famille \xAB Sorcier |
+| "Magasin de jeux vid\xE9o du coin" | Human | ChangeJMBruitagesFamilyToDev | Toutes les cartes INVOCATION de la famille \xAB Incarnation |
+| "Studio de d\xE9veloppement" | Comics | Earn1DEFForSpatialFamily, Earn1HalfDEFAndMinusHalfATKForDevFamily, ChangePatronInfogramFamilyToDev | Toutes les cartes INVOCATION de la famille \xAB D\xE9veloppeur |
+| Canardcity | None | SkipDrawToGetFistilandInvocation | Toutes les cartes INVOCATION de la famille \xAB Comics \xBB sur |
 | Fistiland | Developer | EarnHalfATKAndDefForRpgFamily | Permet au joueur ayant cette carte sur son terrain de sauter |
-| Le Hard Corner | Fistiland | Earn1ATKForJapanFamily | Toutes les cartes INVOCATION de la famille \" Hard Corner |
-| Le Japon | Incarnation | EarnHalfHPPerWizardInvocationEachTurn | Toutes les cartes INVOCATION de type \" Japon \" sur ce terr... |
+| Le Hard Corner | Fistiland | Earn1ATKForJapanFamily | Toutes les cartes INVOCATION de la famille \xAB Hard Corner |
+| Le Japon | Incarnation | EarnHalfHPPerWizardInvocationEachTurn | Toutes les cartes INVOCATION de type \xAB Japon \xBB sur ce terr... |
 | Le grenier | HardCorner | Earn1HalfATKAndMinusHalfDEFForHCFamily | Permet au joueur ayant cette carte sur son terrain de pioche... |
-| Zozan Kebab | Rpg | Default | Toutes les cartes INVOCATION de type \" Spatial \" sur ce |
+| Zozan Kebab | Rpg | Default | Toutes les cartes INVOCATION de type \xAB Spatial \xBB sur ce |
 
 ## Effect Cards
 
@@ -249,8 +249,8 @@ This document catalogs all abilities, powers, and synergies in the JDG Trading C
 | "Fatalit\xE9" | GetHPFor1Sacrifice3ATKDEFCondition | S'il reste \xE0 votre adversaire moins de 5 \xE9toiles de |
 | "Filtre d\xE9gueulasse FMV" | None | Les effets des cartes TERRAIN pr\xE9sentes sur le terrain |
 | "Maniabilit\xE9 pourrie" | GetCardFromYellowDeck | Fait sauter la phase d'attaque des cartes INVOCATION adverses |
-| "Pains aux raisins \xE0 la place des mains" | LoseHPBasedOnNumberInvocation | D\xE9truit une carte EQUIPEMENT pr\xE9sente sur le terrain. |
-| "Petite portions de \xAB riz \xBB" | LookOpponentHandCardsAndChangeIt | Vos cartes INVOCATION peuvent attaquer 2 fois chacune pendant |
+| "Pains aux raisins \xE0 la place des mains" | LoseHPBasedOnNumberInvocation | D\xE9truit une carte \xC9QUIPEMENT pr\xE9sente sur le terrain. |
+| "Petite portion de \xAB riz \xBB" | LookOpponentHandCardsAndChangeIt | Vos cartes INVOCATION peuvent attaquer 2 fois chacune pendant |
 | "Plume de ph\xE9nix" | DoubleAttackPerTurn | Permet au joueur de ramener par invocation sp\xE9ciale une |
 | "Un d\xE9licieux risotto" | Lose1HPPerOpponentHandCards | Sacrifiez une INVOCATION de votre terrain ayant au moins |
 | Attaque de la tour Eiffel | None | Cette carte vous permet ce tour de combiner ensemble 2 cartes |
@@ -263,7 +263,7 @@ This document catalogs all abilities, powers, and synergies in the JDG Trading C
 | Feuille | ChangeFieldCardFromDeck | D\xE9faussez-vous d'une carte de votre main pour d\xE9truire |
 | Incendie | DestroyOneCardByRemovingOneHandCard | Sacrifiez 7,5 de vos \xE9toiles de vie pour d\xE9truire une |
 | Kebab magique | DestroyFieldFor7HalfCost | Sacrifiez une INVOCATION de votre terrain pour r\xE9cup\xE9rer |
-| Le mot de passe | Get7HalfHPFor1Sacrifice | Aller chercher n'importe quelle carte dans votre pioche ou |
+| Le mot de passe | Get7HalfHPFor1Sacrifice | Allez chercher n'importe quelle carte dans votre pioche ou |
 | MJ corrompu | SwitchAtkDef | Vous permet de regarder les cinq premi\xE8res cartes d'une |
 | Mauvais doublage | ManiabilitePourrieSkipAttackForOpponent | Pour la dur\xE9e du tour, les statistiques d'ATQ et de DEF |
 | Musique de Mega Drive | LookAndOrderDeckCards | Votre adversaire perd 2,5 \xE9toiles de vie pour chaque carte |
@@ -284,7 +284,7 @@ This document catalogs all abilities, powers, and synergies in the JDG Trading C
 | "\xC9cran de fin nul" | S'utilise dans le cas o\xF9 une INVOCATION adverse attaque |
 | "\xC9touff\xE9 sous les jeux de merde" | Si une INVOCATION adverse attaque une de vos cartes INVOCATION |
 | Assist' ! | Vous permet d'\xE9changer par invocation sp\xE9ciale une |
-| Canard-signal | Si vous n'avez pas de carte INVOCATION sur votre terrain |
+| Canard-signal | Si vous n'avez pas de cartes INVOCATION sur votre terrain |
 | Cependant ! | S'utilise dans le cas o\xF9 votre adversaire inflige des |
 | Claquement de doigts | Annule une carte CONTRE et l'envoie \xE0 la poubelle jaune. |
 | Classe de Segpa | Si une carte INVOCATION de votre adversaire lance une attaque |
@@ -298,7 +298,7 @@ This document catalogs all abilities, powers, and synergies in the JDG Trading C
 | Mauvaise traduction | Si votre adversaire joue une carte EFFET, vous pouvez l'annuler |
 | Repop | Si votre adversaire envoie une de vos cartes INVOCATION \xE0 |
 | Revers du droit | Si une INVOCATION adverse attaque une de vos cartes INVOCATION |
-| Slime | Si votre adversaire joue une carte quelle qu'elle soit, vous |
+| Slime | Si votre adversaire joue une carte, quelle qu'elle soit, vous |
 | Steelbook vide | Si votre adversaire joue une carte CONTRE, elle est annul\xE9e |
 
 ## Ability Reference
@@ -382,7 +382,7 @@ This document catalogs all abilities, powers, and synergies in the JDG Trading C
 - **CantLiveWithoutBenzaieOrBenzaieJeune**: Alpha Man
 - **CantLiveWithoutJDG**: La Petite Fille
 - **CantLiveWithoutComics**: L'homme-banane
-- **CantLiveWithoutHuman**: "Mo\xEFse, le plus grand de tous les h\xE9breux"
+- **CantLiveWithoutHuman**: "Mo\xEFse, le plus grand de tous les H\xE9breux"
 - **CantLiveWithoutGranolaxOrMechaGranolax**: Starlight Unicorn
 - **CantLiveWithoutJapon**: Tentacules
 
@@ -459,7 +459,7 @@ This document catalogs all abilities, powers, and synergies in the JDG Trading C
 - **LookAndOrderDeckCards**: Musique de Mega Drive
 - **LoseHPBasedOnNumberInvocation**: "Pains aux raisins \xE0 la place des mains"
 - **DestroyEquipmentCard**: Passage secret dans le mur du voisin
-- **LookOpponentHandCardsAndChangeIt**: "Petite portions de \xAB riz \xBB"
+- **LookOpponentHandCardsAndChangeIt**: "Petite portion de \xAB riz \xBB"
 - **DoubleAttackPerTurn**: "Plume de ph\xE9nix"
 - **InvokeCardFromYellowTrash**: Quart de smiley sur la main
 - **DivideDEFOpponentBy2**: Sceaux magiques
@@ -504,7 +504,7 @@ Cards that boost specific families:
 
 #### Human
 **Field Cards**: "Magasin de jeux vid\xE9o du coin"
-**Invocations**: "Fant\xF4me De Japonaise", "Mo\xEFse, le plus grand de tous les h\xE9breux", Alpha Man, Archibald Von Grenier, Jacques Chirac en 3D, Jean-Louis La Chaussette, Jeu pourri, La Mort, La Petite Fille, Lolhitler...
+**Invocations**: "Fant\xF4me De Japonaise", "Mo\xEFse, le plus grand de tous les H\xE9breux", Alpha Man, Archibald Von Grenier, Jacques Chirac en 3D, Jean-Louis La Chaussette, Jeu pourri, La Mort, La Petite Fille, Lolhitler...
 
 #### Incarnation
 **Field Cards**: Le Japon
@@ -538,7 +538,7 @@ Cards that boost specific families:
 
 #### Cassette VHS
 **Abilities**: DirectAttack
-**Best With**: "Georges Tus\xE9ki", Alpha Man, Benzaie, Alpha V De Gelganech, "Mo\xEFse, le plus grand de tous les h\xE9breux"
+**Best With**: "Georges Tus\xE9ki", Alpha Man, Benzaie, Alpha V De Gelganech, "Mo\xEFse, le plus grand de tous les H\xE9breux"
 
 #### Le salami
 **Abilities**: MultiplyAtkBy3
@@ -548,7 +548,7 @@ Cards that boost specific families:
 
 Cards that require other cards to stay alive:
 
-- **"Mo\xEFse, le plus grand de tous les h\xE9breux"** requires **Human**
+- **"Mo\xEFse, le plus grand de tous les H\xE9breux"** requires **Human**
 - **Alpha Man** requires **BenzaieOrBenzaieJeune**
 - **L'homme-banane** requires **Comics**
 - **La Petite Fille** requires **JDG**
@@ -783,7 +783,7 @@ Cards that can search for other cards:
 - [x] Zozan Kebab + Rpg invocations
 
 #### Dependency Chains
-- [x] "Mo\xEFse, le plus grand de tous les h\xE9breux" without Human
+- [x] "Mo\xEFse, le plus grand de tous les H\xE9breux" without Human
 - [x] Alpha Man without BenzaieOrBenzaieJeune
 - [x] L'homme-banane without Comics
 - [x] La Petite Fille without JDG

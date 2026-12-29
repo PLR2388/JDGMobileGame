@@ -166,8 +166,7 @@ public class TutoHandCardDisplay : HandCardDisplay
     {
         foreach (var handCard in handCards)
         {
-            var newCard = Instantiate(prefabCard, Vector3.zero, Quaternion.identity);
-            newCard.transform.SetParent(transform, true);
+            var newCard = NewCard();
             newCard.GetComponent<CardDisplay>().InGameCard = handCard;
 
             var onHover = newCard.GetComponent<OnHover>();

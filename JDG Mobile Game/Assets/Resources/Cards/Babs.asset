@@ -15,9 +15,9 @@ MonoBehaviour:
   title: Babs
   description: Tout roule pour elle !
   detailedDescription: "Cette carte ne peut \xEAtre attaqu\xE9e par une autre INVOCATION
-    si sur le m\xEAme terrain qu'elle se trouve une autre INVOCATION de la famille
-    \" Comics \". De plus, elle fait gagner 0,5 \xE9toile d'ATQ et de DEF \xE0 chaque
-    autre carte INVOCATION de type \" Comics \" sur votre terrain."
+    si, sur le m\xEAme terrain qu'elle, se trouve une autre INVOCATION de la famille
+    \xAB Comics \xBB. De plus, elle fait gagner 0,5 \xE9toile d'ATQ et de DEF \xE0
+    chaque autre carte INVOCATION de type \xAB Comics \xBB sur votre terrain."
   type: 4
   materialCard: {fileID: 2100000, guid: 78bdfda30414e7146bd00b5c24c0370a, type: 2}
   collector: 0

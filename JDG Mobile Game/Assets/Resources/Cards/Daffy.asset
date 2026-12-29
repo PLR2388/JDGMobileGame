@@ -15,8 +15,8 @@ MonoBehaviour:
   title: Daffy
   description: Pro labs gaming, c'est les prix qui te retournent comme une chaussette
     !
-  detailedDescription: "Si cette carte est invoqu\xE9e sur votre TERRAIN \" Hard
-    Cordner \" et que vous y sacrifiez une carte \" Seb du grenier \", ses statistiques
+  detailedDescription: "Si cette carte est invoqu\xE9e sur votre TERRAIN \xAB Hard
+    Corner \xBB et que vous y sacrifiez une carte \xAB Seb du Grenier \xBB, ses statistiques
     passent \xE0 4,5 d'ATQ et 4,5 de DEF."
   type: 4
   materialCard: {fileID: 2100000, guid: cceab59d158b88d48aadc523cc98d053, type: 2}

@@ -328,7 +328,7 @@ namespace JDG.Acceptance.EditMode
             g.Put("Archibald Von Grenier");
             g.At("second turn of player 1");
             g.EndTurn();
-            g.Put("Petite portions de « riz »");
+            g.Put("Petite portion de « riz »");
             g.ToAttack();
             g.At("first attack");
             g.Attack(Fantome, "Archibald Von Grenier");
@@ -606,7 +606,7 @@ namespace JDG.Acceptance.EditMode
             g.At("passing to the second turn");
             g.PassTurns(2);
             g.At("second turn, no attack");
-            g.Put("Petite portions de « riz »");
+            g.Put("Petite portion de « riz »");
             g.At("passing to the third turn");
             g.PassTurns(2);
             g.At("third turn, attack phase");

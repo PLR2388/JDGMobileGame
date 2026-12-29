@@ -16,8 +16,8 @@ MonoBehaviour:
   description: Vendeur de cauchemars depuis 1983.
   detailedDescription: "Cette carte ne peut \xEAtre invoqu\xE9e directement sur le
     terrain. Invocable par invocation sp\xE9ciale, ou en sacrifiant sur votre terrain
-    une carte \" Seb du grenier \" \xE9quip\xE9 d'une carte \" Merde tournoyante
-    en plastique bleu \"."
+    une carte \xAB Seb du Grenier \xBB \xE9quip\xE9e d'une carte \xAB Merde tournoyante
+    en plastique bleu \xBB."
   type: 4
   materialCard: {fileID: 2100000, guid: fd67ae7dc9494fc409988d8f3c1c0710, type: 2}
   collector: 1

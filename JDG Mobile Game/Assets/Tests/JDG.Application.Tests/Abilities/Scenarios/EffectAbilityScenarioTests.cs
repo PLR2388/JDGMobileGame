@@ -1321,13 +1321,13 @@ namespace JDG.Application.Tests.Abilities.Scenarios
 
         #endregion
 
-        #region LookOpponentHandCardsAndChangeIt (Petite portions de riz)
+        #region LookOpponentHandCardsAndChangeIt (Petite portion de riz)
 
         [Test]
         public void LookOpponentHandCardsAndChangeIt_ViewsAndSwapsCard()
         {
             // Arrange
-            // Petite portions de riz: View opponent hand and swap one card
+            // Petite portion de riz: View opponent hand and swap one card
             var ability = _effectFactory.CreateLookHand();
 
             var player1 = PlayerFactory.CreatePlayer1();

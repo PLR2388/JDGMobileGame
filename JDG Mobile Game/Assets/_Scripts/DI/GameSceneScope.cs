@@ -315,10 +315,10 @@ namespace JDG.DI
             // Tutorial guardrail: the tutorial's "opponent" is scripted, not a second human able
             // to act on a Pass button, so reactive windows are made a no-op there (the service
             // still tracks turn state, it just never opens a window) rather than risking the
-            // tutorial stalling on an unreachable prompt. Reuses the same TutoSceneInitializer
-            // presence check used later in this file for tutorial-specific injection ordering.
+            // tutorial stalling on an unreachable prompt. Known by its game loop: TutoSceneInitializer
+            // is in no scene.
             // ============================================
-            var isTutorialScene = FindObjectsByType<TutoSceneInitializer>(FindObjectsInactive.Include, FindObjectsSortMode.None).Length > 0;
+            var isTutorialScene = FindObjectsByType<TutoPlayerGameLoop>(FindObjectsInactive.Include, FindObjectsSortMode.None).Length > 0;
             builder.Register<JDG.Application.Abilities.Contre.IContreEligibility, JDG.Application.Abilities.Contre.ContreEligibility>(Lifetime.Scoped);
             builder.Register<JDG.Application.Abilities.Contre.ContreReactionWindowService>(container =>
                 new JDG.Application.Abilities.Contre.ContreReactionWindowService(

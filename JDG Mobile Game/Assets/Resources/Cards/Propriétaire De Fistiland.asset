@@ -15,7 +15,7 @@ MonoBehaviour:
   title: "Propri\xE9taire De Fistiland"
   description: Vive l'argent !
   detailedDescription: "Cette carte gagne 1 \xE9toile en ATQ et en DEF pour chaque
-    carte INVOCATION de type \" Fistiland \" pr\xE9sente sur le terrain du joueur."
+    carte INVOCATION de type \xAB Fistiland \xBB pr\xE9sente sur le terrain du joueur."
   type: 4
   materialCard: {fileID: 2100000, guid: 238d861caa2841c4a97372d3e7c8d98b, type: 2}
   collector: 0

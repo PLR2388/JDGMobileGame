@@ -14,10 +14,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   title: La Petite Fille
   description: Putain Putain Putain Putain !!
-  detailedDescription: "Cette carte ne peut \xEAtre invoqu\xE9eet subsister sur le
-    terrain que si s'y trouve une carte \" Joueur du grenier \". Tant que cette carte
-    reste sur le terrain, les cartes INVOCATION adverses ne peuvent pas attaquer
-    d'autre carte que celle-ci."
+  detailedDescription: "Cette carte ne peut \xEAtre invoqu\xE9e et subsister sur
+    le terrain que si s'y trouve une carte \xAB Joueur du Grenier \xBB. Tant que
+    cette carte reste sur le terrain, les cartes INVOCATION adverses ne peuvent pas
+    attaquer d'autre carte que celle-ci."
   type: 4
   materialCard: {fileID: 2100000, guid: 35a79b12db5510b48bb498f19a2bd1bd, type: 2}
   collector: 0

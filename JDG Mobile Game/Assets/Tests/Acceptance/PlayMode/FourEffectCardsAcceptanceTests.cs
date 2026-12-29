@@ -43,8 +43,8 @@ namespace JDG.Acceptance.PlayMode
         private const string LeJapon = "Le Japon";
         private const string LeGrenier = "Le grenier";
         private const string QuestionText =
-            "Veux-tu continuer d'appliquer la famille du terrain aux cartes invocations sur le terrain pour 0,5 étoiles ?";
-        private const string WindowTitleOfPlayerTwo = "Joueur 2 doit enlever 2 cartes de sa main";
+            "Veux-tu continuer d'appliquer la famille du terrain aux cartes INVOCATION sur le terrain pour 0,5 étoile ?";
+        private const string WindowTitleOfPlayerTwo = "Le joueur 2 doit enlever 2 cartes de sa main";
         private const BindingFlags AnyInstance = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance;
 
         /// <summary>What the scene gives, found once the game is entered.</summary>

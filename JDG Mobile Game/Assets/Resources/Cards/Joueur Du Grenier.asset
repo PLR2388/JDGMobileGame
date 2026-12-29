@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: Joueur Du Grenier
   m_EditorClassIdentifier: 
   title: Joueur Du Grenier
-  description: Une carte originale !
+  description: Une carte originale.
   detailedDescription: "Saviez-vous que cette chemise a \xE9t\xE9 achet\xE9e dans
     un magasin et que du coup cette carte n'a aucun effet sp\xE9cial ?"
   type: 4

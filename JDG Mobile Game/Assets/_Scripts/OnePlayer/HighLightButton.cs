@@ -75,6 +75,13 @@ public class HighLightButton : MonoBehaviour
         _highlightSubscription?.Dispose();
     }
 
+    // The pulse stops with its object: it starts again from its beginning when the object comes back
+    private void OnDisable()
+    {
+        imageComponent.color = defaultColor;
+        waitEndTurn = true;
+    }
+
     /// <summary>
     /// Handles HighlightRequestedEvent from EventBus.
     /// Phase 122: Replaces static UnityEvent listener.
@@ -100,7 +107,7 @@ public class HighLightButton : MonoBehaviour
     /// <summary>
     /// Handles button interaction and pulsing effect each frame.
     /// </summary>
-    private void Update()
+    private void LateUpdate() // after the coroutine and the touches of the frame: a highlight switched off is never drawn lit
     {
         if (isActivated)
         {
@@ -125,7 +132,7 @@ public class HighLightButton : MonoBehaviour
     {
         waitEndTurn = false;
         yield return new WaitForSeconds(pulseDuration);
-        imageComponent.color = pulseColor;
+        if (isActivated) imageComponent.color = pulseColor; // the highlight may have gone off during the wait
         yield return new WaitForSeconds(pulseDuration);
         imageComponent.color = defaultColor;
         waitEndTurn = true;

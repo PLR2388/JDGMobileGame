@@ -69,6 +69,13 @@ namespace OnePlayer
             _highlightSubscription?.Dispose();
         }
 
+        // The pulse stops with its object: it starts again from its beginning when the object comes back
+        private void OnDisable()
+        {
+            meshRenderer.material.color = defaultColor;
+            waitEndTurn = true;
+        }
+
         /// <summary>
         /// Handles HighlightRequestedEvent from EventBus.
         /// Phase 122: Replaces static UnityEvent listener.
@@ -94,7 +101,7 @@ namespace OnePlayer
         /// <summary>
         /// Update is called once per frame.
         /// </summary>
-        private void Update()
+        private void LateUpdate() // after the coroutine and the touches of the frame: a highlight switched off is never drawn lit
         {
             if (isActivated)
             {
@@ -117,7 +124,7 @@ namespace OnePlayer
         {
             waitEndTurn = false;
             yield return new WaitForSeconds(pulseDuration);
-            meshRenderer.material.color = pulseColor;
+            if (isActivated) meshRenderer.material.color = pulseColor; // the highlight may have gone off during the wait
             yield return new WaitForSeconds(pulseDuration);
             meshRenderer.material.color = defaultColor;
             waitEndTurn = true;

@@ -108,8 +108,8 @@ public static class MinimumTouchTarget
         var scaler = canvas == null ? null : canvas.GetComponent<CanvasScaler>();
         if (scaler == null
             || scaler.uiScaleMode != CanvasScaler.ScaleMode.ScaleWithScreenSize
-            || scaler.screenMatchMode != CanvasScaler.ScreenMatchMode.MatchWidthOrHeight
-            || scaler.matchWidthOrHeight != 0f)
+            || (scaler.screenMatchMode != CanvasScaler.ScreenMatchMode.Expand
+                && (scaler.screenMatchMode != CanvasScaler.ScreenMatchMode.MatchWidthOrHeight || scaler.matchWidthOrHeight != 0f)))
             return false;
 
         // Canvas units: the size a button has on the reference canvas, whatever the scales between it and the canvas.

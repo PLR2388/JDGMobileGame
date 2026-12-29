@@ -36,6 +36,8 @@ namespace _Scripts.Cards.InvocationCards
         // Phase 36: EventBus subscription for card play request
         private IDisposable _invocationPlayRequestedSubscription;
 
+        protected ICardCollectionService _cardCollectionService;
+
         // Phase 34: ILocalizationService (protected so TutoInvocationFunctions can access)
         protected ILocalizationService _localizationService;
 
@@ -59,12 +61,15 @@ namespace _Scripts.Cards.InvocationCards
         [Inject]
         public void Construct(
             ICardPlacementService cardPlacementService,
+            ICardCollectionService cardCollectionService,
             IEventBus eventBus,
             ILocalizationService localizationService,
             IDialogService dialogService)
         {
             _cardPlacementService = cardPlacementService ?? throw new System.ArgumentNullException(
                 nameof(cardPlacementService), "InvocationFunctions requires ICardPlacementService");
+            _cardCollectionService = cardCollectionService ?? throw new System.ArgumentNullException(
+                nameof(cardCollectionService), "InvocationFunctions requires ICardCollectionService");
             _eventBus = eventBus ?? throw new System.ArgumentNullException(
                 nameof(eventBus), "InvocationFunctions requires IEventBus for event subscriptions");
             _localizationService = localizationService ?? throw new System.ArgumentNullException(
@@ -147,15 +152,15 @@ namespace _Scripts.Cards.InvocationCards
                     Card = invocationCard
                 });
             }
-            else
+            else if (_cardCollectionService.GetCurrentPlayerCards().InvocationCards.Count >= CardPlacementService.MaxInvocations)
             {
-                // Show warning if field is full (4 invocations max)
+                // Out of its phase or after the end, a card is refused without a word, as "Poser la carte" does
                 // Phase 34: Use injected ILocalizationService
                 // Phase 35: Use injected IDialogService instead of MessageBox.Instance
                 _dialogService.ShowMessageBox(canvas, new MessageBoxOptions
                 {
                     Title = _localizationService.GetLocalizedValue(LocalizationKeys.WARNING_TITLE),
-                    Message = _localizationService.GetLocalizedValue(LocalizationKeys.WARNING_LIMIT_NUMBER_CARDS),
+                    Message = _localizationService.GetLocalizedValue(LocalizationKeys.WARNING_LIMIT_INVOCATION_CARDS),
                     ShowOkButton = true
                 });
             }

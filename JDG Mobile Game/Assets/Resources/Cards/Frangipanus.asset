@@ -14,8 +14,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   title: Frangipanus
   description: "Bient\xF4t un spin-off centr\xE9 sur ce personnage."
-  detailedDescription: "Invoquer cette carte vous permet d'ajouter \xE0 votre main
-    la carte"
+  detailedDescription: "Invoquer cette carte vous permet d'ajouter \xE0 votre main la carte \xAB Zozan Kebab \xBB depuis votre
+    pioche."
   type: 4
   materialCard: {fileID: 2100000, guid: 88005f3e46940c6418b28d52b09268e7, type: 2}
   collector: 0

@@ -325,32 +325,50 @@ PlayerSettings:
   m_BuildTargetPlatformIcons:
   - m_BuildTarget: Android
     m_Icons:
-    - m_Textures: []
+    - m_Textures:
+      - {fileID: 2800000, guid: 115575307f6dd2f096b913d3ebbaff17, type: 3}
+      - {fileID: 2800000, guid: f56eaa8b49542f8f53afd8f5b9523217, type: 3}
+      - {fileID: 0}
       m_Width: 432
       m_Height: 432
       m_Kind: 2
       m_SubKind: 
-    - m_Textures: []
+    - m_Textures:
+      - {fileID: 2800000, guid: 115575307f6dd2f096b913d3ebbaff17, type: 3}
+      - {fileID: 2800000, guid: f56eaa8b49542f8f53afd8f5b9523217, type: 3}
+      - {fileID: 0}
       m_Width: 324
       m_Height: 324
       m_Kind: 2
       m_SubKind: 
-    - m_Textures: []
+    - m_Textures:
+      - {fileID: 2800000, guid: 115575307f6dd2f096b913d3ebbaff17, type: 3}
+      - {fileID: 2800000, guid: f56eaa8b49542f8f53afd8f5b9523217, type: 3}
+      - {fileID: 0}
       m_Width: 216
       m_Height: 216
       m_Kind: 2
       m_SubKind: 
-    - m_Textures: []
+    - m_Textures:
+      - {fileID: 2800000, guid: 115575307f6dd2f096b913d3ebbaff17, type: 3}
+      - {fileID: 2800000, guid: f56eaa8b49542f8f53afd8f5b9523217, type: 3}
+      - {fileID: 0}
       m_Width: 162
       m_Height: 162
       m_Kind: 2
       m_SubKind: 
-    - m_Textures: []
+    - m_Textures:
+      - {fileID: 2800000, guid: 115575307f6dd2f096b913d3ebbaff17, type: 3}
+      - {fileID: 2800000, guid: f56eaa8b49542f8f53afd8f5b9523217, type: 3}
+      - {fileID: 0}
       m_Width: 108
       m_Height: 108
       m_Kind: 2
       m_SubKind: 
-    - m_Textures: []
+    - m_Textures:
+      - {fileID: 2800000, guid: 115575307f6dd2f096b913d3ebbaff17, type: 3}
+      - {fileID: 2800000, guid: f56eaa8b49542f8f53afd8f5b9523217, type: 3}
+      - {fileID: 0}
       m_Width: 81
       m_Height: 81
       m_Kind: 2

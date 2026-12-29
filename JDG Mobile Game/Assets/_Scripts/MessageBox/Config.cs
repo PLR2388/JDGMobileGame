@@ -145,6 +145,21 @@ public class CardSelectorConfig : UIConfig
     /// </summary>
     public bool KeepCardsOnClose { get; set; }
 
+    /// <summary>
+    /// When set, a completed choice whose card it refuses is unselected and the window stays open.
+    /// </summary>
+    public System.Func<InGameCard, bool> Accepts { get; set; }
+
+    /// <summary>
+    /// Called instead of the action of the button when a choice is missing.
+    /// </summary>
+    public System.Action OnMissingChoice { get; set; }
+
+    /// <summary>
+    /// Called instead of the action of the button when <see cref="Accepts"/> refuses the card.
+    /// </summary>
+    public System.Action OnRefusedChoice { get; set; }
+
     public CardSelectorConfig(
         string title,
         List<InGameCard> cards,

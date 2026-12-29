@@ -14,9 +14,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   title: Mohammad
   description: "J'esp\xE8re que Jeannot ne nous a pas pos\xE9... un lapin !"
-  detailedDescription: "Si cette carte est invoqu\xE9e sur votre TERRAIN \" Studio
-    de d\xE9veloppement \" et que vous y sacrifiez une carte \" Joueur du grenier
-    \", ses statistiques passent \xE0 4,5 d'ATQ et 4,5 de DEF."
+  detailedDescription: "Si cette carte est invoqu\xE9e sur votre TERRAIN \xAB Studio
+    de d\xE9veloppement \xBB et que vous y sacrifiez une carte \xAB Joueur du Grenier
+    \xBB, ses statistiques passent \xE0 4,5 d'ATQ et 4,5 de DEF."
   type: 4
   materialCard: {fileID: 2100000, guid: 1a6f473562793ff48a98ce516b996c63, type: 2}
   collector: 0

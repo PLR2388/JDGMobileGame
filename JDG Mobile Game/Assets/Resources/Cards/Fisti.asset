@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: Fisti
   m_EditorClassIdentifier: 
   title: Fisti
-  description: Un poing c'est tout !
+  description: Un poing, c'est tout !
   detailedDescription: Ne me tente pas de te dire pourquoi cette carte n'a pas d'effet
     bonus.
   type: 4

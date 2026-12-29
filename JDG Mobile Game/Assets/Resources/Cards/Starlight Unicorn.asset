@@ -15,9 +15,9 @@ MonoBehaviour:
   title: Starlight Unicorn
   description: Pony Pony Pony Pony !!
   detailedDescription: "Cette carte ne peut \xEAtre invoqu\xE9e et subsister sur
-    le terrain que si s'y trouve une carte \" Granolax \" ou  \" Mecha-Granolax \".
-    Tant que cette carte reste sur le terrain, vous pouvez chaque tour faire sauter
-    la phase d'attaque d'une carte INVOCATION du terrain de votre adversaire."
+    le terrain que si s'y trouve une carte \xAB Granolax \xBB ou \xAB Mecha-Granolax
+    \xBB. Tant que cette carte reste sur le terrain, vous pouvez chaque tour faire
+    sauter la phase d'attaque d'une carte INVOCATION du terrain de votre adversaire."
   type: 4
   materialCard: {fileID: 2100000, guid: 67f8153bd872ea54097ac09ea0f77cea, type: 2}
   collector: 0

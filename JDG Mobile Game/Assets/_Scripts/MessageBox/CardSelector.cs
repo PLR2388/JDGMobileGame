@@ -26,7 +26,7 @@ public class CardSelector : MonoBehaviour, IMessageBoxBaseComponent
 
     [SerializeField] private GameObject prefab;
 
-    private bool displayNumberOnCard = false;
+    private GameObject numberedWindow; // the open window that shows the order of its cards
 
     // Phase 41: Migrated to clean ICardSelectionService with EventBus
     private ICardSelectionService _cardSelectionService;
@@ -58,6 +58,8 @@ public class CardSelector : MonoBehaviour, IMessageBoxBaseComponent
 
         // Phase 146: Subscribe immediately in Construct() to avoid missing events between
         // VContainer injection and Unity's Start() callback.
+        // Each scene injects this selector, which outlives them
+        _selectionChangedSubscription?.Dispose();
         _selectionChangedSubscription = _eventBus.Subscribe<CardSelectionChangedEvent>(OnSelectionChangedEvent);
     }
 
@@ -89,7 +91,7 @@ public class CardSelector : MonoBehaviour, IMessageBoxBaseComponent
     /// </summary>
     private void InvokeNumberedEventIfRequired()
     {
-        if (displayNumberOnCard)
+        if (numberedWindow != null)
         {
             var selectedCards = _cardSelectionService.SelectedCards;
             for (var i = 0; i < selectedCards.Count; i++)
@@ -172,7 +174,7 @@ public class CardSelector : MonoBehaviour, IMessageBoxBaseComponent
     }
 
     /// <summary>
-    /// Runs the actions of a button with the selected cards; the window stays when a choice is missing.
+    /// Runs the actions of a button with the selected cards; when a choice is missing none runs, and the window stays.
     /// A completed window closes before its actions run: they may open another window, which takes its cards from the same pool.
     /// </summary>
     private void Confirm(GameObject window, CardSelectorConfig config, CardActions actions)
@@ -184,11 +186,16 @@ public class CardSelector : MonoBehaviour, IMessageBoxBaseComponent
             || (config.NumberCardSelection == 1
                 ? selectedCards.Count > 0
                 : selectedCards.Count == config.NumberCardSelection);
-        if (isComplete)
+        var isRefused = isComplete && config.Accepts != null && !config.Accepts(selectedCards.FirstOrDefault());
+        if (isRefused) _cardSelectionService.ClearSelection();
+        if (!isComplete || isRefused)
         {
-            _cardSelectionService.ClearSelection();
-            CloseWindow(window, config);
+            (isRefused ? config.OnRefusedChoice : config.OnMissingChoice)?.Invoke();
+            return;
         }
+
+        _cardSelectionService.ClearSelection();
+        CloseWindow(window, config);
 
         actions.SingleAction?.Invoke(selectedCards.FirstOrDefault());
         actions.MultipleAction?.Invoke(selectedCards);
@@ -205,6 +212,8 @@ public class CardSelector : MonoBehaviour, IMessageBoxBaseComponent
     {
         this.SetValueGameObject(newGameObject, config);
         var cardSelectorConfig = config as CardSelectorConfig;
+        // The service outlives the scenes and the windows: a card left in it would count as a choice of this window
+        _cardSelectionService.ClearSelection();
 
         GetChildGameObject(newGameObject, "Cards").SetActive(true);
         var description = GetDescriptionTextGameObject(newGameObject);
@@ -216,8 +225,9 @@ public class CardSelector : MonoBehaviour, IMessageBoxBaseComponent
 
         var displayCardsScript = GetDisplayCards(newGameObject);
         displayCardsScript.CardsList = cardSelectorConfig?.Cards;
+        displayCardsScript.GetComponentInParent<ScrollRect>().horizontalNormalizedPosition = 0f; // the list opens at its first card
 
-        displayNumberOnCard = cardSelectorConfig?.ShowOrder == true;
+        numberedWindow = cardSelectorConfig?.ShowOrder == true ? newGameObject : null;
         _cardSelectionService.MultipleSelectionLimit = cardSelectorConfig.LookOnly ? 0 : cardSelectorConfig.NumberCardSelection;
         _cardSelectionService.MultipleCardSelection = cardSelectorConfig.NumberCardSelection > 1;
 
@@ -233,7 +243,7 @@ public class CardSelector : MonoBehaviour, IMessageBoxBaseComponent
         var message = Instantiate(prefab);
         message.AddComponent<OpenDialogWindow>();
         message.SetActive(true);
-        message.transform.SetParent(canvas);
+        MessageBoxBaseComponentExtensions.PlaceWindow(message, canvas);
 
         // Phase 138: Inject DisplayCards component that was dynamically instantiated
         // This fixes the issue where DisplayCards._cardPoolService was null because

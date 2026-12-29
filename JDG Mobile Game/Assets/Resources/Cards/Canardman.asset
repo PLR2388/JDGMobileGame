@@ -16,7 +16,8 @@ MonoBehaviour:
   description: "Pas le h\xE9ros dont on a besoin mais le h\xE9ros qu'on m\xE9rite."
   detailedDescription: "Cette carte ne peut \xEAtre invoqu\xE9e directement sur le
     terrain. Invocable par invocation sp\xE9ciale, ou en sacrifiant sur votre terrain
-    une carte \" Joueur du grenier \" \xE9quip\xE9 d'une carte \" Canarang \"."
+    une carte \xAB Joueur du Grenier \xBB \xE9quip\xE9e d'une carte \xAB Canarang
+    \xBB."
   type: 4
   materialCard: {fileID: 2100000, guid: de4c31eed23f03841bcdbdc4d24abd86, type: 2}
   collector: 1

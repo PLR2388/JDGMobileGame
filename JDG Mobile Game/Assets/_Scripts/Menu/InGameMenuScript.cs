@@ -11,6 +11,7 @@ using JDG.Infrastructure.Cards.Handlers;
 using JDG.Infrastructure.Services;
 using TMPro;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.UI;
 using VContainer;
 
@@ -152,7 +153,7 @@ public class InGameMenuScript : MonoBehaviour, ICardMenuView
         putCardButton.interactable = interactable;
     }
 
-    private const float ButtonGroupPosX = 600f;
+    private const float ButtonGroupPosX = 640f; // the buttons are 600 on its left: 40 stay free along the edge of the screen
     private const float ButtonGroupPosY = 400f;
     private const float ButtonGroupPosZ = 0f;
 
@@ -214,6 +215,7 @@ public class InGameMenuScript : MonoBehaviour, ICardMenuView
         CardHandlerMap[CardType.Contre] = new ContreCardHandler(this, _cardCollectionProvider, _localizationService, _eventBus, _contreReactionWindowService, _dialogService, _canvasProvider);
         CardHandlerMap[CardType.Field] = new FieldCardHandler(this, _cardCollectionProvider, _localizationService, _eventBus);
         CardHandlerMap[CardType.Equipment] = new EquipmentCardHandler(this, _cardCollectionProvider, _localizationService, _eventBus);
+        if (handScreen.TryGetComponent<ScrollRect>(out var handList)) CloseTheMenuWhenThePlayerMoves(handList);
     }
 
     /// <summary>
@@ -249,7 +251,7 @@ public class InGameMenuScript : MonoBehaviour, ICardMenuView
 
         if (evt.Card is InGameCard card)
         {
-            ClickOnCard(card);
+            ClickOnCard(card, GetClickPosition(evt));
         }
     }
 
@@ -258,7 +260,8 @@ public class InGameMenuScript : MonoBehaviour, ICardMenuView
     /// Phase 135: Added game state validation.
     /// </summary>
     /// <param name="card">The card that was clicked on.</param>
-    private void ClickOnCard(InGameCard card)
+    /// <param name="clickPosition">Where it was clicked on, in screen pixels.</param>
+    private void ClickOnCard(InGameCard card, Vector3 clickPosition)
     {
         // Phase 135: Validate game state before handling card click
         if (_gameStateService != null && _gameStateService.IsGameOver)
@@ -287,7 +290,6 @@ public class InGameMenuScript : MonoBehaviour, ICardMenuView
             Debug.LogError($"Unexpected card type: {card.Type}");
         }
 
-        var clickPosition = GetClickPosition();
         DisplayMiniMenuCardAtPosition(clickPosition);
     }
 
@@ -307,9 +309,10 @@ public class InGameMenuScript : MonoBehaviour, ICardMenuView
     }
 
     /// <summary>
-    /// Gets the click or touch position, in screen pixels.
+    /// Gets the position of the finger that tapped the card, in screen pixels: another one may be on the screen.
     /// </summary>
-    protected Vector3 GetClickPosition() => InputManager.TouchPosition;
+    protected static Vector3 GetClickPosition(InGameCardClickedEvent evt) =>
+        evt.Position is { } position ? new Vector3(position.X, position.Y) : InputManager.TouchPosition;
 
     /// <summary>
     /// Displays a mini-menu at the specified position, usually next to the clicked card.
@@ -317,7 +320,10 @@ public class InGameMenuScript : MonoBehaviour, ICardMenuView
     /// <param name="mousePosition">The position where the mini-menu should appear.</param>
     protected void DisplayMiniMenuCardAtPosition(Vector3 mousePosition)
     {
+        // The menu of a card of the board would stay behind the window that "Poser la carte" opens
+        invocationMenu.SetActive(false);
         PlaceMiniMenu(mousePosition + padding * CanvasScale);
+        RememberThePlaceOfTheHand(); // another finger may already be moving it
         if (!miniMenuCard.activeSelf)
         {
             miniMenuCard.SetActive(true);
@@ -349,6 +355,74 @@ public class InGameMenuScript : MonoBehaviour, ICardMenuView
         menu.position += new Vector3(
             Mathf.Max(screen.xMin - min.x, 0f) + Mathf.Min(screen.xMax - max.x, 0f),
             Mathf.Max(screen.yMin - min.y, 0f) + Mathf.Min(screen.yMax - max.y, 0f));
+    }
+
+    /// <summary>
+    /// Hides the menu of a card of the hand. The player touches the card again to get it back.
+    /// </summary>
+    public void HideMiniMenuCard() => miniMenuCard.SetActive(false);
+
+    public bool IsDetailOpen => detailCardPanel.activeSelf;
+
+    /// <summary>The menu of a card of the hand or of the board.</summary>
+    public bool IsMenuOfACardOpen => miniMenuCard.activeSelf || invocationMenu.activeSelf;
+
+    private ScrollRect _handList;
+    private float _handPlace;
+
+    /// <summary>
+    /// The menu does not follow the list: it would lie over another card and act on the first one. The finger is what is
+    /// listened to: onValueChanged also tells the moves the list makes by itself, as when it settles after a swipe.
+    /// </summary>
+    private void CloseTheMenuWhenThePlayerMoves(ScrollRect handList)
+    {
+        _handList = handList;
+        var drag = handList.gameObject.AddComponent<ListDrag>();
+        drag.Began += RememberThePlaceOfTheHand;
+        drag.Moved += CloseTheMenuOfACardThatMoved;
+        drag.Ended += KeepTheHandUnderItsMenu;
+        drag.Flicked += HideMiniMenuCard;
+
+        // A press beside the handle moves the list at once: its place is taken when the finger arrives, just before
+        var bar = handList.horizontalScrollbar.gameObject.AddComponent<EventTrigger>();
+        Listen(bar, EventTriggerType.PointerEnter, RememberThePlaceOfTheHand);
+        Listen(bar, EventTriggerType.PointerDown, CloseTheMenuOfACardThatMoved);
+        Listen(bar, EventTriggerType.Drag, CloseTheMenuOfACardThatMoved);
+    }
+
+    private static void Listen(EventTrigger trigger, EventTriggerType type, System.Action action)
+    {
+        var entry = new EventTrigger.Entry { eventID = type };
+        entry.callback.AddListener(_ => action());
+        trigger.triggers.Add(entry);
+    }
+
+    private void RememberThePlaceOfTheHand()
+    {
+        if (_handList != null) _handPlace = _handList.content.anchoredPosition.x;
+    }
+
+    private void CloseTheMenuOfACardThatMoved()
+    {
+        if (Mathf.Abs(_handList.content.anchoredPosition.x - _handPlace) > ListDrag.LeastMove) HideMiniMenuCard();
+    }
+
+    /// <summary>A finger that hardly moved the list would still throw it, and it would slide on under the menu.</summary>
+    private void KeepTheHandUnderItsMenu()
+    {
+        if (miniMenuCard.activeSelf) _handList.StopMovement();
+    }
+
+    /// <summary>
+    /// Does what "Retour" does on the open hand. False when the hand is closed, or when the tutorial holds it open.
+    /// </summary>
+    public bool CloseHand()
+    {
+        var button = inHandButton.GetComponent<Button>();
+        if (!handScreen.activeSelf || !button.interactable) return false;
+
+        button.onClick.Invoke();
+        return true;
     }
 
     /// <summary>
@@ -494,7 +568,14 @@ public class InGameMenuScript : MonoBehaviour, ICardMenuView
             Player = domainOwner,
             HandCards = playerCards.HandCards
         });
-        // The list keeps its position while closed, which was the other player's: a hand opens at its first card
+        ShowFirstCardOfHand();
+    }
+
+    /// <summary>
+    /// The list keeps its position while closed, in a game the other player's: a hand opens at its first card.
+    /// </summary>
+    protected void ShowFirstCardOfHand()
+    {
         if (handScreen.TryGetComponent<ScrollRect>(out var handList)) handList.horizontalNormalizedPosition = 0f;
     }
 

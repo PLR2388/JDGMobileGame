@@ -77,7 +77,7 @@ namespace Menu
             _dialogService.ShowMessageBox(canvas, new MessageBoxOptions
             {
                 Title = _localizationService.GetLocalizedValue(LocalizationKeys.MODIFY_DECK_TITLE),
-                Message = string.Format(_localizationService.GetLocalizedValue(LocalizationKeys.MODIFY_DECK_MESSAGE), remainedCards),
+                Message = string.Format(_localizationService.GetLocalizedValue(LocalizationKeys.MODIFY_DECK_MESSAGE), remainedCards, remainedCards == 1 ? "" : "s"),
                 ShowOkButton = true
             });
         }

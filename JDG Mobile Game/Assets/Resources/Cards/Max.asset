@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: Max
   m_EditorClassIdentifier: 
   title: Max
-  description: "Effectivement il ressemble \xE0... Non \xE0 rien en fait."
+  description: "Effectivement il ressemble \xE0... Non, \xE0 rien en fait."
   detailedDescription: "Cette magnifique moustache ne t'apportera \xE9trangement
     aucun effet bonus."
   type: 4

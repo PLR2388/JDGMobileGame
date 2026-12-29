@@ -783,6 +783,9 @@ namespace JDG.CardRules
             });
         }
 
+        /// <summary>A service of the game.</summary>
+        public T Resolve<T>() => _container.Resolve<T>();
+
         // ---- dialogs -----------------------------------------------------------------------------------------------
 
         /// <summary>Queues the answer of the next card window: the titles to pick.</summary>

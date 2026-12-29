@@ -1,3 +1,4 @@
+using System.Globalization;
 using JDG.Application.Services;
 
 /// <summary>
@@ -16,5 +17,22 @@ public static class LocalizationServiceExtensions
     public static string GetLocalizedValue(this ILocalizationService service, LocalizationKeys key)
     {
         return service.GetLocalizedValue(key.ToString());
+    }
+
+    /// <summary>
+    /// Writes a number of the interface, given with a French comma, as the current language does. Without a service, it stays
+    /// in French.
+    /// </summary>
+    public static string WithDecimalMark(this ILocalizationService service, string number)
+    {
+        return service?.GetCurrentLanguage() == GameLanguage.English ? number.Replace(',', '.') : number;
+    }
+
+    /// <summary>
+    /// Writes a number as the current language does, whatever the language of the phone.
+    /// </summary>
+    public static string WithDecimalMark(this ILocalizationService service, float number)
+    {
+        return service.WithDecimalMark(number.ToString(CultureInfo.InvariantCulture).Replace('.', ','));
     }
 }

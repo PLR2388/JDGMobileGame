@@ -15,7 +15,7 @@ MonoBehaviour:
   title: Nounours
   description: "La rumeur veut qu'il ait couch\xE9 avec Benzaie pour r\xE9ussir."
   detailedDescription: "Cette carte obtient les m\xEAmes statistiques d'ATQ et de
-    DEF que la carte \" Benzaie jeune \" si celle-ci est sur le terrain."
+    DEF que la carte \xAB Benzaie jeune \xBB si celle-ci est sur le terrain."
   type: 4
   materialCard: {fileID: 2100000, guid: 1a15e34eed2f9f14295db40018e3d17d, type: 2}
   collector: 0

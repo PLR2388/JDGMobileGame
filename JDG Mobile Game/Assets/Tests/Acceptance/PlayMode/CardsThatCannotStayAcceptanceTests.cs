@@ -527,6 +527,11 @@ namespace JDG.Acceptance.PlayMode
             var squalala = NewCard("Effect", Squalala, false, failures);
             if (squalala == null) yield break;
 
+            // A Contre card in the random hand of player one would first ask for an answer to Squalala !
+            var hand = ListOf(_game.PlayerOne, "HandCards");
+            foreach (var contre in hand.Cast<object>().Where(each => each.GetType().GetProperty("Type").GetValue(each).ToString() == "Contre").ToList())
+                hand.Remove(contre);
+
             ListOf(_game.PlayerTwo, "HandCards").Add(squalala);
             var eventType = FindType("JDG.Domain.Events.InGameCardClickedEvent");
             var clicked = Activator.CreateInstance(eventType);  // a struct: the box is filled, then published

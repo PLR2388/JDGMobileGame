@@ -73,6 +73,11 @@ namespace Services
             AbilityName.Win1ATK1DefJaponWith2ATK2DEFCondition,
             // The cards that ask for a sacrifice their player may have to choose, and what they do next
             AbilityName.SacrificeArchibaldVonGrenier,
+            AbilityName.SacrificeBenzaieJeune,
+            AbilityName.SacrificeJoueurDuGrenier,
+            AbilityName.SacrificeSebDuGrenier,
+            AbilityName.SacrificeGranolax,
+            AbilityName.SacrificeClicheRaciste,
             AbilityName.AddSpatialFromDeck,
             AbilityName.Sacrifice3Atk3Def,
             AbilityName.ChangeFieldWithFieldFromDeck,
@@ -92,6 +97,11 @@ namespace Services
             new Dictionary<AbilityName, (int Count, Func<InGameInvocationCard, bool> Fits)>
             {
                 { AbilityName.SacrificeArchibaldVonGrenier, (1, each => each.Title == "Archibald Von Grenier") },
+                { AbilityName.SacrificeBenzaieJeune, (1, each => each.Title == BenzaieJeune) },
+                { AbilityName.SacrificeJoueurDuGrenier, (1, each => each.Title == JoueurDuGrenier) },
+                { AbilityName.SacrificeSebDuGrenier, (1, each => each.Title == SebDuGrenier) },
+                { AbilityName.SacrificeGranolax, (1, each => each.Title == "Granolax") },
+                { AbilityName.SacrificeClicheRaciste, (1, each => each.Title == "Cliché Raciste") },
                 { AbilityName.Sacrifice3Atk3Def, (1, HasThreeStars) },
                 { AbilityName.SacrificeDeveloper3Atk3Def, (2, each => HasThreeStars(each) && InFamily(each, CardFamily.Developer)) },
                 { AbilityName.SacrificeHardCorner3Atk3Def, (2, each => HasThreeStars(each) && InFamily(each, CardFamily.HardCorner)) },
@@ -140,7 +150,7 @@ namespace Services
                         GetFromPile(p, "Nounours", canvas);
                         break;
                     case AbilityName.GetPetitePortionDeRizFromDeck:
-                        GetFromPile(p, "Petite portions de « riz »", canvas);
+                        GetFromPile(p, "Petite portion de « riz »", canvas);
                         break;
                     case AbilityName.GetLycéeMagiqueGeorgesPompidouFromDeck:
                         GetFromPile(p, "Lycée magique Georges Pompidou", canvas);
@@ -211,7 +221,8 @@ namespace Services
 
         /// <summary>
         /// Sends the sacrifice the card asks for to the yellow bin, then goes on. Its player chooses when more
-        /// invocations fit than it needs. A card that asks for none goes on at once.
+        /// invocations fit than it needs, and is told which ones left when there is nothing to choose. A card that asks for none
+        /// goes on at once.
         /// </summary>
         private void PaySacrifice(InGameInvocationCard card, PlayerCards p, PlayerCards o, object canvas, System.Action then)
         {
@@ -225,36 +236,30 @@ namespace Services
             void Pay(List<InGameInvocationCard> sacrificed)
             {
                 foreach (var each in sacrificed) SendToYellowBin(p, o, each);
-                then();
             }
 
             var candidates = p.InvocationCards.Where(each => !ReferenceEquals(each, card) && price.Fits(each)).ToList();
             if (candidates.Count <= price.Count)
             {
                 Pay(candidates);
+                if (candidates.Count == 0) then();
+                else Inform(canvas, string.Format(Text(LocalizationKeys.INFORMATION_SACRIFICED_CARDS_MESSAGE),
+                    string.Join(", ", candidates.Select(each => each.Title)), candidates.Count == 1 ? "" : "s"), then);
                 return;
             }
 
-            var one = price.Count == 1;
             _dialogs.ShowCardSelector(canvas, new CardSelectorOptions
             {
-                Title = Text(one ? LocalizationKeys.CARDS_SELECTOR_TITLE_CHOICE_SACRIFICE : LocalizationKeys.CARDS_SELECTOR_TITLE_CHOICE_SACRIFICES),
+                Title = string.Format(Text(price.Count == 1 ? LocalizationKeys.CARDS_SELECTOR_TITLE_CHOICE_SACRIFICE : LocalizationKeys.CARDS_SELECTOR_TITLE_CHOICE_SACRIFICES), price.Count),
                 Cards = candidates.Cast<object>().ToList(),
                 ShowOkButton = true,
                 NumberCardSelection = price.Count,
-                // Not enough chosen: the player is told to choose and the window stays
                 OnOkMultiple = chosen =>
                 {
                     var sacrificed = chosen.OfType<InGameInvocationCard>().ToList();
-                    if (sacrificed.Count == price.Count) Pay(sacrificed);
-                    else _dialogs.ShowMessageBox(canvas, new MessageBoxOptions
-                    {
-                        Title = Text(LocalizationKeys.WARNING_TITLE),
-                        Message = one
-                            ? Text(LocalizationKeys.WARNING_MUST_CHOOSE_SACRIFICE)
-                            : string.Format(Text(LocalizationKeys.WARNING_MUST_CHOOSE_SACRIFICES), price.Count),
-                        ShowOkButton = true
-                    });
+                    if (sacrificed.Count != price.Count) return;
+                    Pay(sacrificed);
+                    then();
                 }
             });
         }
@@ -286,7 +291,7 @@ namespace Services
 
                         if (p.FieldCard != null) SendFieldToYellowBin(p, o);
                         p.FieldCard = field;
-                    }));
+                    }, canRefuse: true));
         }
 
         /// <summary>
@@ -316,7 +321,7 @@ namespace Services
                 if (fields.Count == 1) Destroy(fields[0]);
                 else if (fields.Count > 1)
                     ChooseOrInform(canvas, LocalizationKeys.CARDS_SELECTOR_TITLE_CHOICE_DESTROY_FIELD_CARD, fields,
-                        LocalizationKeys.INFORMATION_NO_DESTROY_CARD_MESSAGE, Destroy);
+                        LocalizationKeys.INFORMATION_NO_DESTROY_CARD_MESSAGE, Destroy, canRefuse: true);
             });
         }
 
@@ -335,7 +340,7 @@ namespace Services
                 if (targets.Count == 1) Destroy(o, p, targets[0]);
                 else
                     ChooseOrInform(canvas, LocalizationKeys.CARDS_SELECTOR_TITLE_CHOICE_DESTROY_CARD, targets,
-                        LocalizationKeys.INFORMATION_NO_DESTROY_CARD_MESSAGE, chosen => Destroy(o, p, (InGameInvocationCard)chosen));
+                        LocalizationKeys.INFORMATION_NO_DESTROY_CARD_MESSAGE, chosen => Destroy(o, p, (InGameInvocationCard)chosen), canRefuse: true);
             });
         }
 
@@ -350,7 +355,7 @@ namespace Services
                     {
                         ((InGameInvocationCard)chosen).BlockAttack();
                         Inform(canvas, string.Format(Text(LocalizationKeys.INFORMATION_OPPONENT_CANT_ATTACK_MESSAGE), chosen.Title));
-                    }));
+                    }, canRefuse: true));
         }
 
         /// <summary>Asks, then moves up to n cards, one at a time, from the top of the pile (its last element) to the hand.</summary>
@@ -359,7 +364,7 @@ namespace Services
             var n = Math.Min(count, p.Deck.Count);
             if (n == 0) return;
 
-            Ask(canvas, string.Format(Text(LocalizationKeys.QUESTION_DRAW_CARDS_MESSAGE), n), () =>
+            Ask(canvas, string.Format(Text(LocalizationKeys.QUESTION_DRAW_CARDS_MESSAGE), n, n == 1 ? "" : "s"), () =>
             {
                 for (var i = 0; i < n && p.Deck.Count > 0; i++)
                 {
@@ -370,12 +375,17 @@ namespace Services
             });
         }
 
+        /// <summary>The attack of a player can put a choice to the other one, on the screen of the first: it says to whom.</summary>
+        private string For(PlayerCards p, string message) =>
+            Text(p.IsPlayerOne ? LocalizationKeys.PLAYER_ONE : LocalizationKeys.PLAYER_TWO) + " : " + message;
+
         /// <summary>Asks, then moves the first card of that title from the pile to the hand.</summary>
-        private void GetFromPile(PlayerCards p, string title, object canvas)
+        private void GetFromPile(PlayerCards p, string title, object canvas, bool namesThePlayer = false)
         {
             if (!p.Deck.Any(card => card.Title == title)) return;
 
-            Ask(canvas, string.Format(Text(LocalizationKeys.QUESTION_GET_SPECIFIC_CARD_IN_DECK_MESSAGE), title), () =>
+            var question = string.Format(Text(LocalizationKeys.QUESTION_GET_SPECIFIC_CARD_IN_DECK_MESSAGE), title);
+            Ask(canvas, namesThePlayer ? For(p, question) : question, () =>
             {
                 var found = p.Deck.FirstOrDefault(card => card.Title == title);
                 if (found == null) return; // gone while the question was open
@@ -434,7 +444,8 @@ namespace Services
                 return;
             }
 
-            Ask(canvas, string.Format(Text(LocalizationKeys.QUESTION_INVOKE_SPECIFIC_CARD_MESSAGE), string.Join(" / ", available)), () =>
+            var names = string.Join(Text(LocalizationKeys.QUESTION_OR_OPTION), available);
+            Ask(canvas, string.Format(Text(LocalizationKeys.QUESTION_INVOKE_SPECIFIC_CARD_MESSAGE), names), () =>
             {
                 var candidates = available
                     .Select(title => p.Deck.OfType<InGameInvocationCard>().FirstOrDefault(card => card.Title == title))
@@ -442,7 +453,7 @@ namespace Services
                     .Cast<InGameCard>()
                     .ToList();
                 ChooseOrInform(canvas, LocalizationKeys.CARDS_SELECTOR_TITLE_CHOICE_INVOKE, candidates,
-                    LocalizationKeys.INFORMATION_NO_INVOKED_CARD_MESSAGE, chosen => Invoke(p, chosen as InGameInvocationCard));
+                    LocalizationKeys.INFORMATION_NO_INVOKED_CARD_MESSAGE, chosen => Invoke(p, chosen as InGameInvocationCard), canRefuse: true);
             });
         }
 
@@ -487,8 +498,9 @@ namespace Services
             var sacrificed = p.InvocationCards.FirstOrDefault(each => each.Title == sacrificedTitle);
             if (sacrificed == null) return;
 
+            var stars = _text.WithDecimalMark(BoostedStars);
             Ask(canvas, string.Format(Text(LocalizationKeys.QUESTION_SACRIFICE_TO_BOOST_MESSAGE),
-                sacrificed.Title, BoostedStars, BoostedStars, card.Title), () =>
+                sacrificed.Title, stars, stars, card.Title), () =>
             {
                 if (!p.InvocationCards.Contains(sacrificed)) return;
 
@@ -511,7 +523,7 @@ namespace Services
                         p.Deck.Remove(chosen);
                         p.HandCards.Add(chosen);
                         card.SetRemainedAttackThisTurn(0);
-                    }));
+                    }, canRefuse: true));
         }
 
         #endregion
@@ -676,20 +688,13 @@ namespace Services
                 {
                     _dialogs.ShowCardSelector(canvas, new CardSelectorOptions
                     {
-                        Title = string.Format(Text(LocalizationKeys.CARDS_SELECTOR_TITLE_CHOICE_PROTECTOR), t.Title),
+                        Title = For(side, string.Format(Text(LocalizationKeys.CARDS_SELECTOR_TITLE_CHOICE_PROTECTOR), t.Title)),
                         Cards = protectors.Cast<object>().ToList(),
                         ShowOkButton = true,
                         NumberCardSelection = 1,
-                        // Nothing chosen: the player is told to choose, the window stays and no attack is resolved
                         OnOkSingle = chosen =>
                         {
                             if (chosen is IInGameInvocationCard protector) onChosen(protector);
-                            else _dialogs.ShowMessageBox(canvas, new MessageBoxOptions
-                            {
-                                Title = Text(LocalizationKeys.WARNING_TITLE),
-                                Message = Text(LocalizationKeys.WARNING_MUST_CHOOSE_CARD),
-                                ShowOkButton = true
-                            });
                         }
                     });
                     return;
@@ -756,7 +761,7 @@ namespace Services
             // Papy Grenier: La Mort comes from the pile
             if (Has(c, AbilityName.GiveDeathWhenDie))
             {
-                GetFromPile(p, "La Mort", canvas);
+                GetFromPile(p, "La Mort", canvas, namesThePlayer: true);
             }
         }
 
@@ -764,21 +769,6 @@ namespace Services
         {
             if (TutorialScene.IsActive) return;
             if (!(currentPlayer is PlayerCards p) || !(opponent is PlayerCards o)) return;
-
-            // Papy Grenier stays one turn: as in 2.1.1, where the abilities of both boards ran at each turn start, it
-            // leaves at the start of the turn that follows the end of its owner's turn (NumberOfTurnOnField is raised
-            // at the end of the owner's turn), whoever's turn that is.
-            foreach (var side in new[] { p, o })
-            {
-                foreach (var c in side.InvocationCards.ToList())
-                {
-                    if (side.InvocationCards.Contains(c) && !c.CancelEffect
-                        && Has(c, AbilityName.SurviveOneTurn) && c.NumberOfTurnOnField >= 1)
-                    {
-                        SendToYellowBin(side, ReferenceEquals(side, p) ? o : p, c);
-                    }
-                }
-            }
 
             // Bébé Terreur-Nocturne sends everything back again at the start of the turn of its owner
             foreach (var c in p.InvocationCards.ToList())
@@ -797,7 +787,7 @@ namespace Services
         /// <summary>
         /// The cards that cannot "subsister" without another card stay until the turn in progress ends (the makers' video):
         /// they leave here, whatever made the need go missing. The sweep repeats because one leaving can take away
-        /// what another needs.
+        /// what another needs. Papy Grenier leaves after them, while the screen is still that of his player, whom he asks a question.
         /// </summary>
         public void OnTurnEnd(IPlayerCardCollection currentPlayer, IPlayerCardCollection opponent, object canvas)
         {
@@ -812,10 +802,23 @@ namespace Services
                     leaving.AddRange(side.InvocationCards.Where(c => CannotStay(side, c)).Select(c => (side, c)));
                 }
 
-                if (leaving.Count == 0) return;
+                if (leaving.Count == 0) break;
 
                 // An invocation taken from the opponent goes to the bin of the side that holds it here, not of its owner
                 foreach (var (side, c) in leaving) SendToYellowBin(side, ReferenceEquals(side, p) ? o : p, c, side);
+            }
+
+            // Papy Grenier stays one turn: NumberOfTurnOnField has just been raised for the side whose turn ends
+            foreach (var side in new[] { p, o })
+            {
+                foreach (var c in side.InvocationCards.ToList())
+                {
+                    if (side.InvocationCards.Contains(c) && !c.CancelEffect
+                        && Has(c, AbilityName.SurviveOneTurn) && c.NumberOfTurnOnField >= 1)
+                    {
+                        SendToYellowBin(side, ReferenceEquals(side, p) ? o : p, c);
+                    }
+                }
             }
         }
 
@@ -888,10 +891,6 @@ namespace Services
                     giver.Receiver = receiver.Title;
                     Recompute(p);
                 }
-                else
-                {
-                    Inform(canvas, LocalizationKeys.INFORMATION_NO_WIN_STARS_MESSAGE);
-                }
             };
 
             _dialogs.ShowMessageBox(canvas, new MessageBoxOptions
@@ -931,7 +930,7 @@ namespace Services
                         SendToYellowBin(p, o, card);
                         p.YellowCards.Remove(invocation);
                         p.InvocationCards.Add(invocation);
-                    }));
+                    }, canRefuse: true));
         }
 
         #endregion
@@ -1040,34 +1039,44 @@ namespace Services
 
         private void Inform(object canvas, LocalizationKeys message) => Inform(canvas, Text(message));
 
-        private void Inform(object canvas, string message)
+        private void Inform(object canvas, string message, System.Action onOk = null)
         {
             _dialogs.ShowMessageBox(canvas, new MessageBoxOptions
             {
                 Title = Text(LocalizationKeys.INFORMATION_TITLE),
                 Message = message,
-                ShowOkButton = true
+                ShowOkButton = true,
+                OnOk = onOk
             });
         }
 
-        /// <summary>A choice window of one card, confirmed with "Oui" (the OK button of the window does the same). Nothing chosen: the message says so.</summary>
+        /// <summary>A choice window of one card, confirmed with "Oui" (the OK button of the window does the same). Nothing left to choose: the message says so. <paramref name="canRefuse"/> adds a "Non" that does nothing but show this message.</summary>
         private void ChooseOrInform(object canvas, LocalizationKeys title, IEnumerable<InGameCard> cards,
-            LocalizationKeys none, System.Action<InGameCard> chosen)
+            LocalizationKeys none, System.Action<InGameCard> chosen, bool canRefuse = false)
         {
             System.Action<object> pick = card =>
             {
                 if (card is InGameCard picked) chosen(picked);
-                else Inform(canvas, none);
             };
+
+            // No answer could close a window without any card
+            var offered = cards.Cast<object>().ToList();
+            if (offered.Count == 0)
+            {
+                Inform(canvas, none);
+                return;
+            }
 
             _dialogs.ShowCardSelector(canvas, new CardSelectorOptions
             {
                 Title = Text(title),
-                Cards = cards.Cast<object>().ToList(),
+                Cards = offered,
                 ShowPositiveButton = true,
+                ShowNegativeButton = canRefuse,
                 NumberCardSelection = 1,
                 OnPositiveSingle = pick,
-                OnOkSingle = pick
+                OnOkSingle = pick,
+                OnNegative = () => Inform(canvas, none),
             });
         }
 

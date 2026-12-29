@@ -13,8 +13,8 @@ MonoBehaviour:
   m_Name: Armure trop lourde
   m_EditorClassIdentifier: 
   title: Armure trop lourde
-  description: Quoi ?! Game Over ?!!
-  detailedDescription: "La DEF de l'INVOCATION \xE9quip\xE9e est multipl\xE9e par
+  description: Quoi ?! 'Game Over' ?!!
+  detailedDescription: "La DEF de l'INVOCATION \xE9quip\xE9e est multipli\xE9e par
     deux, mais elle ne peut plus attaquer tant que cette carte lui est \xE9quip\xE9e."
   type: 2
   materialCard: {fileID: 2100000, guid: 66890f93fe8ac1a489df592dcb787c23, type: 2}

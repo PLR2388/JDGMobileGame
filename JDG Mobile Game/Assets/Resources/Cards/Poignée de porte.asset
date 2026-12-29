@@ -14,8 +14,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   title: "Poign\xE9e de porte"
   description: "Dix-septi\xE8me g\xE9n\xE9ration..."
-  detailedDescription: Invoquer cette carte sur votre terrain vous permet d'y invoquer
-    depuis votre pioche la carte " Dresseur de Bidulmon ".
+  detailedDescription: "Invoquer cette carte sur votre terrain vous permet d'y invoquer
+    depuis votre pioche la carte \xAB Dresseur de Bidulmon \xBB."
   type: 4
   materialCard: {fileID: 2100000, guid: 6c4e804192b461d4c870de6d9576cd5b, type: 2}
   collector: 0

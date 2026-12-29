@@ -50,9 +50,8 @@ namespace JDG.Presentation.Presenters
         }
 
         /// <summary>
-        /// True: the label names the player whose turn it starts. False: the label of the release 2.1.1, which names
-        /// the other player (the tutorial keeps it: its scripted play-through is written against it).
-        /// shortcut: the tutorial only; drop it when the tutorial labels are corrected.
+        /// True (the default, in every scene): the label names the player whose turn it starts. False: the label of the
+        /// release 2.1.1, which names the other player.
         /// </summary>
         public bool NamesPlayerWhoPlays { get; set; } = true;
 
@@ -115,6 +114,10 @@ namespace JDG.Presentation.Presenters
 
         private void UpdateDisplay()
         {
+            // The questions of the end of a turn are asked in this phase: the name of the one that ends stays until the next turn,
+            // and behind the end of the game that of the phase it ended in
+            if (_currentPhase is Phase.End or Phase.GameOver) return;
+
             // Update phase text based on current phase
             // Note: LocalizationKeys is an enum, need to convert to string
             string phaseText = _currentPhase switch
@@ -122,7 +125,6 @@ namespace JDG.Presentation.Presenters
                 Phase.Draw => _localizationService.GetLocalizedValue(LocalizationKeys.PHASE_DRAW.ToString()),
                 Phase.Choose => _localizationService.GetLocalizedValue(LocalizationKeys.PHASE_CHOOSE.ToString()),
                 Phase.Attack => _localizationService.GetLocalizedValue(LocalizationKeys.PHASE_ATTACK.ToString()),
-                Phase.End => "", // PHASE_END not in LocalizationKeys enum
                 _ => ""
             };
 

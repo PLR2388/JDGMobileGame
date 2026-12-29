@@ -161,7 +161,9 @@ namespace JDG.Infrastructure.Services
 
         public async Task<bool> ShowConfirmAsync(string message)
         {
-            return await ShowMessageBoxAsync("Confirm", message, MessageBoxType.YesNo);
+            return await ShowMessageBoxAsync(
+                MessageBoxBaseComponentExtensions.LocalizationService.GetLocalizedValue(LocalizationKeys.ACTION_CONFIRM_TITLE.ToString()),
+                message, MessageBoxType.YesNo);
         }
 
         public async Task ShowInfoAsync(string message)
@@ -327,7 +329,10 @@ namespace JDG.Infrastructure.Services
             )
             {
                 LookOnly = options.NumberCardSelection == 0,
-                KeepCardsOnClose = options.KeepCardsOnClose
+                Accepts = options.Accepts == null ? null : card => options.Accepts(card),
+                KeepCardsOnClose = options.KeepCardsOnClose,
+                OnMissingChoice = () => WarnThatAChoiceIsMissing(canvas, options.NumberCardSelection),
+                OnRefusedChoice = () => Warn(canvas, options.RefusedMessage)
             };
 
             // Phase 134: Add null check for CardSelector
@@ -338,6 +343,21 @@ namespace JDG.Infrastructure.Services
                 return;
             }
             CardSelector.CreateCardSelection(canvasTransform, config);
+        }
+
+        private void Warn(object canvas, string message) =>
+            ShowWarning(canvas, MessageBoxBaseComponentExtensions.LocalizationService.GetLocalizedValue(LocalizationKeys.WARNING_TITLE.ToString()), message);
+
+        /// <summary>
+        /// The one answer of every choice window to a confirmation without its cards.
+        /// </summary>
+        private void WarnThatAChoiceIsMissing(object canvas, int number)
+        {
+            var text = MessageBoxBaseComponentExtensions.LocalizationService;
+            Warn(canvas,
+                number == 1
+                    ? text.GetLocalizedValue(LocalizationKeys.WARNING_MUST_CHOOSE_CARD.ToString())
+                    : string.Format(text.GetLocalizedValue(LocalizationKeys.WARNING_MUST_CHOOSE_CARDS.ToString()), number));
         }
 
         /// <summary>

@@ -26,6 +26,8 @@ using UnityEngine;
 /// </summary>
 public class CardPlacementService : ICardPlacementService
 {
+    public const int MaxInvocations = 4;
+
     private readonly ICardCollectionService _cardCollectionService;
     private readonly IPlayerStatusProvider _playerStatusProvider;
     private readonly IAudioService _audioService;
@@ -79,7 +81,7 @@ public class CardPlacementService : ICardPlacementService
         switch (card)
         {
             case InGameInvocationCard _: // max 4 invocations
-                return _cardCollectionService.GetCurrentPlayerCards().InvocationCards.Count < 4;
+                return _cardCollectionService.GetCurrentPlayerCards().InvocationCards.Count < MaxInvocations;
             case InGameEffectCard _: // max 4 effects
                 return _cardCollectionService.GetCurrentPlayerCards().EffectCards.Count < 4;
             case InGameFieldCard _: // one field card per side
@@ -128,9 +130,11 @@ public class CardPlacementService : ICardPlacementService
 
         // F60: the abilities of a screen card are carried out by the screen (OnPutDown below), not by this loop
         var isScreenCard = _invocationCardScreen != null && _invocationCardScreen.IsScreenCard(card);
+        // The script of the tutorial does itself what the card says, after its own question
+        var isCarriedOutElsewhere = isScreenCard || TutorialScene.IsActive;
 
         // Phase 148: Added null-coalescing to prevent NullReferenceException
-        foreach (var ability in isScreenCard ? System.Linq.Enumerable.Empty<IAbility>() : card.ModernAbilities ?? System.Linq.Enumerable.Empty<IAbility>())
+        foreach (var ability in isCarriedOutElsewhere ? System.Linq.Enumerable.Empty<IAbility>() : card.ModernAbilities ?? System.Linq.Enumerable.Empty<IAbility>())
         {
             if (ability.CanActivate(context))
             {

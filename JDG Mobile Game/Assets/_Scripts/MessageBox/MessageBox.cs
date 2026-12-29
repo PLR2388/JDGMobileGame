@@ -74,7 +74,9 @@ public class MessageBox : MonoBehaviour, IMessageBoxBaseComponent
         var container = containerTransform.gameObject;
         container.SetActive(false);
 
-        GetDescriptionText(newGameObject).text = messageBoxConfig?.Description;
+        var descriptionText = GetDescriptionText(newGameObject);
+        descriptionText.textPreprocessor = new FrenchSpacing();
+        descriptionText.text = messageBoxConfig?.Description;
 
         var okBtn = GetButton(newGameObject, OkButton);
         var positiveBtn = GetButton(newGameObject, PositiveButton);
@@ -94,7 +96,7 @@ public class MessageBox : MonoBehaviour, IMessageBoxBaseComponent
         var message = Instantiate(prefab);
         message.AddComponent<OpenDialogWindow>();
         message.SetActive(true);
-        message.transform.SetParent(canvas); // Must set parent after removing DDOL to avoid errors
+        MessageBoxBaseComponentExtensions.PlaceWindow(message, canvas); // Must set parent after removing DDOL to avoid errors
 
         SetNewValueGameObject(message, config);
     }

@@ -68,8 +68,9 @@ namespace OnePlayer
         // Phase 123: EventBus subscription for dialogue index changes
         private IDisposable _dialogueIndexSubscription;
 
-        // Phase 143: EventBus subscription for tutorial-specific touch handling
-        private IDisposable _touchSubscription;
+        // From the start of the attack phase to the line that asks for the attack, then once it is made: an attack out of its line
+        // replaces the move the dialogue waits for, and Tentacules in the bin would open a choice without its target
+        private bool _attackRefused;
 
         /// <summary>
         /// Awake is called when the script instance is being loaded.
@@ -84,7 +85,6 @@ namespace OnePlayer
         /// <summary>
         /// Start is called on the frame when a script is enabled just before any of the Update methods are called the first time.
         /// Phase 123: Subscribe to DialogueIndexChangedEvent for tutorial scenario triggers.
-        /// Phase 143: Subscribe to TouchStartedEvent for tutorial attack phase handling.
         /// </summary>
         protected override void Start()
         {
@@ -92,8 +92,6 @@ namespace OnePlayer
             base.Start();
             // Phase 123: Subscribe to DialogueIndexChangedEvent via EventBus
             _dialogueIndexSubscription = _eventBus?.Subscribe<DialogueIndexChangedEvent>(OnDialogueIndexChanged);
-            // Phase 143: Subscribe to TouchStartedEvent for tutorial attack phase
-            _touchSubscription = _eventBus?.Subscribe<TouchStartedEvent>(OnTutoTouch);
         }
 
         /// <summary>
@@ -106,43 +104,35 @@ namespace OnePlayer
         }
 
         /// <summary>
-        /// Tutorial-specific touch handling for Attack phase.
-        /// Phase 143: Multi-step attack flow - highlight Tentacules, then attack button.
-        /// Note: Human is Player2 in the tutorial.
+        /// The attack starts again from Tentacules, which pulses again while the line waits for it.
         /// </summary>
-        private void OnTutoTouch(TouchStartedEvent evt)
+        protected override void HideInvocationMenu()
         {
-            // Only handle during Attack phase
-            if (_gameStateService.CurrentPhase != JDG.Domain.Phase.Attack) return;
+            base.HideInvocationMenu();
+            if (_gameStateService.CurrentPhase != JDG.Domain.Phase.Attack || _attackRefused) return;
 
-            var cardTouch = _raycastService.GetTouchedCard();
-            if (cardTouch == null) return;
-
-            // Step 2: User (Player2) clicked on Tentacules (their attacking card)
-            if (cardTouch.Title == CardNameMappings.CardNameMap[CardNames.Tentacules]
-                && cardTouch.CardOwner == JDG.Domain.CardOwner.Player2)
-            {
-                // Deactivate Tentacules highlight
-                _eventBus?.Publish(new HighlightRequestedEvent
-                {
-                    Element = (int)HighlightElement.Tentacules,
-                    IsActivated = false
-                });
-                // Base class will show the attack menu - highlight attack button after a frame
-                StartCoroutine(HighlightAttackButtonAfterDelay());
-            }
+            _eventBus?.Publish(new HighlightRequestedEvent { Element = (int)HighlightElement.AttackButton, IsActivated = false });
+            _eventBus?.Publish(new HighlightRequestedEvent { Element = (int)HighlightElement.Tentacules, IsActivated = true });
         }
 
         // The tutorial has its own scripted ending: a game that ends goes back to the menu at once, as before
         protected override void AnnounceWinner(JDG.Domain.CardOwner winner) => _sceneLoaderService.LoadMainScreen();
+
+        // The lines and the moves of the script wait while a window is open: only the script opens one
+        protected override void ShowTouchedYellowBin() { }
 
         /// <summary>
         /// The scenario only knows the attack of Tentacules: no other card gets the attack menu.
         /// </summary>
         protected override void HandleSingleTouch(IInGameCard cardTouch, JDG.Domain.CardOwner currentOwner, bool isAttackPhase)
         {
-            if (isAttackPhase && cardTouch.Title != CardNameMappings.CardNameMap[CardNames.Tentacules]) return;
+            if (isAttackPhase && (_attackRefused || cardTouch.Title != CardNameMappings.CardNameMap[CardNames.Tentacules])) return;
             base.HandleSingleTouch(cardTouch, currentOwner, isAttackPhase);
+
+            // The menu is open: the pulse goes from the card to "Attaquer"
+            if (!isAttackPhase || cardTouch.CardOwner != currentOwner) return;
+            _eventBus?.Publish(new HighlightRequestedEvent { Element = (int)HighlightElement.Tentacules, IsActivated = false });
+            StartCoroutine(HighlightAttackButtonAfterDelay());
         }
 
         /// <summary>
@@ -162,14 +152,13 @@ namespace OnePlayer
         /// <summary>
         /// This function is called when the MonoBehaviour will be destroyed.
         /// Phase 123: Dispose DialogueIndexChangedEvent subscription.
-        /// Phase 143: Dispose TouchStartedEvent subscription.
         /// </summary>
         protected override void OnDestroy()
         {
             // Phase 123: Dispose subscription
             _dialogueIndexSubscription?.Dispose();
-            // Phase 143: Dispose touch subscription
-            _touchSubscription?.Dispose();
+            // Left with the target window open: the card would pulse in the next game
+            DisplayCards.CardToHighlight = null;
             // Base class handles EventBus cleanup
             base.OnDestroy();
         }
@@ -183,7 +172,11 @@ namespace OnePlayer
             try
             {
                 var actionScenario = actionScenarios.FirstOrDefault(elt => elt.Index == index);
-                if (actionScenario == null) return; // No scenario action defined for this dialogue index
+                if (actionScenario == null)
+                {
+                    UnsetHighlight(); // a highlight lasts for its line: the next one names it again if it still speaks of it
+                    return;
+                }
                 var highlight = actionScenario.Highlight;
                 var putCard = actionScenario.PutCard;
                 var image = actionScenario.Image;
@@ -192,6 +185,7 @@ namespace OnePlayer
                 var action = actionScenario.Action;
 
                 HandleHighlight(highlight);
+                if (highlight == Highlight.tentacules) _attackRefused = false;
 
                 // Without a picture the panel is a white rectangle over the whole screen, dialogue included
                 tutoImage.SetActive(image != null && tutoImage.GetComponent<Image>().sprite != null);
@@ -402,6 +396,7 @@ namespace OnePlayer
             switch (_gameStateService.CurrentPhase)
             {
                 case JDG.Domain.Phase.Attack:
+                    _attackRefused = true;
                     PlayAttackMusic();
                     break;
                 case JDG.Domain.Phase.End:
@@ -440,6 +435,8 @@ namespace OnePlayer
 #if UNITY_EDITOR
             Debug.Log($"TutoPlayerGameLoop.DisplayAvailableOpponent: Found {notEmptyOpponent?.Count ?? 0} valid targets");
 #endif
+            // Not HideInvocationMenu: the target pulses in the window, not Tentacules behind it
+            _invocationMenuService.Hide();
             DisplayOpponentMessageBox(notEmptyOpponent);
             // Phase 19-20: Use injected InputManager from base class instead of .Instance
             _inputManager.DisableDetectionTouch();
@@ -462,18 +459,23 @@ namespace OnePlayer
             });
 
             // Phase 143: Set card to highlight in selector
-            DisplayCards.CardToHighlight = CardNameMappings.CardNameMap[CardNames.JeanMichelBruitages];
+            var expected = CardNameMappings.CardNameMap[CardNames.JeanMichelBruitages];
+            DisplayCards.CardToHighlight = expected;
 
             void PositiveAction(IInGameInvocationCard invocationCard)
             {
+                // Ok without a card: the window is still open, its card keeps pulsing and the board keeps waiting
+                if (invocationCard == null) return;
+
                 // Phase 143: Clear the card to highlight
                 DisplayCards.CardToHighlight = null;
 
-                if (invocationCard?.Title == CardNameMappings.CardNameMap[CardNames.JeanMichelBruitages])
+                if (invocationCard?.Title == expected)
                 {
                     // Phase 166: Opponent is now IInGameInvocationCard, no cast needed
                     _combatService.Opponent = invocationCard;
                     ComputeAttack();
+                    _attackRefused = true;
                     miniCardMenu.SetActive(false);
                     // Phase 143: Highlight next phase button after attack
                     _eventBus?.Publish(new HighlightRequestedEvent { Element = (int)HighlightElement.NextPhaseButton, IsActivated = true });
@@ -494,8 +496,9 @@ namespace OnePlayer
                 Title = _localizationService.GetLocalizedValue(LocalizationKeys.CARDS_SELECTOR_TITLE_CHOOSE_OPPONENT),
                 Cards = cardObjects,
                 ShowOkButton = true,
-                // The play-through of the tutorial pins that a card of this window cannot be chosen again
-                KeepCardsOnClose = true,
+                // The story goes on only with this target: another one is unselected and the window waits
+                Accepts = card => (card as IInGameInvocationCard)?.Title == expected,
+                RefusedMessage = string.Format(_localizationService.GetLocalizedValue(LocalizationKeys.WARNING_MUST_CHOOSE_THIS_CARD), expected),
                 OnOkSingle = (card) =>
                 {
                     PositiveAction(card as IInGameInvocationCard);
