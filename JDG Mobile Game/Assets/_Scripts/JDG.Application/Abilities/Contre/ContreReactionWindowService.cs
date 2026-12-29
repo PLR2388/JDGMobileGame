@@ -27,7 +27,7 @@ namespace JDG.Application.Abilities.Contre
     {
         private readonly IEventBus _eventBus;
         private readonly IContreCardZones _zones;
-        private readonly bool _enabled;
+        private readonly Func<ContreTriggerInfo, bool> _accepts;
 
         private readonly IContreEligibility _eligibility;
         private readonly IDisposable _contreResolvedSub;
@@ -49,21 +49,20 @@ namespace JDG.Application.Abilities.Contre
         public ContreTriggerInfo CurrentTrigger { get; private set; }
         public System.Collections.Generic.IReadOnlyList<IInGameCard> EligibleCards => _eligible;
 
-        /// <param name="enabled">
-        /// When false, this service tracks state but never opens a window. Used to make reactive
-        /// windows a no-op in the tutorial scene, where the "opponent" is scripted rather than a
-        /// second human able to act on a Pass button.
+        /// <param name="accepts">
+        /// The triggers that may open a window, every one when null. The tutorial only takes the one of its script:
+        /// its opponent is no second human able to act on another window.
         /// </param>
         public ContreReactionWindowService(
             IEventBus eventBus,
             IContreCardZones zones,
-            bool enabled = true,
+            Func<ContreTriggerInfo, bool> accepts = null,
             IContreEligibility eligibility = null)
         {
             _eligibility = eligibility;
             _eventBus = eventBus ?? throw new ArgumentNullException(nameof(eventBus));
             _zones = zones ?? throw new ArgumentNullException(nameof(zones));
-            _enabled = enabled;
+            _accepts = accepts ?? (_ => true);
 
             _turnStartSub = _eventBus.Subscribe<TurnStartEvent>(_ => CloseIfOpen());
 
@@ -73,8 +72,8 @@ namespace JDG.Application.Abilities.Contre
 
         public bool Offer(ContreTriggerInfo trigger)
         {
-            if (_disposed || !_enabled || IsOpen) return false;
-            if (trigger.Kind == ContreTrigger.None) return false;
+            if (_disposed || IsOpen) return false;
+            if (trigger.Kind == ContreTrigger.None || !_accepts(trigger)) return false;
 
             // The reacting player is always the opponent of whoever caused the trigger.
             var waiting = trigger.Actor.Opponent();
@@ -110,8 +109,8 @@ namespace JDG.Application.Abilities.Contre
 
         public bool OfferChain(ContreTriggerInfo trigger)
         {
-            if (_disposed || !_enabled || !IsOpen) return false;
-            if (trigger.Kind == ContreTrigger.None) return false;
+            if (_disposed || !IsOpen) return false;
+            if (trigger.Kind == ContreTrigger.None || !_accepts(trigger)) return false;
 
             var waiting = trigger.Actor.Opponent();
             var waitingCards = _zones.GetCards(waiting);

@@ -4,7 +4,7 @@ Updated 2026-12-28, branch `agent/v2.2`. The first part says how the game works 
 
 **How it was checked:** until 2026-12-23 by reading the code and by compiling it. On 2026-12-28, after the merge of `agent/v2.1.3`, by automated tests run in batch mode: each of the 22 cards is played in a headless game with the real board, and the flows of `Game.unity` are played through the overlay and the picker (see "Automated tests"). Nothing was played by hand, in the editor or on a phone.
 
-**Scope:** two humans, one phone. When the player whose turn it is does something, the other player gets a window if they hold a Contre card that can answer it. The tutorial never opens a window (true since 2026-12-28: until then `GameSceneScope` looked for a component that no scene holds, and a Contre card in the random hand of the opponent kept an effect card from being put down).
+**Scope:** two humans, one phone. When the player whose turn it is does something, the other player gets a window if they hold a Contre card that can answer it. The tutorial opens one window, the one of its script: the player puts L'Elfette down, and the opponent, played by the game, answers with Le cancer on the same screens (`TutoContreReactionPromptPresenter`: nobody to give the phone to, no touch is taken, no return screen). Every other trigger is refused there by the `accepts` filter that `GameSceneScope` gives to `ContreReactionWindowService`: a Contre card in the random hand of either side opens nothing.
 
 ## The flow
 
@@ -172,7 +172,7 @@ What follows describes the branch `Contre` at that time: its test counts, its pl
 | C7 | Répondre → picker → play request published | Play-mode presenter tests (14) + play session | done |
 | C8 | Resolve by title; discard on success; no target → back to hand | Unit | `ContreCardResolutionServiceTests` (5; fizzle test updated) |
 | C9 | All 22 asset titles map to an ability | Editor | `ContreCardAssetMappingTests` (3, new) |
-| C10 | Tutorial: window disabled | Unit | `Disabled_NeverOpensWindow`; DI guard `GameSceneScope.cs:313-318` |
+| C10 | Tutorial: only L'Elfette opens a window, answered by Le cancer without a touch | Unit, PlayMode | `OnlyTheAcceptedTrigger_OpensAWindow_AndNoAnswerToIt`, `test_Tutorial_LElfette_IsSentToTheYellowBinByLeCancer_WithoutATouch_ThenTheVideoOfTheContreCards` |
 | C11 | Full loop in `Game.unity` | Play session | partly run (no attack/damage/death triggers, no fizzle, effects spot-check = Canard-signal only) |
 
 ### Changes

@@ -108,6 +108,18 @@
       "index": 38,
       "attack": "Le Pyro-Barbare>",
       "action": "next_phase"
+    },
+    {
+      "index": 41,
+      "highlight": "hand_cards"
+    },
+    {
+      "index": 42,
+      "highlight": "yellow_trash"
+    },
+    {
+      "index": 43,
+      "video": "Contre.mp4"
     }
   ]
 }

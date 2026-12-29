@@ -143,6 +143,7 @@ namespace JDG.Core
             { LocalizationKeys.BUTTON_MY_DECK, "BUTTON.MY_DECK" },
             { LocalizationKeys.BUTTON_OPPONENT_DECK, "BUTTON.OPPONENT_DECK" },
             { LocalizationKeys.WARNING_MUST_CHOOSE_THIS_CARD, "WARNING.MUST_CHOOSE_THIS_CARD" },
+            { LocalizationKeys.CONTRE_TUTORIAL_REACT, "CONTRE_TUTORIAL_REACT" },
         };
     }
 }

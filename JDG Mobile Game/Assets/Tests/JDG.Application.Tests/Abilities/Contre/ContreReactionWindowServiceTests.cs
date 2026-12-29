@@ -23,7 +23,7 @@ namespace JDG.Application.Tests.Abilities.Contre
             _zones = new FakeContreCardZones();
             _eligibility = Substitute.For<IContreEligibility>();
             _eligibility.IsEligible(Arg.Any<IInGameCard>(), Arg.Any<CardOwner>(), Arg.Any<ContreTriggerInfo>()).Returns(true);
-            _service = new ContreReactionWindowService(_bus, _zones, true, _eligibility);
+            _service = new ContreReactionWindowService(_bus, _zones, eligibility: _eligibility);
         }
 
         [TearDown]
@@ -236,12 +236,16 @@ namespace JDG.Application.Tests.Abilities.Contre
         }
 
         [Test]
-        public void Disabled_NeverOpensWindow()
+        public void OnlyTheAcceptedTrigger_OpensAWindow_AndNoAnswerToIt()
         {
-            var disabled = new ContreReactionWindowService(_bus, _zones, enabled: false);
+            using var window = new ContreReactionWindowService(_bus, _zones, accepts: trigger => trigger.Kind == ContreTrigger.CardPlayed);
+            GiveContreCard(CardOwner.Player1);
             GiveContreCard(CardOwner.Player2);
-            Assert.IsFalse(disabled.Offer(Trigger(ContreTrigger.AttackDeclared)));
-            disabled.Dispose();
+
+            Assert.IsFalse(window.Offer(Trigger(ContreTrigger.AttackDeclared)), "a trigger that is not accepted");
+            Assert.IsTrue(window.Offer(Trigger(ContreTrigger.CardPlayed)), "the accepted trigger");
+            Assert.IsFalse(window.OfferChain(new ContreTriggerInfo { Kind = ContreTrigger.ContrePlayed, Actor = CardOwner.Player2 }), "an answer to the Contre card");
+            Assert.AreEqual(CardOwner.Player2, window.WaitingPlayer);
         }
 
         [Test]

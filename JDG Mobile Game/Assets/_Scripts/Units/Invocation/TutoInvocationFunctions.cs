@@ -1,10 +1,12 @@
 ﻿using System;
 using _Scripts.Cards.InvocationCards;
+using Cards.ContreCards;
 using JDG.Application;
 using JDG.Application.Services;
 using JDG.Domain.Events;
 using JDG.Infrastructure.Cards;
 using OnePlayer;
+using OnePlayer.DialogueBox;
 using VContainer;
 
 namespace Cards.InvocationCards
@@ -65,8 +67,21 @@ namespace Cards.InvocationCards
         {
             if (evt.InvocationCard is InGameInvocationCard invocationCard)
             {
-                PutInvocationCard(invocationCard);
+                _reactionGate.DeclarePlay(_cardPlacementService, invocationCard,
+                    play: () =>
+                    {
+                        PutInvocationCard(invocationCard);
+                        GoOnAfterLElfette(invocationCard);
+                    },
+                    cancelled: () => GoOnAfterLElfette(invocationCard));
             }
+        }
+
+        /// <summary>The story goes on once the opponent has answered to L'Elfette, whatever the answer.</summary>
+        private void GoOnAfterLElfette(InGameInvocationCard invocationCard)
+        {
+            if (invocationCard.Title != CardNameMappings.CardNameMap[CardNames.LElfette]) return;
+            _tutoEventBus?.Publish(new DialogueTriggerCompletedEvent { TriggerType = (int)NextDialogueTrigger.PutCard });
         }
 
         /// <summary>

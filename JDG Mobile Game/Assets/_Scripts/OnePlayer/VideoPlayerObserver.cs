@@ -17,6 +17,9 @@ public class VideoPlayerObserver : MonoBehaviour
     // What the phone may need to prepare the video, added to its length
     private const float PreparationSeconds = 5f;
 
+    [SerializeField] [Tooltip("Music of the phase the video is shown in.")]
+    private Music musicAfter = Music.Fight;
+
     private VideoPlayer videoPlayer;
 
     private IAudioService _audioService;
@@ -109,8 +112,21 @@ public class VideoPlayerObserver : MonoBehaviour
     {
         // Phase 123: Publish via EventBus instead of static TriggerDoneEvent
         _eventBus?.Publish(new DialogueTriggerCompletedEvent { TriggerType = (int)NextDialogueTrigger.EndVideo });
-        _audioService?.PlayMusic(nameof(Music.Fight)); // the tutorial shows the video in an attack phase
+        _audioService?.PlayMusic(musicAfter.ToString());
+        ClearPicture();
         gameObject.SetActive(false);
+    }
+
+    /// <summary>
+    /// The two videos share their texture: the second one would start on the last picture of the first.
+    /// </summary>
+    private void ClearPicture()
+    {
+        if (videoPlayer == null || videoPlayer.targetTexture == null) return;
+        var active = RenderTexture.active;
+        RenderTexture.active = videoPlayer.targetTexture;
+        GL.Clear(false, true, Color.black);
+        RenderTexture.active = active;
     }
 
     /// <summary>

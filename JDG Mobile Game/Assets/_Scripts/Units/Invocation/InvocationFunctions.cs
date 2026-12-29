@@ -45,7 +45,7 @@ namespace _Scripts.Cards.InvocationCards
         protected IDialogService _dialogService;
 
         // Contre cards: null (no reaction, the card is played at once) until GameSceneScope sets it
-        private IAttackReactionGate _reactionGate;
+        protected IAttackReactionGate _reactionGate;
 
         /// <summary>Set by GameSceneScope, not injected: the invocation card component also works without the Contre cards.</summary>
         public void SetReactionGate(IAttackReactionGate reactionGate) => _reactionGate = reactionGate;

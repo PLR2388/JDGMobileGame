@@ -74,7 +74,7 @@ namespace JDG.Infrastructure.Tests.Services
             _tracker = new ContreReactionTracker(_bus);
             var eligibility = new ContreEligibility(zones, players, registry, resolver, _tracker, _board);
             var pending = new ContrePendingAction();
-            _window = new ContreReactionWindowService(_bus, zones, true, eligibility);
+            _window = new ContreReactionWindowService(_bus, zones, eligibility: eligibility);
             _resolution = new ContreCardResolutionService(_bus, zones, players, registry, resolver, _tracker, pending, _window, _board);
             _gate = new AttackReactionGate(_bus, _window, pending);
             _router = new ContreTriggerRouter(_bus, _window);

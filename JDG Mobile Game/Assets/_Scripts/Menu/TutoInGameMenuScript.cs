@@ -25,6 +25,7 @@ public class TutoInGameMenuScript : InGameMenuScript
     private const int CardDialogChangeIndex = 36;
     private const int LineOfTheInvocation = 13;
     private const int LineOfTheEffect = 38;
+    private const int LineOfTheContre = 41;
     private const int PutCardIndex = 38;
 
     // Phase 90: Tutorial state service replaces DialogueTutoHandler singleton
@@ -127,7 +128,9 @@ public class TutoInGameMenuScript : InGameMenuScript
     {
         // Phase 90: Use injected service instead of singleton
         var currentIndex = _tutorialStateService?.CurrentDialogIndex ?? 0;
-        var authorizedCard = currentIndex > CardDialogChangeIndex
+        var authorizedCard = currentIndex >= LineOfTheContre
+            ? CardNameMappings.CardNameMap[CardNames.LElfette]
+            : currentIndex > CardDialogChangeIndex
             ? CardNameMappings.CardNameMap[CardNames.MusiqueDeMegaDrive]
             : CardNameMappings.CardNameMap[CardNames.ClichéRaciste];
         if (card.Title != authorizedCard) return;
@@ -172,6 +175,9 @@ public class TutoInGameMenuScript : InGameMenuScript
         }
 
         CloseDetailCard();
+
+        // The answer of the opponent comes at once: the board is there when its screens leave
+        if (CurrentSelectedCard.Title == CardNameMappings.CardNameMap[CardNames.LElfette]) HideHand();
     }
     
     /// <summary>
@@ -250,6 +256,7 @@ public class TutoInGameMenuScript : InGameMenuScript
     {
         LineOfTheInvocation => CardNameMappings.CardNameMap[CardNames.ClichéRaciste],
         LineOfTheEffect => CardNameMappings.CardNameMap[CardNames.MusiqueDeMegaDrive],
+        LineOfTheContre => CardNameMappings.CardNameMap[CardNames.LElfette],
         _ => null
     };
 

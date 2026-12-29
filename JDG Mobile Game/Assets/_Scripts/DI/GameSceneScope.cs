@@ -313,10 +313,9 @@ namespace JDG.DI
             // turn, matching the real rule that Contre cards can be used at any time.
             //
             // Tutorial guardrail: the tutorial's "opponent" is scripted, not a second human able
-            // to act on a Pass button, so reactive windows are made a no-op there (the service
-            // still tracks turn state, it just never opens a window) rather than risking the
-            // tutorial stalling on an unreachable prompt. Known by its game loop: TutoSceneInitializer
-            // is in no scene.
+            // to act on a Pass button, so the only window there is the one of the script (L'Elfette,
+            // answered by TutoContreReactionPromptPresenter): the random cards of the two hands open
+            // none. Known by its game loop: TutoSceneInitializer is in no scene.
             // ============================================
             var isTutorialScene = FindObjectsByType<TutoPlayerGameLoop>(FindObjectsInactive.Include, FindObjectsSortMode.None).Length > 0;
             builder.Register<JDG.Application.Abilities.Contre.IContreEligibility, JDG.Application.Abilities.Contre.ContreEligibility>(Lifetime.Scoped);
@@ -324,7 +323,9 @@ namespace JDG.DI
                 new JDG.Application.Abilities.Contre.ContreReactionWindowService(
                     container.Resolve<IEventBus>(),
                     container.Resolve<JDG.Application.Abilities.Contre.IContreCardZones>(),
-                    enabled: !isTutorialScene,
+                    accepts: isTutorialScene
+                        ? trigger => (trigger.PlayedCard as IInGameCard)?.Title == CardNameMappings.CardNameMap[CardNames.LElfette]
+                        : null,
                     eligibility: container.Resolve<JDG.Application.Abilities.Contre.IContreEligibility>()),
                 Lifetime.Scoped);
             builder.Register<JDG.Application.Abilities.Contre.IContreReactionWindowService>(
@@ -348,7 +349,7 @@ namespace JDG.DI
 
 #if UNITY_EDITOR
                 Debug.Log($"GameSceneScope: Contre resolution ready ({contreRegistry.Count} counter effects registered); " +
-                    $"reaction windows {(isTutorialScene ? "disabled (tutorial scene)" : "enabled")}");
+                    $"reaction windows {(isTutorialScene ? "for L'Elfette only (tutorial scene)" : "enabled")}");
 #endif
             });
 

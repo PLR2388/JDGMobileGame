@@ -42,7 +42,7 @@ namespace JDG.Application.Tests.Abilities.Contre
 
             var eligibility = Substitute.For<IContreEligibility>();
             eligibility.IsEligible(Arg.Any<IInGameCard>(), Arg.Any<CardOwner>(), Arg.Any<ContreTriggerInfo>()).Returns(true);
-            _window = new ContreReactionWindowService(_bus, _zones, true, eligibility);
+            _window = new ContreReactionWindowService(_bus, _zones, eligibility: eligibility);
             _pending = new ContrePendingAction();
 
             var registry = new ContreAbilityRegistry();

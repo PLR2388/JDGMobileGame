@@ -445,7 +445,7 @@ Step 4: TutoInvocationFunctions handles card placement
 **File**: `Assets/_Scripts/Services/DeckManagementService.cs` method `BuildTutorialDecks()`
 
 ### Player 1 (AI) Deck (30 cards):
-- Fisti, Jean-Michel Bruitages, Le Pyro-Barbare, Fistiland, Merde magique en plastique rose (in hand)
+- Fisti, Jean-Michel Bruitages, Le Pyro-Barbare, Fistiland, Merde magique en plastique rose (in hand), then Le cancer (first card drawn)
 - Plus 25 random cards
 
 ### Player 2 (Human) Deck (30 cards):

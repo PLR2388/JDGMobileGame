@@ -163,7 +163,7 @@ Execute actions: Highlight, PutCard, Attack, Image, Video, Action
 | **attack** | `"attack": "Fisti>Cliché Raciste"` | AI attacks opponent's card |
 | **attack (direct)** | `"attack": "Pyro-Barbare>"` | AI attacks player directly |
 | **image** | `"image": "tuto.png"` | Displays image overlay |
-| **video** | `"video": "tuto.mp4"` | Plays video |
+| **video** | `"video": "tuto.mp4"` | Plays video: `Contre.mp4` on `ContreVideo`, any other on `TutoVideo` |
 | **action** | `"action": "next_phase"` | Calls `NextPhase()` to advance game phase |
 
 ### Highlight Mapping:
@@ -255,16 +255,18 @@ Execute actions: Highlight, PutCard, Attack, Image, Video, Action
 | 35 | Tap | - | |
 | 36 | Auto | - | |
 | 37 | Auto | - | |
-| 38 | Tap | attack: Pyro-Barbare>, action: next_phase | Direct attack |
+| 38 | PutEffectCard | attack: Pyro-Barbare>, action: next_phase | Direct attack, then waits for the effect card |
 
-### Indices 39-43: Effect Cards & End
+### Indices 39-45: Effect Cards, Contre Cards & End
 | Idx | Trigger | Scenario | Notes |
 |-----|---------|----------|-------|
-| 39 | PutEffectCard | - | Waits for effect card |
-| 40 | Auto | - | |
-| 41 | Tap | - | |
-| 42 | Auto | - | |
-| 43 | EndGame | - | Tutorial ends |
+| 39 | Auto | - | The effect card asked for at line 38 is on the board |
+| 40 | Tap | - | |
+| 41 | PutCard | highlight: hand_cards | Waits for L'Elfette; `TutoContreReactionPromptPresenter` then answers with Le cancer |
+| 42 | Auto | highlight: yellow_trash | L'Elfette is in the bin |
+| 43 | EndVideo | video: Contre.mp4 | Waits for video |
+| 44 | Auto | - | |
+| 45 | EndGame | - | Tutorial ends |
 
 ---
 

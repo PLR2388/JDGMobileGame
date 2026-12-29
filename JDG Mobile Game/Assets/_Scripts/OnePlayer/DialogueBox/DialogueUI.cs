@@ -189,7 +189,7 @@ public class DialogueUI : MonoBehaviour
                     var currentAudioClip = audioClips[currentSoundIndex];
                     if (currentAudioClip != null)
                     {
-                        var length = ComputeLengthText(dialogueObject, dialogue, soundDialogIndex, i);
+                        var length = ComputeLengthText(dialogueObject, soundDialogIndex, i);
                         typewriterEffect?.AdaptSpeedToLength(currentAudioClip.length, length);
                         PlaySound(currentAudioClip);
                     }
@@ -351,37 +351,19 @@ public class DialogueUI : MonoBehaviour
     }
     
     /// <summary>
-    /// Computes the total length of the text based on the dialogue object and the current sound index.
+    /// The length of the text that one voice speaks: its line, then the ones that follow by themselves. A line that waits
+    /// ends it: what comes after a tap, a move or a video is not spoken by this voice.
     /// </summary>
     /// <param name="dialogueObject">The dialogue data.</param>
-    /// <param name="dialogue">The current dialogue text.</param>
-    /// <param name="soundDialogIndex">Array of sound dialogue indices.</param>
-    /// <param name="i">The current index in the dialogue array.</param>
-    /// <returns>The computed length of the text.</returns>
-    private static int ComputeLengthText(DialogueObject dialogueObject, string dialogue, int[] soundDialogIndex, int i)
+    /// <param name="soundDialogIndex">The lines that start a voice.</param>
+    /// <param name="i">The line that starts this voice.</param>
+    private static int ComputeLengthText(DialogueObject dialogueObject, int[] soundDialogIndex, int i)
     {
-
-        var length = dialogue.Length;
-        var indexInSound = Array.IndexOf(soundDialogIndex, i);
-        if (indexInSound < (soundDialogIndex.Length - 1))
+        var length = dialogueObject.Dialogue[i].Length;
+        for (var j = i + 1; j < dialogueObject.Dialogue.Length && !soundDialogIndex.Contains(j)
+            && dialogueObject.NextDialogueTriggers?.ElementAtOrDefault(j - 1) == NextDialogueTrigger.Automatic; j++)
         {
-            var nextSoundDialogIndex = soundDialogIndex[indexInSound + 1]; // next DialogIndex
-            if (nextSoundDialogIndex > (i + 1)) // if greater than the next one, there is multiple text so duration is longer
-            {
-                for (int j = (i + 1); j < nextSoundDialogIndex; j++)
-                {
-                    length += dialogueObject.Dialogue[j].Length;
-                }
-            }
-        }
-        else
-        {
-            // indexSound == soundDialogIndex.Length - 1
-            // Get all text till the end
-            for (int j = (i + 1); j < dialogueObject.Dialogue.Length; j++)
-            {
-                length += dialogueObject.Dialogue[j].Length;
-            }
+            length += dialogueObject.Dialogue[j].Length;
         }
         return length;
     }

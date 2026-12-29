@@ -44,6 +44,7 @@ public class TutoHandCardDisplay : HandCardDisplay
     }
 
     private const int StartHighlightMusiqueDeMegadriveIndex = 35;
+    private const int StartHighlightLElfetteIndex = 41;
 
     /// <summary>
     /// Called when the object becomes enabled and active.
@@ -153,7 +154,8 @@ public class TutoHandCardDisplay : HandCardDisplay
         // Phase 159: Use service to get current dialog index (avoids stale cached value)
         var dialogIndex = _tutorialStateService?.CurrentDialogIndex ?? currentDialogIndex;
         return handCard.Title == CardNameMappings.CardNameMap[CardNames.ClichéRaciste] ||
-               (handCard.Title == CardNameMappings.CardNameMap[CardNames.MusiqueDeMegaDrive] && dialogIndex > StartHighlightMusiqueDeMegadriveIndex);
+               (handCard.Title == CardNameMappings.CardNameMap[CardNames.MusiqueDeMegaDrive] && dialogIndex > StartHighlightMusiqueDeMegadriveIndex) ||
+               (handCard.Title == CardNameMappings.CardNameMap[CardNames.LElfette] && dialogIndex >= StartHighlightLElfetteIndex);
     }
 
     /// <summary>

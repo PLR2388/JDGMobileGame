@@ -139,5 +139,6 @@ namespace JDG.Core
         BUTTON_MY_DECK,
         BUTTON_OPPONENT_DECK,
         WARNING_MUST_CHOOSE_THIS_CARD,
+        CONTRE_TUTORIAL_REACT,
     }
 }

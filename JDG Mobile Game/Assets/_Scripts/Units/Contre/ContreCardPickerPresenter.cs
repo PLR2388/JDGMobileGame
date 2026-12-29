@@ -206,6 +206,11 @@ namespace Cards.ContreCards
             }
         }
 
+        /// <summary>The card of the row that has this title.</summary>
+        public ContreCardPickerCardInteraction CardNamed(string title) => _spawnedSlots
+            .Select(slot => slot.GetComponentInChildren<ContreCardPickerCardInteraction>())
+            .First(card => card.GetComponent<CardDisplay>().InGameCard.Title == title);
+
         public void Hide()
         {
             _contreToPlay = null;

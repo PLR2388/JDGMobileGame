@@ -21,6 +21,7 @@ namespace OnePlayer
     {
         [SerializeField] private GameObject tutoImage;
         [SerializeField] private GameObject tutoVideo;
+        [SerializeField] private GameObject contreVideo;
 
         [SerializeField] private GameObject miniCardMenu;
         // Phase 136: Removed canvas SerializeField - now uses inherited _canvasProvider
@@ -64,6 +65,7 @@ namespace OnePlayer
         };
 
         private const string EquipSymbol = ">";
+        private const string ContreVideo = "Contre.mp4";
 
         // Phase 123: EventBus subscription for dialogue index changes
         private IDisposable _dialogueIndexSubscription;
@@ -189,7 +191,8 @@ namespace OnePlayer
 
                 // Without a picture the panel is a white rectangle over the whole screen, dialogue included
                 tutoImage.SetActive(image != null && tutoImage.GetComponent<Image>().sprite != null);
-                tutoVideo.SetActive(video != null);
+                tutoVideo.SetActive(video != null && video != ContreVideo);
+                contreVideo.SetActive(video == ContreVideo);
 
                 if (putCard != null)
                 {

@@ -563,9 +563,9 @@ namespace JDG.Acceptance.PlayMode
             string[] Named(string kind) => Regex.Matches(script, $"\"{kind}\"\\s*:\\s*\"([^\"]*)\"").Cast<Match>().Select(match => match.Groups[1].Value).Distinct().ToArray();
             Assert.IsNotNull(picture.sprite, "the panel has no picture");
             CollectionAssert.AreEqual(new[] { picture.sprite.texture.name + ".png" }, Named("image"), "the script names a picture the scene does not have");
-            var clip = ((GameObject)Get(loop, "TutoPlayerGameLoop", "tutoVideo")).GetComponent<VideoPlayer>().clip;
-            Assert.IsNotNull(clip, "the scene has no video");
-            CollectionAssert.AreEqual(new[] { System.IO.Path.GetFileName(clip.originalPath) }, Named("video"), "the script names a video the scene does not have");
+            var clips = new[] { "tutoVideo", "contreVideo" }.Select(each => ((GameObject)Get(loop, "TutoPlayerGameLoop", each)).GetComponent<VideoPlayer>().clip).ToArray();
+            CollectionAssert.AllItemsAreNotNull(clips, "the scene lacks a video");
+            CollectionAssert.AreEqual(clips.Select(clip => System.IO.Path.GetFileName(clip.originalPath)), Named("video"), "the script names a video the scene does not have");
 
             Invoke(loop, "TriggerScenarioAction", 26);
             yield return null;
@@ -1166,8 +1166,8 @@ namespace JDG.Acceptance.PlayMode
             var (one, two) = (Deck("Player1DeckCards"), Deck("Player2DeckCards"));
 
             // cards are drawn from the end
-            CollectionAssert.AreEqual(new[] { "Fisti", "Jean-Michel Bruitages", "Le Pyro-Barbare", "Fistiland", "Merde magique en plastique rose" },
-                one.Reverse().Take(5));
+            CollectionAssert.AreEqual(new[] { "Fisti", "Jean-Michel Bruitages", "Le Pyro-Barbare", "Fistiland", "Merde magique en plastique rose", "Le cancer" },
+                one.Reverse().Take(6));
             CollectionAssert.AreEqual(new[] { "Cliché Raciste", "Musique de Mega Drive", "L'Elfette" }, two.Reverse().Take(3));
             Assert.AreEqual("Tentacules", two[0], "Tentacules would be drawn before Cliché Raciste calls it");
             CollectionAssert.AllItemsAreUnique(one);
@@ -1286,7 +1286,8 @@ namespace JDG.Acceptance.PlayMode
                 [1] = "Space", [2] = "Deck", [3] = "YellowTrash",
                 [4] = "Field", [5] = "Field", [6] = "Field",
                 [7] = "Invocations", [8] = "Invocations", [9] = "Effect",
-                [33] = "LifePoints", [36] = "LifePoints", [37] = "LifePoints"
+                [33] = "LifePoints", [36] = "LifePoints", [37] = "LifePoints",
+                [42] = "YellowTrash"
             };
             Time.captureDeltaTime = 1f / 30f;
             yield return EnterTutorialWithShortLines();
@@ -1316,7 +1317,7 @@ namespace JDG.Acceptance.PlayMode
                 yield return null;
             }
 
-            CollectionAssert.AreEqual(Enumerable.Range(0, 43), seen.Keys, "setup: not every line was read");
+            CollectionAssert.AreEqual(Enumerable.Range(0, 46), seen.Keys, "setup: not every line was read");
             Assert.IsEmpty(seen.Where(line => !line.Value.SetEquals(new[] { wanted.GetValueOrDefault(line.Key, "") }))
                 .Select(line => $"line {line.Key}: [{string.Join("], then [", line.Value)}], wanted [{wanted.GetValueOrDefault(line.Key, "")}]"));
             Assert.IsEmpty(wrongButtons, "a button pulses at a line that does not wait for it");
@@ -1415,6 +1416,109 @@ namespace JDG.Acceptance.PlayMode
             CollectionAssert.Contains(CardsOf("GetCurrentPlayerCards", "EffectCards").Select(TitleOf), "Musique de Mega Drive");
         }
 
+        /// <summary>
+        /// L'Elfette opens the only window of the tutorial, which answers by itself. The other Contre cards of the two hands, Slime
+        /// for the opponent and Claquement de doigts for the player, change nothing.
+        /// </summary>
+        [UnityTest, Timeout(180000)]
+        public IEnumerator test_Tutorial_LElfette_IsSentToTheYellowBinByLeCancer_WithoutATouch_ThenTheVideoOfTheContreCards()
+        {
+            yield return EnterTutorialUpToLElfette();
+            string[] Titles(string side, string pile) => CardsOf(side, pile).Select(TitleOf).ToArray();
+            void Give(string side, string title, string owner)
+            {
+                var cards = Invoke(Resolve("ICardCollectionService"), side);
+                ((IList)cards.GetType().GetField("HandCards").GetValue(cards)).Add(
+                    Invoke(Resolve("JDG.Application.Services.ICardFactory"), "CreateCard", Asset(title), Owner(owner)));
+            }
+            CollectionAssert.Contains(Titles("GetOpponentPlayerCards", "HandCards"), "Le cancer", "setup: the opponent did not draw it");
+            Give("GetOpponentPlayerCards", "Slime", "Player1");
+            Give("GetCurrentPlayerCards", "Claquement de doigts", "Player2");
+            Assert.IsTrue(Lit(HandButton()), "the hand does not pulse");
+
+            yield return PutCardDown("L'Elfette");
+            var overlay = GameObject.Find("ContreHandoffOverlay");
+            Assert.IsNotNull(overlay, "the screen of the Contre cards did not open");
+            Assert.IsFalse(HandIsOpen(), "the hand is still open under the screens of the opponent");
+            var texts = overlay.GetComponentsInChildren(FindType("TMPro.TextMeshProUGUI"))
+                .Select(each => (string)each.GetType().GetProperty("text").GetValue(each)).ToArray();
+            CollectionAssert.Contains(texts, "Joueur 1 : une réaction est possible.");
+
+            // Every touch of the screen ends on the shield, before and after the cards are shown
+            var pickers = (GameObject)Get(Find("ContreCardPickerPresenter"), "ContreCardPickerPresenter", "panelRoot");
+            void NothingIsInReach()
+            {
+                for (var x = 0.05f; x < 1f; x += 0.1f)
+                for (var y = 0.05f; y < 1f; y += 0.1f)
+                {
+                    var hits = new List<RaycastResult>();
+                    EventSystem.current.RaycastAll(new PointerEventData(EventSystem.current) { position = new Vector2(x * Screen.width, y * Screen.height) }, hits);
+                    Assert.AreEqual("TutoContreShield", hits.FirstOrDefault().gameObject?.name, $"touched at {x:P0}, {y:P0}");
+                }
+            }
+            NothingIsInReach();
+            yield return new WaitForSeconds(4f);
+            Assert.IsTrue(pickers.activeInHierarchy, "the cards of the opponent are not shown");
+            NothingIsInReach();
+            Publish("BackButtonPressedEvent");
+            Assert.IsFalse(AnyWindowOpen(), "Back opened a window behind the screens of the opponent");
+
+            yield return WaitForLine(42);
+            Assert.IsFalse(overlay.activeSelf || pickers.activeSelf || GameObject.Find("TutoContreShield") != null, "a screen of the opponent stayed");
+            CollectionAssert.Contains(Titles("GetCurrentPlayerCards", "YellowCards"), "L'Elfette");
+            CollectionAssert.DoesNotContain(Titles("GetCurrentPlayerCards", "HandCards"), "L'Elfette");
+            CollectionAssert.DoesNotContain(Titles("GetCurrentPlayerCards", "InvocationCards"), "L'Elfette");
+            CollectionAssert.Contains(Titles("GetOpponentPlayerCards", "YellowCards"), "Le cancer");
+            CollectionAssert.Contains(Titles("GetOpponentPlayerCards", "HandCards"), "Slime", "another card than Le cancer was played");
+            Assert.IsTrue(TouchIsDetected(), "the board does not answer any more");
+            Assert.IsEmpty(WrongLights());
+
+            yield return WaitForLine(43);
+            var loop = Find("TutoPlayerGameLoop");
+            Assert.IsTrue(((GameObject)Get(loop, "TutoPlayerGameLoop", "contreVideo")).activeSelf, "the video of the Contre cards does not play");
+            Assert.IsFalse(((GameObject)Get(loop, "TutoPlayerGameLoop", "tutoVideo")).activeSelf, "the first video plays again");
+            yield return WaitForLine(44);
+            yield return WaitForScene("MainScreen");
+        }
+
+        [UnityTest, Timeout(180000)]
+        public IEnumerator test_Tutorial_EachVideo_IsTheOneOfItsLine_AndLeavesABlackPicture()
+        {
+            yield return EnterTutorial();
+            var loop = Find("TutoPlayerGameLoop");
+            foreach (var (line, field, clip) in new[] { (29, "tutoVideo", "tuto"), (43, "contreVideo", "Contre") })
+            {
+                Invoke(loop, "TriggerScenarioAction", line);
+                var video = (GameObject)Get(loop, "TutoPlayerGameLoop", field);
+                var player = video.GetComponent<VideoPlayer>();
+                Assert.AreEqual(clip, player.clip.name);
+                for (var until = Time.realtimeSinceStartup + 40f; video.activeSelf && Time.realtimeSinceStartup < until;) yield return null;
+                Assert.IsFalse(video.activeSelf, "the video did not end: " + clip);
+
+                var picture = new Texture2D(1, 1, TextureFormat.RGB24, false);
+                RenderTexture.active = player.targetTexture;
+                picture.ReadPixels(new Rect(player.targetTexture.width / 2f, player.targetTexture.height / 2f, 1, 1), 0, 0);
+                RenderTexture.active = null;
+                Assert.AreEqual(Color.black, picture.GetPixel(0, 0), "the next video would start on the last picture of " + clip);
+            }
+        }
+
+        [UnityTest, Timeout(180000)]
+        public IEnumerator test_Tutorial_EveryLineHasItsTrigger_AndEveryVoiceItsLine()
+        {
+            yield return EnterTutorial();
+            var ui = Find("DialogueUI");
+            var dialogue = Get(ui, "DialogueUI", "testDialogue");
+            var lines = (string[])Get(dialogue, "DialogueObject", "dialogue");
+            var voiced = (int[])Get(dialogue, "DialogueObject", "soundDialogueIndex");
+            Assert.AreEqual(lines.Length, ((Array)Get(dialogue, "DialogueObject", "nextDialogueTriggers")).Length);
+            Assert.AreEqual(voiced.Length, ((Array)Get(dialogue, "DialogueObject", "audioClips")).Length);
+            StringAssert.StartsWith("On a vu tous les types de cartes", lines[voiced.Last()], "the last voice speaks over another line");
+            var blueCards = Array.FindIndex(lines, line => line.StartsWith("Les cartes bleues", StringComparison.Ordinal));
+            Assert.AreEqual(lines[blueCards].Length + lines[blueCards + 1].Length, FindType("DialogueUI").GetMethod("ComputeLengthText", BindingFlags.NonPublic | BindingFlags.Static).Invoke(null, new[] { dialogue, voiced, blueCards }),
+                "the voice of the effect cards is shared with the lines of L'Elfette, which are written too fast");
+        }
+
         /// <summary>Half of the moves are the asked one, the others any control in reach. A failure lists the moves, to replay the order.</summary>
         [UnityTest, Timeout(180000)]
         public IEnumerator test_Tutorial_RandomPlayer_ReachesTheLastLine([NUnit.Framework.Range(1, 40)] int seed)
@@ -1469,7 +1573,7 @@ namespace JDG.Acceptance.PlayMode
 
             var order = $"seed {seed}, each move after the line it was made at: {string.Join(" | ", played)}";
             Assert.IsEmpty(wrong, order);
-            Assert.AreEqual(42, line, "the tutorial is blocked, " + order);
+            Assert.AreEqual(45, line, "the tutorial is blocked, " + order);
             yield return WaitForScene("MainScreen");
         }
 
@@ -1524,13 +1628,9 @@ namespace JDG.Acceptance.PlayMode
         [UnityTest, Timeout(180000)]
         public IEnumerator test_Tutorial_PlayedToItsLastLine_GoesBackToTheMenu()
         {
-            yield return EnterTutorialUpToTheAttack();
-            yield return AttackIfTheGameLetsIt();
-            Press(NextPhaseButton());
-
-            yield return WaitForLine(38);
-            yield return PutCardDown("Musique de Mega Drive");
-            Press(HandButton());
+            yield return EnterTutorialUpToLElfette();
+            yield return PutCardDown("L'Elfette");
+            yield return WaitForLine(45);
             yield return WaitForScene("MainScreen");
         }
 
@@ -3863,7 +3963,8 @@ namespace JDG.Acceptance.PlayMode
             Set(dialogue, "dialogue", lines);
             Set(dialogue, "soundDialogueIndex", Array.Empty<int>());
 
-            ((GameObject)Get(Find("TutoPlayerGameLoop"), "TutoPlayerGameLoop", "tutoVideo")).GetComponent<VideoPlayer>().clip = null;  // ends by itself
+            foreach (var video in new[] { "tutoVideo", "contreVideo" })
+                ((GameObject)Get(Find("TutoPlayerGameLoop"), "TutoPlayerGameLoop", video)).GetComponent<VideoPlayer>().clip = null;  // ends by itself
             ui.StopAllCoroutines();
             writer.StopAllCoroutines();
             Set(writer, "currentTypewriterSpeed", 25f);
@@ -3877,6 +3978,17 @@ namespace JDG.Acceptance.PlayMode
             yield return WaitForLine(16);
             Press(NextPhaseButton());
             yield return WaitForLine(19);
+        }
+
+        private IEnumerator EnterTutorialUpToLElfette()
+        {
+            yield return EnterTutorialUpToTheAttack();
+            yield return AttackIfTheGameLetsIt();
+            Press(NextPhaseButton());
+            yield return WaitForLine(38);
+            yield return PutCardDown("Musique de Mega Drive");
+            Press(HandButton());
+            yield return WaitForLine(41);
         }
 
         private int Line() =>
@@ -3945,7 +4057,8 @@ namespace JDG.Acceptance.PlayMode
         /// <summary>The card the line asks the player to put down, null at the other lines.</summary>
         private string CardToPutDown() => PhaseAndPlayer() != ("Choose", "Player2") ? null
             : Line() == 13 ? "Cliché Raciste"
-            : Line() == 38 ? "Musique de Mega Drive" : null;
+            : Line() == 38 ? "Musique de Mega Drive"
+            : Line() == 41 ? "L'Elfette" : null;
 
         private bool HandHolds(string title) => CardsOf("GetCurrentPlayerCards", "HandCards").Any(card => TitleOf(card) == title);
 

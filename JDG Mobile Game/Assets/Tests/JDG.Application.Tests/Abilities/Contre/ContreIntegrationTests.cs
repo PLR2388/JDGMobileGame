@@ -57,7 +57,7 @@ namespace JDG.Application.Tests.Abilities.Contre
 
             _tracker = new ContreReactionTracker(_bus);
             _eligibility = new ContreEligibility(_zones, _playerService, _registry, new ContreAbilityResolver(), _reaction);
-            _window = new ContreReactionWindowService(_bus, _zones, true, _eligibility);
+            _window = new ContreReactionWindowService(_bus, _zones, eligibility: _eligibility);
             _router = new ContreTriggerRouter(_bus, _window);
             _pending = new ContrePendingAction();
             _resolution = new ContreCardResolutionService(
@@ -499,7 +499,7 @@ namespace JDG.Application.Tests.Abilities.Contre
             var isolatedEligibility = new ContreEligibility(
                 isolatedZones, _playerService, _registry, new ContreAbilityResolver(), isolatedReaction);
 
-            var disabledWindow = new ContreReactionWindowService(isolatedBus, isolatedZones, enabled: false, isolatedEligibility);
+            var disabledWindow = new ContreReactionWindowService(isolatedBus, isolatedZones, accepts: _ => false, isolatedEligibility);
             var disabledRouter = new ContreTriggerRouter(isolatedBus, disabledWindow);
 
             var card = ContreCard("Crotte de nez");

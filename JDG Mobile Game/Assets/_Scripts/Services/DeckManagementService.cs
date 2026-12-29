@@ -111,7 +111,8 @@ public class DeckManagementService : IDeckManagementService
     /// Builds the tutorial deck for Player 1 (AI/Opponent).
     /// Uses specific cards: Fisti, JeanMichelBruitages, LePyroBarbare, Fistiland, MerdeMagiqueEnPlastiqueRose
     /// JeanMichelBruitages is the attack target for the tutorial attack flow.
-    /// Plus 25 random cards.
+    /// LeCancer, the card drawn at the first turn, answers to LElfette.
+    /// Plus 24 random cards.
     /// </summary>
     private void BuildPlayer1TutorialDeck()
     {
@@ -123,7 +124,8 @@ public class DeckManagementService : IDeckManagementService
                 CardNames.JeanMichelBruitages,  // Tutorial attack target
                 CardNames.LePyroBarbare,
                 CardNames.Fistiland,
-                CardNames.MerdeMagiqueEnPlastiqueRose
+                CardNames.MerdeMagiqueEnPlastiqueRose,
+                CardNames.LeCancer
             },
             pool
         );

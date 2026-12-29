@@ -66,6 +66,7 @@
   "CONTRE_HANDOFF_PASS": "Passer",
   "CONTRE_HANDOFF_RETURN": "Rends le téléphone au Joueur {0}",
   "CONTRE_HANDOFF_CONTINUE": "Continuer",
+  "CONTRE_TUTORIAL_REACT": "Joueur {0} : une réaction est possible.",
   "CONTRE_REACTION_WINDOW_BANNER": "L'adversaire peut jouer une carte Contre en réaction...",
   "FAMILY": {
     "COMICS": "Comics",

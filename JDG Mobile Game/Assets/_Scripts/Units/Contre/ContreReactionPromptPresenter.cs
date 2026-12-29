@@ -32,7 +32,7 @@ namespace Cards.ContreCards
         [SerializeField] private TextMeshProUGUI bannerText;
         [SerializeField] private Button passButton;
         [SerializeField] private Button respondButton;
-        [SerializeField] private ContreCardPickerPresenter cardPicker;
+        [SerializeField] protected ContreCardPickerPresenter cardPicker;
 
         private ILocalizationService _localizationService;
         private IContreReactionWindowService _reactionWindowService;
@@ -43,8 +43,8 @@ namespace Cards.ContreCards
         private IDisposable _turnChangedSubscription;
 
         private GameObject _overlay;
-        private TextMeshProUGUI _message;
-        private Button _primary;
+        protected TextMeshProUGUI _message;
+        protected Button _primary;
         private TextMeshProUGUI _primaryLabel;
         private Button _secondary;
         private TextMeshProUGUI _secondaryLabel;
@@ -128,7 +128,7 @@ namespace Cards.ContreCards
             }
         }
 
-        private void ShowReactScreen(CardOwner waiting)
+        protected virtual void ShowReactScreen(CardOwner waiting)
         {
             EnsureOverlay();
             IsReactScreen = true;
@@ -139,7 +139,7 @@ namespace Cards.ContreCards
             ShowOverlay();
         }
 
-        private void ShowReturnScreen(CardOwner active)
+        protected virtual void ShowReturnScreen(CardOwner active)
         {
             EnsureOverlay();
             IsReactScreen = false;
@@ -171,15 +171,15 @@ namespace Cards.ContreCards
             _reactionWindowService?.Close();
         }
 
-        private void HideOverlay()
+        protected void HideOverlay()
         {
             if (_overlay != null) _overlay.SetActive(false);
             _eventBus.Publish(new ContreHandoffEndedEvent());
         }
 
-        private string Loc(string key) => _localizationService.GetLocalizedValue(key);
+        protected string Loc(string key) => _localizationService.GetLocalizedValue(key);
 
-        private static int PlayerNumber(CardOwner owner) => owner == CardOwner.Player1 ? 1 : 2;
+        protected static int PlayerNumber(CardOwner owner) => owner == CardOwner.Player1 ? 1 : 2;
 
         private static void Bind(Button button, TextMeshProUGUI label, string text, UnityEngine.Events.UnityAction action)
         {
