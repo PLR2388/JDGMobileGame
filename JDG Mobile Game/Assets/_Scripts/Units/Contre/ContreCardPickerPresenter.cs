@@ -85,6 +85,8 @@ namespace Cards.ContreCards
             if (cancelButton != null)
             {
                 cancelButton.onClick.AddListener(OnCancelClicked);
+                var label = cancelButton.GetComponentInChildren<TextMeshProUGUI>(true);
+                if (label != null) ContreReactionPromptPresenter.DrawAsSecondary(cancelButton, label);
             }
             if (panelRoot != null)
             {

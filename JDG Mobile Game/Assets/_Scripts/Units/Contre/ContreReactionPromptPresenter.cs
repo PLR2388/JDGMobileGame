@@ -22,6 +22,11 @@ namespace Cards.ContreCards
     public class ContreReactionPromptPresenter : MonoBehaviour
     {
         private const int OverlaySortingOrder = 500;
+        private const float FrameWidth = 6f;
+
+        // The purple of the Contre cards, lighter than on them: 5.4:1 under white text, 3.5:1 on the dark screen
+        private static readonly Color ContrePurple = new Color(0.51f, 0.31f, 0.77f, 1f);
+        private static readonly Color ScreenColor = new Color(0.06f, 0.06f, 0.09f, 1f);
 
         [SerializeField] private GameObject bannerRoot;
         [SerializeField] private TextMeshProUGUI bannerText;
@@ -200,12 +205,13 @@ namespace Cards.ContreCards
             _overlay.AddComponent<GraphicRaycaster>();
 
             var bg = _overlay.AddComponent<Image>();
-            bg.color = new Color(0.06f, 0.06f, 0.09f, 1f); // fully opaque
+            bg.color = ScreenColor; // fully opaque
             bg.raycastTarget = true;
 
             _message = CreateText("Message", 56f);
             (_primary, _primaryLabel) = CreateButton("Primary");
             (_secondary, _secondaryLabel) = CreateButton("Secondary");
+            DrawAsSecondary(_secondary, _secondaryLabel);
             _overlay.SetActive(false);
         }
 
@@ -229,12 +235,29 @@ namespace Cards.ContreCards
             var go = new GameObject(name, typeof(RectTransform));
             go.transform.SetParent(_overlay.transform, false);
             var img = go.AddComponent<Image>();
-            img.color = new Color(0.2f, 0.35f, 0.6f, 1f);
+            img.color = ContrePurple;
             var button = go.AddComponent<Button>();
             button.targetGraphic = img;
             var label = CreateText(name + "Label", 44f);
             label.transform.SetParent(go.transform, false);
             return (button, label);
+        }
+
+        /// <summary>A button that is not the main answer ("Passer", "Retour"): the purple is only its frame.</summary>
+        internal static void DrawAsSecondary(Button button, TextMeshProUGUI label)
+        {
+            button.targetGraphic.color = ContrePurple;
+            label.color = Color.white;
+
+            var inside = new GameObject("Inside", typeof(RectTransform), typeof(Image));
+            inside.transform.SetParent(button.transform, false);
+            inside.transform.SetAsFirstSibling(); // under the label
+            var rt = (RectTransform)inside.transform;
+            rt.anchorMin = Vector2.zero; rt.anchorMax = Vector2.one;
+            rt.offsetMin = Vector2.one * FrameWidth; rt.offsetMax = Vector2.one * -FrameWidth;
+            var image = inside.GetComponent<Image>();
+            image.color = ScreenColor;
+            image.raycastTarget = false;
         }
     }
 }
