@@ -116,7 +116,7 @@ Assets/Tests/
 ## Current State
 
 - **Refactoring**: Complete — 172 phases, refactor-v3 merged 2026-04-01 (see `REFACTORING_STATUS.md`)
-- **Version**: 2.1.2
+- **Version**: 2.2.0 (version code 20)
 - **Cards**: 166 unique cards (ScriptableObjects), including 22 Contra cards
 - **Abilities**: 57 implementations across 10 categories
 - **Localization**: French only
