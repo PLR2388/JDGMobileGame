@@ -27,7 +27,8 @@ namespace JDG.Application.Abilities.Contre
 
         /// <summary>
         /// Offers a reaction to the non-active player. Opens a window only if they hold an
-        /// eligible Contre card for this trigger. Returns true when a window opened.
+        /// eligible Contre card for this trigger. Returns true when a window opened. A death, a loss of life or a
+        /// fight won that comes while a window is open is kept, and offered when that window closes.
         /// </summary>
         bool Offer(ContreTriggerInfo trigger);
 
@@ -40,7 +41,8 @@ namespace JDG.Application.Abilities.Contre
 
         /// <summary>
         /// Closes the currently open window (called on Pass, on the waiting player's Contre
-        /// resolving, or defensively on a turn/phase boundary). No-op if already closed.
+        /// resolving, or defensively on a turn/phase boundary). No-op if already closed. The next kept trigger may
+        /// open another window at once.
         /// </summary>
         void Close();
     }

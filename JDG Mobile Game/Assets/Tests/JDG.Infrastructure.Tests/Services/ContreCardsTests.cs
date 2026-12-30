@@ -35,6 +35,10 @@ namespace JDG.Infrastructure.Tests.Services
         private const string Effect = "Faux raccord";        // a shiny effect card: takes a field card of the deck
         private const string Damage = "Bolossage gratuit";   // 2.5 life per invocation of the player who puts it down
         private const string Feather = "Plume de phénix";    // special summons an invocation of the yellow bin
+        private const string Rice = "Petite portion de « riz »"; // the invocations of its owner attack twice this turn
+        private const string Seals = "Sceaux magiques";      // three shields, with no invocation on the board of its owner
+        private const string Scar = "Cicatrice maudite";     // the invocations of the opponent cannot attack in the turn they are invoked
+        private const string Cassette = "Cassette VHS";      // 0.25 attack for each card in the hand
 
         private const BindingFlags Private = BindingFlags.Instance | BindingFlags.NonPublic;
 
@@ -322,6 +326,54 @@ namespace JDG.Infrastructure.Tests.Services
             Assert.IsTrue(outcome().Cancelled); // open question 9
         }
 
+        [Test]
+        public void Kenavo_AnInvocationLockedForTheDuelCannotBeChosen()
+        {
+            StartTurnThree(Of(Seb), Of("Kenavo !", Papy, Voisin));
+            Board(1, Seb);
+            Board(2, Papy, Voisin);
+            _board.LockAttackForDuel(OnBoard(2, Papy)); // Écran de fin nul
+
+            DeclareAttack(Seb, Papy);
+            var card = Play("Kenavo !", OnBoard(2, Papy));
+
+            Resolved(card);
+            CollectionAssert.AreEqual(Of(Papy), _game.Invocations(2), "the other one struck");
+            CollectionAssert.Contains(_game.YellowBin(2), Voisin);
+        }
+
+        [Test]
+        public void NotOffered_KenavoWhenTheOnlyInvocationIsLockedForTheDuel()
+        {
+            StartTurnThree(Of(Seb), Of("Kenavo !", Papy));
+            Board(1, Seb);
+            Board(2, Papy);
+            _board.LockAttackForDuel(OnBoard(2, Papy));
+
+            DeclareAttack(Seb, Papy);
+
+            Assert.IsFalse(_window.IsOpen);
+        }
+
+        [Test]
+        public void Kenavo_TheCardPlayedIsNotCountedInTheHandByCassetteVhs()
+        {
+            _game.Start(Of(Seb), Of("Kenavo !", Karim, Cassette));
+            _game.EndTurn();
+            Board(2, Karim);
+            Assert.IsTrue(_game.Equip(Cassette, 2, Karim), "equip");
+            _game.EndTurn();
+            Board(1, Seb);
+
+            DeclareAttack(Seb, Karim);
+            var card = Play("Kenavo !", OnBoard(2, Karim));
+
+            Resolved(card);
+            Assert.AreEqual(3, _game.Hand(2).Length, "setup: hand without Kenavo !");
+            Assert.AreEqual(29.75f, _game.Life(1)); // 2.5 and 3 x 0.25 against 3
+            Assert.AreEqual(1, _game.YellowBin(2).Count(title => title == "Kenavo !"));
+        }
+
         // ---- card played ------------------------------------------------------------------------------------------
 
         [Test]
@@ -514,6 +566,77 @@ namespace JDG.Infrastructure.Tests.Services
         }
 
         [Test]
+        public void Repop_UnderCicatriceMaudite_TheInvocationAttacksInTheNextTurnOfItsOwner()
+        {
+            StartTurnThree(Of(Seb, Scar), Of("Repop", Karim, JeuPourri));
+            Board(1, Seb);
+            Assert.IsTrue(_game.PutDown(Scar), "equip");
+            Board(2, Karim);
+            Attack(Seb, Karim);
+
+            var card = Play("Repop");
+
+            Resolved(card);
+            _game.EndTurn();
+            PutDown(JeuPourri);
+            _game.NextPhase();
+            Assert.IsTrue(_game.CanAttack(Karim), "it was not invoked in this turn");
+            Assert.IsFalse(_game.CanAttack(JeuPourri), "this one was");
+        }
+
+        [Test]
+        public void OneFight_EachTriggerIsOfferedInTurn_PassedOrPlayed()
+        {
+            StartTurnThree(Of(Seb), Of("Repop", "Cependant !", "Écran de fin nul", Karim));
+            Board(1, Seb);
+            Board(2, Karim);
+            _game.Resolve<IPlayerService>().SetHealth(CardOwner.Player2, 20f);
+
+            Attack(Seb, Karim);
+            Assert.AreEqual(ContreTrigger.CardDied, _window.CurrentTrigger.Kind);
+            _window.Close(); // "Passer"
+            Assert.AreEqual(ContreTrigger.PlayerDamaged, _window.CurrentTrigger.Kind);
+            Play("Cependant !");
+            Assert.AreEqual(20.5f, _game.Life(2)); // 3 against 2.5
+            Assert.AreEqual(ContreTrigger.AttackResolved, _window.CurrentTrigger.Kind);
+            var card = Play("Écran de fin nul");
+
+            Resolved(card);
+            Assert.AreEqual(3, _opened);
+            Assert.IsTrue(OnBoard(1, Seb).AttackLockedForDuel);
+            CollectionAssert.Contains(_game.Hand(2), "Repop");
+        }
+
+        [Test]
+        public void PhaseChangeUnderAWindow_TheTriggersThatWaitAreDropped()
+        {
+            StartTurnThree(Of(Seb), Of("Repop", "Écran de fin nul", Karim));
+            Board(1, Seb);
+            Board(2, Karim);
+            Attack(Seb, Karim);
+
+            _game.NextPhase();
+
+            Assert.IsFalse(_window.IsOpen);
+            Assert.AreEqual(1, _opened);
+        }
+
+        [Test]
+        public void InvocationDiscardedByItsOwnContre_DoesNotOfferRepop()
+        {
+            const string etouffe = "Étouffé sous les jeux de merde";
+            StartTurnThree(Of(Seb), Of(etouffe, "Repop", Karim));
+            Board(1, Seb);
+
+            DeclareAttack(Seb, null);
+            var card = Play(etouffe, InHand(2, Karim));
+
+            Resolved(card);
+            CollectionAssert.Contains(_game.YellowBin(2), Karim);
+            Assert.AreEqual(1, _opened);
+        }
+
+        [Test]
         public void Cependant_TwiceTheLifeJustLostIsAdded()
         {
             StartTurnThree(Of(Seb), Of("Cependant !"));
@@ -547,6 +670,40 @@ namespace JDG.Infrastructure.Tests.Services
             CollectionAssert.Contains(_game.YellowBin(1), Karim);
             CollectionAssert.Contains(_game.YellowBin(1), "Main bionique");
             CollectionAssert.Contains(_game.YellowBin(2), "Sauvegarde effacée");
+        }
+
+        [Test]
+        public void SauvegardeEffacee_RemovesPetitePortionDeRiz_TheAttackNotUsedYetIsLost()
+        {
+            StartTurnThree(Of(Seb, Jdg, Rice), Of("Sauvegarde effacée"));
+            Board(1, Seb, Jdg);
+            PutDown(Rice);
+
+            Attack(Seb, "Player");
+            var card = Play("Sauvegarde effacée");
+
+            Resolved(card);
+            CollectionAssert.Contains(_game.YellowBin(1), Rice);
+            Assert.IsFalse(_game.CanAttack(Seb), "it has attacked once");
+            Attack(Jdg, "Player");
+            Assert.IsFalse(_game.CanAttack(Jdg), "one attack left, not two");
+        }
+
+        [Test]
+        public void SauvegardeEffacee_RemovesSceauxMagiques_TheShieldsLeaveWithTheCard()
+        {
+            StartTurnThree(Of(Seb, Seals), Of("Sauvegarde effacée"));
+            PutDown(Seals);
+            var players = _game.Resolve<IPlayerService>();
+            Assert.AreEqual(3, players.GetPlayerState(CardOwner.Player1).ShieldCount, "setup: shields");
+            Board(1, Seb);
+
+            Attack(Seb, "Player");
+            var card = Play("Sauvegarde effacée");
+
+            Resolved(card);
+            CollectionAssert.Contains(_game.YellowBin(1), Seals);
+            Assert.AreEqual(0, players.GetPlayerState(CardOwner.Player1).ShieldCount);
         }
 
         [Test]

@@ -2958,7 +2958,7 @@ namespace JDG.Acceptance.PlayMode
             Invoke(Resolve("JDG.Application.Services.IDialogService"), open, OverlayCanvas().transform, options);
         }
 
-        /// <summary>The places are those the device missions tap: they are the same whatever is drawn in the window.</summary>
+        /// <summary>The places are those the device tests tap: they are the same whatever is drawn in the window.</summary>
         [UnityTest, Timeout(180000)]
         public IEnumerator test_Windows_StretchNothing_AndKeepTheirSizeAndTheirButtons()
         {

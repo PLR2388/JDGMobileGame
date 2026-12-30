@@ -139,6 +139,40 @@ namespace JDG.Application.Tests.Abilities.Contre
         }
 
         [Test]
+        public void WhatHappenedUnderAnOpenWindow_IsOfferedInOrder_OneWindowAfterTheOther()
+        {
+            GiveContreCard(CardOwner.Player2);
+            _service.Offer(Trigger(ContreTrigger.CardDied));
+
+            Assert.IsFalse(_service.Offer(Trigger(ContreTrigger.PlayerDamaged)));
+            Assert.IsFalse(_service.Offer(Trigger(ContreTrigger.CardPlayed)), "the gate goes on with it at once");
+            Assert.IsFalse(_service.Offer(Trigger(ContreTrigger.AttackResolved)));
+
+            _service.Close();
+            Assert.AreEqual(ContreTrigger.PlayerDamaged, _service.CurrentTrigger.Kind);
+            _bus.Publish(new ContreCardResolvedEvent { Owner = CardOwner.Player2, Executed = true });
+            Assert.AreEqual(ContreTrigger.AttackResolved, _service.CurrentTrigger.Kind);
+            _service.Close();
+            Assert.IsFalse(_service.IsOpen);
+        }
+
+        [Test]
+        public void TriggerNotAccepted_IsNotKept()
+        {
+            var accepted = true;
+            using var window = new ContreReactionWindowService(_bus, _zones, accepts: _ => accepted);
+            GiveContreCard(CardOwner.Player2);
+            window.Offer(Trigger(ContreTrigger.CardPlayed));
+            accepted = false;
+            window.Offer(Trigger(ContreTrigger.CardDied));
+            accepted = true;
+
+            window.Close();
+
+            Assert.IsFalse(window.IsOpen);
+        }
+
+        [Test]
         public void Offer_PublishesOpenedEvent()
         {
             GiveContreCard(CardOwner.Player2);

@@ -112,10 +112,16 @@ namespace JDG.Application.Abilities.Contre
                 || ReferenceEquals(side.FieldCard, card));
 
         /// <summary>Special summon: neither its conditions nor its bonus effect.</summary>
+        public static void SpecialSummon(IPlayerCardCollectionMutable cards, IInGameInvocationCard invocation)
+        {
+            cards.AddToField(invocation);
+            invocation.UnblockAttack(); // it comes in the turn of the other player: its next turn is not its turn of invocation (Cicatrice maudite)
+        }
+
         public static void SummonFromGraveyard(IPlayerCardCollectionMutable cards, IInGameInvocationCard invocation)
         {
             cards.RemoveFromGraveyard(invocation);
-            cards.AddToField(invocation);
+            SpecialSummon(cards, invocation);
         }
 
         /// <summary>The cards of the hand without the Contre card being played.</summary>

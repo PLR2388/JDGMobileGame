@@ -95,6 +95,9 @@ namespace Services
         public void LockAttackForDuel(IInGameInvocationCard invocation) =>
             ((InGameInvocationCard)invocation).AttackLockedForDuel = true;
 
+        public bool IsAttackLockedForDuel(IInGameInvocationCard invocation) =>
+            ((InGameInvocationCard)invocation).AttackLockedForDuel;
+
         public void ForbidPlayThisTurn(IInGameCard card) => _forbidden.Add(card);
 
         public bool IsPlayForbidden(IInGameCard card) => _forbidden.Contains(card);

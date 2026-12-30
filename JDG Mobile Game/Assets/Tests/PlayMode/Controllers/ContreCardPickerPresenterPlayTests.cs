@@ -121,9 +121,13 @@ namespace JDG.PlayMode.Tests
             var raised = 0;
             _presenter.Cancelled += () => raised++;
             _presenter.Show();
-            typeof(ContreCardPickerPresenter)
+            void Back() => typeof(ContreCardPickerPresenter)
                 .GetMethod("OnCancelClicked", BindingFlags.NonPublic | BindingFlags.Instance)
                 .Invoke(_presenter, null);
+            Back();
+            Assert.AreEqual(0, raised, "the second tap of a double tap");
+            SetField(_presenter, "_nextPressAllowedAt", 0f); // as if the panel had been there for longer
+            Back();
             Assert.AreEqual(1, raised);
             Assert.IsFalse(_panel.activeSelf);
         }

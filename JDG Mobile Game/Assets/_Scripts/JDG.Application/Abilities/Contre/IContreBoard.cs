@@ -52,6 +52,9 @@ namespace JDG.Application.Abilities.Contre
         /// <summary>The invocation never attacks again in this duel.</summary>
         void LockAttackForDuel(IInGameInvocationCard invocation);
 
+        /// <summary>Whether <see cref="LockAttackForDuel"/> holds the invocation.</summary>
+        bool IsAttackLockedForDuel(IInGameInvocationCard invocation);
+
         /// <summary>The card, in the hand of its owner, cannot be played before the next turn.</summary>
         void ForbidPlayThisTurn(IInGameCard card);
 

@@ -144,6 +144,13 @@ namespace JDG.Core
             { LocalizationKeys.BUTTON_OPPONENT_DECK, "BUTTON.OPPONENT_DECK" },
             { LocalizationKeys.WARNING_MUST_CHOOSE_THIS_CARD, "WARNING.MUST_CHOOSE_THIS_CARD" },
             { LocalizationKeys.CONTRE_TUTORIAL_REACT, "CONTRE_TUTORIAL_REACT" },
+            { LocalizationKeys.CONTRE_REASON_ATTACK_DECLARED, "CONTRE_REASON_ATTACK_DECLARED" },
+            { LocalizationKeys.CONTRE_REASON_CARD_PLAYED, "CONTRE_REASON_CARD_PLAYED" },
+            { LocalizationKeys.CONTRE_REASON_CARD_DIED, "CONTRE_REASON_CARD_DIED" },
+            { LocalizationKeys.CONTRE_REASON_PLAYER_DAMAGED, "CONTRE_REASON_PLAYER_DAMAGED" },
+            { LocalizationKeys.CONTRE_REASON_ATTACK_RESOLVED, "CONTRE_REASON_ATTACK_RESOLVED" },
+            { LocalizationKeys.CONTRE_REASON_CONTRE_PLAYED, "CONTRE_REASON_CONTRE_PLAYED" },
+            { LocalizationKeys.CONTRE_REASON_END_OF_TURN, "CONTRE_REASON_END_OF_TURN" },
         };
     }
 }

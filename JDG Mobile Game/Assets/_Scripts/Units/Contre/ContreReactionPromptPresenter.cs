@@ -24,6 +24,9 @@ namespace Cards.ContreCards
         private const int OverlaySortingOrder = 500;
         private const float FrameWidth = 6f;
 
+        /// <summary>The second tap of a double tap lands on the screen that replaced the first one: it is not taken.</summary>
+        internal const float DoubleTapSeconds = 0.4f;
+
         // The purple of the Contre cards, lighter than on them: 5.4:1 under white text, 3.5:1 on the dark screen
         private static readonly Color ContrePurple = new Color(0.51f, 0.31f, 0.77f, 1f);
         private static readonly Color ScreenColor = new Color(0.06f, 0.06f, 0.09f, 1f);
@@ -41,6 +44,7 @@ namespace Cards.ContreCards
         private IDisposable _windowOpenedSubscription;
         private IDisposable _windowClosedSubscription;
         private IDisposable _turnChangedSubscription;
+        private IDisposable _phaseChangedSubscription;
 
         private GameObject _overlay;
         protected TextMeshProUGUI _message;
@@ -49,6 +53,7 @@ namespace Cards.ContreCards
         private Button _secondary;
         private TextMeshProUGUI _secondaryLabel;
         private CardOwner? _activePlayer;
+        private float _nextPressAllowedAt;
 
         /// <summary>True while the opaque handoff overlay covers the screen.</summary>
         public bool IsOverlayVisible => _overlay != null && _overlay.activeSelf;
@@ -72,6 +77,7 @@ namespace Cards.ContreCards
             _windowOpenedSubscription = _eventBus.Subscribe<ContreReactionWindowOpenedEvent>(OnWindowOpened);
             _windowClosedSubscription = _eventBus.Subscribe<ContreReactionWindowClosedEvent>(OnWindowClosed);
             _turnChangedSubscription = _eventBus.Subscribe<PlayerTurnChangedEvent>(OnPlayerTurnChanged);
+            _phaseChangedSubscription = _eventBus.Subscribe<PhaseChangedEvent>(OnPhaseChanged);
 
             // Legacy scene banner is superseded by the runtime overlay.
             if (bannerRoot != null) bannerRoot.SetActive(false);
@@ -86,6 +92,7 @@ namespace Cards.ContreCards
             _windowOpenedSubscription?.Dispose();
             _windowClosedSubscription?.Dispose();
             _turnChangedSubscription?.Dispose();
+            _phaseChangedSubscription?.Dispose();
             if (cardPicker != null) cardPicker.Cancelled -= OnPickerCancelled;
             if (_overlay != null) Destroy(_overlay);
         }
@@ -119,6 +126,15 @@ namespace Cards.ContreCards
             if (IsOverlayVisible && !IsReactScreen) ShowReturnScreen(evt.NewPlayer);
         }
 
+        /// <summary>
+        /// The duel is over: nothing covers its result. The window service got this event first, and its close has just
+        /// shown the return screen.
+        /// </summary>
+        private void OnPhaseChanged(PhaseChangedEvent evt)
+        {
+            if (evt.NewPhase == Phase.GameOver && IsOverlayVisible) HideOverlay();
+        }
+
         private void OnPickerCancelled()
         {
             if (_reactionWindowService != null && _reactionWindowService.IsOpen
@@ -132,7 +148,9 @@ namespace Cards.ContreCards
         {
             EnsureOverlay();
             IsReactScreen = true;
-            _message.SetText(string.Format(Loc("CONTRE_HANDOFF_REACT"), PlayerNumber(waiting)));
+            var reason = ReasonKey(_reactionWindowService.CurrentTrigger.Kind);
+            _message.SetText(string.Format(Loc("CONTRE_HANDOFF_REACT"), PlayerNumber(waiting))
+                             + (reason == null ? "" : "\n" + Loc(reason)));
             Bind(_primary, _primaryLabel, Loc("CONTRE_HANDOFF_SEE"), OnSeeCardsClicked);
             Bind(_secondary, _secondaryLabel, Loc("CONTRE_HANDOFF_PASS"), OnPassClicked);
             _secondary.gameObject.SetActive(true);
@@ -149,6 +167,19 @@ namespace Cards.ContreCards
             ShowOverlay();
         }
 
+        /// <summary>What is answered: two windows in a row must not look like one that did not take the tap.</summary>
+        private static string ReasonKey(ContreTrigger kind) => kind switch
+        {
+            ContreTrigger.AttackDeclared => "CONTRE_REASON_ATTACK_DECLARED",
+            ContreTrigger.CardPlayed => "CONTRE_REASON_CARD_PLAYED",
+            ContreTrigger.CardDied => "CONTRE_REASON_CARD_DIED",
+            ContreTrigger.PlayerDamaged => "CONTRE_REASON_PLAYER_DAMAGED",
+            ContreTrigger.AttackResolved => "CONTRE_REASON_ATTACK_RESOLVED",
+            ContreTrigger.ContrePlayed => "CONTRE_REASON_CONTRE_PLAYED",
+            ContreTrigger.EndOfTurn => "CONTRE_REASON_END_OF_TURN",
+            _ => null
+        };
+
         /// <summary>
         /// The canvas is 2340 units wide and about 1000 (very long phone) to 1755 (4:3 tablet) high: a button is at
         /// least 830 x 180 units, more than 48 dp (176 units on a small phone, 640 dp wide).
@@ -159,6 +190,7 @@ namespace Cards.ContreCards
             SafeAreaAnchors.Place((RectTransform)_primary.transform, new Vector2(0.3f, 0.34f), new Vector2(0.7f, 0.52f));
             SafeAreaAnchors.Place((RectTransform)_secondary.transform, new Vector2(0.3f, 0.1f), new Vector2(0.7f, 0.28f));
             _overlay.SetActive(true);
+            _nextPressAllowedAt = Time.unscaledTime + DoubleTapSeconds;
         }
 
         private void OnSeeCardsClicked()
@@ -181,11 +213,17 @@ namespace Cards.ContreCards
 
         protected static int PlayerNumber(CardOwner owner) => owner == CardOwner.Player1 ? 1 : 2;
 
-        private static void Bind(Button button, TextMeshProUGUI label, string text, UnityEngine.Events.UnityAction action)
+        /// <summary>The game itself presses (tutorial): the double tap rule is for fingers, and counts real time.</summary>
+        protected void TakePressesNow() => _nextPressAllowedAt = 0f;
+
+        private void Bind(Button button, TextMeshProUGUI label, string text, UnityEngine.Events.UnityAction action)
         {
             label.SetText(text);
             button.onClick.RemoveAllListeners();
-            button.onClick.AddListener(action);
+            button.onClick.AddListener(() =>
+            {
+                if (Time.unscaledTime >= _nextPressAllowedAt) action();
+            });
         }
 
         private void EnsureOverlay()

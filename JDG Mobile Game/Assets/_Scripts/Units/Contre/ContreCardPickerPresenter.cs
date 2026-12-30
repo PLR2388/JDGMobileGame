@@ -62,6 +62,7 @@ namespace Cards.ContreCards
         private IInGameCard _contreToPlay;
 
         private readonly List<GameObject> _spawnedSlots = new List<GameObject>();
+        private float _nextPressAllowedAt;
 
         [Inject]
         public void Construct(
@@ -99,6 +100,8 @@ namespace Cards.ContreCards
 
         private void OnCancelClicked()
         {
+            if (Time.unscaledTime < _nextPressAllowedAt) return;
+
             // From the second step, back to the choice of the Contre card
             if (_contreToPlay != null)
             {
@@ -206,6 +209,9 @@ namespace Cards.ContreCards
             }
         }
 
+        /// <summary>The game itself presses (tutorial): the double tap rule is for fingers, and counts real time.</summary>
+        public void TakePressesNow() => _nextPressAllowedAt = 0f;
+
         /// <summary>The card of the row that has this title.</summary>
         public ContreCardPickerCardInteraction CardNamed(string title) => _spawnedSlots
             .Select(slot => slot.GetComponentInChildren<ContreCardPickerCardInteraction>())
@@ -224,6 +230,7 @@ namespace Cards.ContreCards
 
         private void BuildSlots(IReadOnlyList<IInGameCard> cards, System.Action<IInGameCard> onChosen)
         {
+            _nextPressAllowedAt = Time.unscaledTime + ContreReactionPromptPresenter.DoubleTapSeconds;
             ClearSlots();
             if (cardPrefab == null || cardsContainer == null) return;
 
@@ -288,7 +295,10 @@ namespace Cards.ContreCards
                 var interaction = cardInstance.AddComponent<ContreCardPickerCardInteraction>();
                 var capturedCard = card;
                 interaction.Configure(
-                    onTapSelected: () => onChosen(capturedCard),
+                    onTapSelected: () =>
+                    {
+                        if (Time.unscaledTime >= _nextPressAllowedAt) onChosen(capturedCard);
+                    },
                     onLongPressStart: () => ShowZoomPreview(capturedCard),
                     onLongPressEnd: HideZoomPreview);
 

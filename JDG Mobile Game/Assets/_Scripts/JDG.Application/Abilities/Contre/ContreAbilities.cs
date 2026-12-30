@@ -37,7 +37,7 @@ namespace JDG.Application.Abilities.Contre
 
             c.Board.ReturnToHand(leaving);
             c.OwnerCards.RemoveFromHand(incoming);
-            c.OwnerCards.AddToField(incoming); // special summon: neither its conditions nor its bonus effect
+            ContreOps.SpecialSummon(c.OwnerCards, incoming);
             if (ContreOps.IsDeclaredAttack(c)) c.Pending?.Redirect(incoming);
             return ContreAbilityResult.Success($"Swapped {leaving.Title} for {incoming.Title}.");
         }
@@ -68,7 +68,7 @@ namespace JDG.Application.Abilities.Contre
                 c.OwnerCards.RemoveFromDeck(blocker);
                 c.Board.ShuffleDeck(c.Owner);
             }
-            c.OwnerCards.AddToField(blocker); // special summon: neither its conditions nor its bonus effect
+            ContreOps.SpecialSummon(c.OwnerCards, blocker);
             if (ContreOps.IsDeclaredAttack(c)) c.Pending?.Redirect(blocker); // the blocker takes the hit
             return ContreAbilityResult.Success($"Special summoned {blocker.Title}.");
         }
@@ -238,17 +238,20 @@ namespace JDG.Application.Abilities.Contre
         public ContreAbilityName Name => ContreAbilityName.Kenavo;
         public string Description => "Attack first with your invocation; destroy the attacker if you can, cancelling its attack.";
 
-        public IReadOnlyList<IInGameCard> Choices(ContreAbilityContext c) => c.OwnerCards.InvocationCards;
+        public IReadOnlyList<IInGameCard> Choices(ContreAbilityContext c)
+            => c.OwnerCards.InvocationCards.Where(i => !c.Board.IsAttackLockedForDuel(i)).ToList();
 
         public bool CanActivate(ContreAbilityContext c)
-            => c.OwnerCards.InvocationCards.Count > 0 && ContreOps.AttackerInPlay(c) != null
+            => Choices(c).Count > 0 && ContreOps.AttackerInPlay(c) != null
                && (!ContreOps.IsDeclaredAttack(c) || !c.Trigger.IsDirect);
 
         public ContreAbilityResult Execute(ContreAbilityContext c)
         {
             var attacker = ContreOps.AttackerInPlay(c);
-            var automatic = ContreOps.TargetInPlay(c) ?? ContreOps.Strongest(c.OwnerCards);
-            if (attacker == null || !(ContreOps.ChosenOr(c, Choices(c), automatic) is IInGameInvocationCard striker))
+            var choices = Choices(c);
+            var automatic = choices.FirstOrDefault(i => ReferenceEquals(i, ContreOps.TargetInPlay(c)))
+                ?? choices.Cast<IInGameInvocationCard>().OrderByDescending(i => i.Attack).FirstOrDefault();
+            if (attacker == null || !(ContreOps.ChosenOr(c, choices, automatic) is IInGameInvocationCard striker))
                 return ContreAbilityResult.Failure("Missing invocation for the exchange.");
 
             var strike = c.Board.Strike(striker, attacker);

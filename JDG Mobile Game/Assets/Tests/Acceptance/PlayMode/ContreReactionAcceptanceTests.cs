@@ -671,8 +671,12 @@ namespace JDG.Acceptance.PlayMode
 
         private IEnumerator Continue() => Press("Primary", "Continuer");
 
+        /// <summary>A screen of a reaction does not take a tap that comes just after it appeared: the second one of a double tap.</summary>
+        private static IEnumerator PastTheDoubleTap() { yield return new WaitForSecondsRealtime(0.5f); }
+
         private IEnumerator Press(string name, string label)
         {
+            yield return PastTheDoubleTap();
             Assert.IsTrue(OverlayVisible(), $"\"{label}\": no overlay");
             var button = ((GameObject)Field(_prompt, "_overlay")).GetComponentsInChildren<Button>().First(each => each.name == name);
             Assert.AreEqual(label, TextOf(button.gameObject));
@@ -696,6 +700,7 @@ namespace JDG.Acceptance.PlayMode
 
         private IEnumerator TapSlot(GameObject slot)
         {
+            yield return PastTheDoubleTap();
             var finger = new PointerEventData(EventSystem.current);
             ExecuteEvents.Execute(slot, finger, ExecuteEvents.pointerDownHandler);
             ExecuteEvents.Execute(slot, finger, ExecuteEvents.pointerUpHandler);
@@ -704,6 +709,7 @@ namespace JDG.Acceptance.PlayMode
 
         private IEnumerator Retour()
         {
+            yield return PastTheDoubleTap();
             ((Button)Field(_picker, "cancelButton")).onClick.Invoke();
             yield return Frames(3);
         }

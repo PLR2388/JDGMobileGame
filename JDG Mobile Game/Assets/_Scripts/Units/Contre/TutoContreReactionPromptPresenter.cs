@@ -37,11 +37,13 @@ namespace Cards.ContreCards
         {
             yield return new WaitForSeconds(MessageSeconds);
             yield return ShowPressed(_primary.transform);
+            TakePressesNow();
             _primary.onClick.Invoke();
 
             yield return new WaitForSeconds(CardSeconds);
             var card = cardPicker.CardNamed(CardNameMappings.CardNameMap[CardNames.LeCancer]);
             yield return ShowPressed(card.transform);
+            cardPicker.TakePressesNow();
             card.OnPointerUp(null);
         }
 

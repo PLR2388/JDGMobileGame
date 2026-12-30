@@ -48,6 +48,7 @@ namespace JDG.PlayMode.Tests
             _window = Substitute.For<IContreReactionWindowService>();
             _window.IsOpen.Returns(windowAlreadyOpen);
             var loc = Substitute.For<ILocalizationService>();
+            loc.GetLocalizedValue(Arg.Any<string>()).Returns(call => call.Arg<string>());
 
             _root = new GameObject("PromptRoot");
             _root.SetActive(false); // defer Start() until fields are injected
@@ -87,6 +88,9 @@ namespace JDG.PlayMode.Tests
         private Button OverlayButton(string name) =>
             GameObject.Find("ContreHandoffOverlay").transform.Find(name).GetComponent<Button>();
 
+        // As if the screen had been there for longer than a double tap
+        private void WaitForTheDoubleTap() => SetField(_presenter, "_nextPressAllowedAt", 0f);
+
         [UnityTest]
         public IEnumerator Overlay_HiddenAtStart()
         {
@@ -111,8 +115,59 @@ namespace JDG.PlayMode.Tests
         {
             yield return Build();
             Open();
+            WaitForTheDoubleTap();
             OverlayButton("Secondary").onClick.Invoke();
             _window.Received(1).Close();
+        }
+
+        [UnityTest]
+        public IEnumerator DoubleTap_TheSecondTapIsNotTakenByTheScreenThatHasJustAppeared()
+        {
+            yield return Build();
+            Open();
+            OverlayButton("Secondary").onClick.Invoke();
+            _window.DidNotReceive().Close();
+
+            _bus.Publish(new ContreReactionWindowClosedEvent { WaitingPlayer = CardOwner.Player2 });
+            OverlayButton("Primary").onClick.Invoke();
+            Assert.IsTrue(_presenter.IsOverlayVisible, "\"Continuer\"");
+        }
+
+        [UnityTest]
+        public IEnumerator ReactScreen_SaysWhatIsAnswered_AfterItsUsualText()
+        {
+            yield return Build();
+            foreach (var (kind, reason) in new[]
+                     {
+                         (ContreTrigger.AttackDeclared, "CONTRE_REASON_ATTACK_DECLARED"),
+                         (ContreTrigger.CardPlayed, "CONTRE_REASON_CARD_PLAYED"),
+                         (ContreTrigger.CardDied, "CONTRE_REASON_CARD_DIED"),
+                         (ContreTrigger.PlayerDamaged, "CONTRE_REASON_PLAYER_DAMAGED"),
+                         (ContreTrigger.AttackResolved, "CONTRE_REASON_ATTACK_RESOLVED"),
+                         (ContreTrigger.ContrePlayed, "CONTRE_REASON_CONTRE_PLAYED"),
+                         (ContreTrigger.EndOfTurn, "CONTRE_REASON_END_OF_TURN")
+                     })
+            {
+                _window.CurrentTrigger.Returns(new ContreTriggerInfo { Kind = kind });
+                Open();
+                var text = GameObject.Find("ContreHandoffOverlay").transform.Find("Message").GetComponent<TMPro.TextMeshProUGUI>().text;
+                Assert.AreEqual("CONTRE_HANDOFF_REACT\n" + reason, text);
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator GameOver_LeavesNoReactionScreenOverTheResult([Values] bool windowOpen)
+        {
+            yield return Build();
+            Open();
+            if (!windowOpen) _bus.Publish(new ContreReactionWindowClosedEvent { WaitingPlayer = CardOwner.Player2 });
+            var ended = 0;
+            _bus.Subscribe<ContreHandoffEndedEvent>(_ => ended++);
+
+            _bus.Publish(new PhaseChangedEvent { OldPhase = Phase.Attack, NewPhase = Phase.GameOver });
+
+            Assert.IsFalse(_presenter.IsOverlayVisible);
+            Assert.AreEqual(1, ended, "the turn flow is given back");
         }
 
         [UnityTest]
@@ -124,6 +179,7 @@ namespace JDG.PlayMode.Tests
             Assert.IsTrue(_presenter.IsOverlayVisible);
             Assert.IsFalse(_presenter.IsReactScreen, "return screen before resuming");
 
+            WaitForTheDoubleTap();
             OverlayButton("Primary").onClick.Invoke();
             Assert.IsFalse(_presenter.IsOverlayVisible);
         }

@@ -315,7 +315,11 @@ public class EffectCardScreen : IEffectCardScreen
                 AddUndo(self, () =>
                 {
                     foreach (var invocation in boosted.Where(each => p.InvocationCards.Contains(each)))
+                    {
                         invocation.BonusAttacks = 0;
+                        // The card may leave in the turn it was played (Sauvegarde effacée): the attack not used yet goes with it
+                        invocation.SetRemainedAttackThisTurn(System.Math.Max(0, invocation.RemainedAttackThisTurn - 1));
+                    }
                 });
                 break;
             }
@@ -327,6 +331,10 @@ public class EffectCardScreen : IEffectCardScreen
 
             case DomainEffectAbilityName.Add3ShieldsForUser:
                 _players.SetShieldCount(Who(p), 3);
+                AddUndo(self, () =>
+                {
+                    if (!p.EffectCards.Any(each => !ReferenceEquals(each, self) && Names(each, name))) _players.SetShieldCount(Who(p), 0);
+                });
                 break;
 
             case DomainEffectAbilityName.DirectAttackIfUnder5HP:

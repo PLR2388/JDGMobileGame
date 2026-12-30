@@ -293,6 +293,8 @@ namespace JDG.Infrastructure.Cards
 
         public bool IsAffectedByEffectCard { get; set; } = true;
 
+        public int RemainedAttackThisTurn => remainedAttackThisTurn;
+
         /// <summary>
         /// Sets the remained attack for this turn.
         /// </summary>

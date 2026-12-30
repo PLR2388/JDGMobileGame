@@ -1,6 +1,6 @@
 # Contre — reaction window for two players on one phone
 
-Updated 2026-12-28, branch `agent/v2.2`. The first part says how the game works now. The last part, "History", is the record of September and October 2026.
+Updated 2026-12-30, branch `agent/v2.2`. The first part says how the game works now. The last part, "History", is the record of September and October 2026.
 
 **How it was checked:** until 2026-12-23 by reading the code and by compiling it. On 2026-12-28, after the merge of `agent/v2.1.3`, by automated tests run in batch mode: each of the 22 cards is played in a headless game with the real board, and the flows of `Game.unity` are played through the overlay and the picker (see "Automated tests"). Nothing was played by hand, in the editor or on a phone.
 
@@ -10,10 +10,13 @@ Updated 2026-12-28, branch `agent/v2.2`. The first part says how the game works 
 
 1. Something happens. Three things wait for the answer before they go on, through `AttackReactionGate`: a declared attack, a card about to be played, the end of the turn. Three others are offered once they happened, through `ContreTriggerRouter`: a fight whose defender was destroyed, the death of an invocation, life lost.
 2. `ContreEligibility` keeps the Contre cards of the hand whose trigger matches (`ContreTriggerCatalog`) and that have something to act on. No such card: no window, the game goes on at once.
-3. An opaque screen asks to pass the phone: "Voir mes cartes" or "Passer".
+3. An opaque screen asks to pass the phone and says what is answered (attack, card played, death, life lost, invocation destroyed, Contre, end of turn): "Voir mes cartes" or "Passer".
 4. The picker shows the cards that can be played. When the card leaves a choice, a second step shows the cards to choose from; "Retour" goes back.
 5. The other player may answer the Contre card with Claquement de doigts or Steelbook vide.
-6. The return screen gives the phone back ("Continuer"), and what was waiting goes on, or stops.
+6. What happened under the window (death, life lost, fight won) is offered in its turn, on the same screen.
+7. The return screen gives the phone back ("Continuer"), and what was waiting goes on, or stops.
+
+These screens do not take a tap in the first 0.4 s after they appear or change: the second tap of a double tap would land on the next screen.
 
 ### A card about to be played
 
@@ -41,10 +44,11 @@ The invocation, effect, equipment and field components announce the card through
 | Attack cancelled by Classe de Segpa | attack spent, then `NextRound`: Attack to End, with the end-of-turn offer |
 | Life lost in a fight between invocations | `PlayerDamagedEvent` once per loss, as for a direct hit |
 | Life taken by Bolossage gratuit, Musique de Mega Drive or Torture Ninja | `PlayerDamagedEvent` once, for the life really lost; the window opens while the card is put down, and the card is on its board when the other player answers |
-| Card killed in a fight | window for its owner if they are not playing; the fight finishes under the overlay |
+| Card killed in a fight | window for its owner if they are not playing; the fight finishes under the overlay, and what it brings (life lost, attack resolved) is offered when the window closes |
+| The duel ends under a reaction screen | the screen leaves at once, the result is seen |
 | Contre with no valid target | card kept in hand, window closed, warning on the board after "Continuer" |
 | Contre answered by a Contre | overlay for the other player before the picker goes; passing resolves the held card; a cancelled card shows no "no effect" warning (since 2026-12-28) |
-| Phase or turn change during a window or a chain | window closed, held card stays in hand; a declared attack is dropped, the turn passes once |
+| Phase or turn change during a window or a chain | window closed, the triggers that waited are dropped, held card stays in hand; a declared attack is dropped, the turn passes once |
 | Turn passes when the window closes | the return screen names the player whose turn starts |
 | Contre that takes the last life points | the game ends, in an attack or not; a card that was being played stays in the hand (since 2026-12-28: `CardPlacementService.CanPlace` refuses a card once a player has no life left) |
 | Effect card that takes the last life points (Bolossage gratuit, Musique de Mega Drive, Torture Ninja) | no window; the game ends once the card is on its board (`GameLoop` listens to `CardPlayedEvent`) |
@@ -63,7 +67,7 @@ Every card was checked by comparing its text with the code, and since 2026-12-28
 | Revers du droit | attack declared | attack cancelled, the opponent loses twice the ATK of the attacker | no | reading, test |
 | Étouffé sous les jeux de merde | attack declared | a hand card is discarded, the attacker is destroyed, attack cancelled | the discard | reading, test |
 | Salut métalleux | attack declared | attack cancelled; with a free slot the attacker changes side until the end of the next turn of its new holder, who can attack with it | no | reading, test |
-| Kenavo ! | attack declared | one invocation fights the attacker first, life lost as in an attack; the attack is cancelled only if the attacker dies | the fighter | reading, test |
+| Kenavo ! | attack declared | one invocation, not one locked by Écran de fin nul, fights the attacker first, life lost as in an attack; the attack is cancelled only if the attacker dies | the fighter | reading, test |
 | Le cancer | card played (invocation) | the invocation being played goes to its owner's yellow bin | no | reading, test |
 | Clochette de 10 grammes | card played (invocation that has an ability) | the invocation being played goes to its owner's yellow bin | no | reading, test |
 | Crotte de nez | card played (any, once an invocation was summoned this turn or is being played) | the opponent loses 3 life per invocation played this turn, the one being played included; the card is played all the same | no | reading, test |
@@ -83,7 +87,8 @@ Cards move through `IContreBoard` (`ContreBoardAdapter` in the game), with the r
 
 ## Limits
 
-- **One window at a time.** A second trigger of the same action is not offered. When a fight kills a card and costs life, the order is: card died, life lost, attack resolved. A playable Repop therefore hides Écran de fin nul and Danse de la victoire.
+- **One window at a time.** What happened while a window was open is offered when it closes, played or passed, if a card can then answer it. When a fight kills a card and costs life, the order is: card died, life lost, attack resolved. An effect that kills several invocations gives one window per death while a Repop is in the hand.
+- **What a Contre card does is never offered:** the invocation discarded for Étouffé sous les jeux de merde or Injonction du tribunal, and the death and the life lost in the strike of Kenavo !, open no window. The texts of Repop, Cependant ! and Sauvegarde effacée ask for an act of the opponent.
 - **Special summons.** An invocation put on the board by another card opens no "card played" window, and does not count for Crotte de nez or Sauvegarde effacée.
 - **The chain has depth 1.** Claquement de doigts and Steelbook vide cannot be answered.
 - **Only the player who is not playing reacts**, in the Choose and Attack phases and at the end of the turn. Le triple dwa cannot be played at the end of your own turn.
@@ -102,7 +107,7 @@ The rule sheet and the card texts do not settle these. The current behaviour is 
 6. **Cependant ! and Sauvegarde effacée:** may they save a player who reaches 0? Today, the game ends.
 7. **Revers du droit:** does "lui est renvoyée" mean the invocation instead of the player? Today, the player loses the life.
 8. **Salut métalleux:** where does the invocation go when its owner's board is full at the end of the control? Today, the owner's hand.
-9. **Kenavo !:** may an invocation that a card forbids to attack (Cicatrice maudite, Starlight Unicorn) strike? Today, yes.
+9. **Kenavo !:** may an invocation that a card forbids to attack (Cicatrice maudite, Starlight Unicorn) strike? Today, yes, except one locked for the duel by Écran de fin nul.
 
 ## Edge cases
 
@@ -111,7 +116,7 @@ The first five were listed as untested in September. None has been tested since;
 | Case | State |
 |---|---|
 | The turn ends while a window is open | handled: the window closes, a held Contre stays in the hand, a declared attack is dropped, a card being played stays in the hand |
-| The Contre kills a card of the player whose turn it is | handled: no second window, only the other player is offered one |
+| The Contre kills a card | handled: no second window, whoever owns the card |
 | The Contre is the last card of the hand | handled: the effect card that looks at the opponent's hand stops there when that hand is now empty; before 2026-12-23 it would have asked for a card forever |
 | The scene is left with a window open | handled: the services of the scene stop listening, the gate included since 2026-12-23 |
 | A Contre with no valid target closes the window | unchanged: the card goes back to the hand, and the player waits for the next trigger. To confirm in play |

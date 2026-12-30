@@ -20,7 +20,8 @@ namespace JDG.Application.Abilities.Contre
     /// ContreReactionTracker.
     ///
     /// Simplifications (intentional, not bugs):
-    ///  - Only one window can be open at a time; further triggers are ignored while a window is open.
+    ///  - Only one window can be open at a time. What happens under an open window (death, life lost, fight won) is
+    ///    offered when it closes, in order; what the gate offers then goes on without an answer.
     ///  - A window never survives a turn/phase boundary (defensive auto-close).
     /// </summary>
     public sealed class ContreReactionWindowService : IContreReactionWindowService, IDisposable
@@ -35,6 +36,9 @@ namespace JDG.Application.Abilities.Contre
         private readonly IDisposable _turnStartSub;
         private readonly System.Collections.Generic.List<IInGameCard> _eligible = new System.Collections.Generic.List<IInGameCard>();
         private readonly System.Collections.Generic.Stack<SavedState> _chain = new System.Collections.Generic.Stack<SavedState>();
+        private readonly System.Collections.Generic.Queue<ContreTriggerInfo> _kept = new System.Collections.Generic.Queue<ContreTriggerInfo>();
+        private readonly IDisposable _contreRequestedSub;
+        private bool _isContreActing;
         private bool _disposed;
 
         private struct SavedState
@@ -66,14 +70,22 @@ namespace JDG.Application.Abilities.Contre
 
             _turnStartSub = _eventBus.Subscribe<TurnStartEvent>(_ => CloseIfOpen());
 
+            // What a Contre card does itself (its discard, the strike of Kenavo !) is not done by the other player: no trigger
+            _contreRequestedSub = _eventBus.Subscribe<ContreCardPlayRequestedEvent>(_ => _isContreActing = IsOpen);
             _contreResolvedSub = _eventBus.Subscribe<ContreCardResolvedEvent>(OnContreCardResolved);
             _phaseChangedSub = _eventBus.Subscribe<PhaseChangedEvent>(_ => CloseIfOpen());
         }
 
         public bool Offer(ContreTriggerInfo trigger)
         {
-            if (_disposed || IsOpen) return false;
-            if (trigger.Kind == ContreTrigger.None || !_accepts(trigger)) return false;
+            if (_disposed || trigger.Kind == ContreTrigger.None || !_accepts(trigger)) return false;
+            if (IsOpen)
+            {
+                // The gate does not wait for what it offers under an open window: only what already happened is kept
+                if (!_isContreActing && trigger.Kind is ContreTrigger.CardDied or ContreTrigger.PlayerDamaged or ContreTrigger.AttackResolved)
+                    _kept.Enqueue(trigger);
+                return false;
+            }
 
             // The reacting player is always the opponent of whoever caused the trigger.
             var waiting = trigger.Actor.Opponent();
@@ -159,6 +171,7 @@ namespace JDG.Application.Abilities.Contre
 
         private void CloseIfOpen()
         {
+            _kept.Clear();
             if (!IsOpen) return;
             _chain.Clear();
             Close();
@@ -183,17 +196,23 @@ namespace JDG.Application.Abilities.Contre
             WaitingPlayer = null;
             CurrentTrigger = default;
             _eligible.Clear();
+            _isContreActing = false; // before the event: the attack that goes on may offer reactions
 
             if (waiting.HasValue)
             {
                 _eventBus.Publish(new ContreReactionWindowClosedEvent { WaitingPlayer = waiting.Value });
             }
+
+            // After the event: the return screen it shows must not cover the next window
+            while (!IsOpen && _kept.Count > 0) Offer(_kept.Dequeue());
         }
 
         public void Dispose()
         {
             if (_disposed) return;
             _disposed = true;
+            _kept.Clear();
+            _contreRequestedSub?.Dispose();
             _contreResolvedSub?.Dispose();
             _phaseChangedSub?.Dispose();
             _turnStartSub?.Dispose();

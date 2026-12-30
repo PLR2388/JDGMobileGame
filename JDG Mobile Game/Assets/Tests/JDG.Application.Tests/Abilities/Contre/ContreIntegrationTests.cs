@@ -421,11 +421,11 @@ namespace JDG.Application.Tests.Abilities.Contre
         }
 
         // ============================================
-        // MULTIPLE TRIGGERS - Only First Opens Window
+        // MULTIPLE TRIGGERS - One Window After The Other
         // ============================================
 
         [Test]
-        public void MultipleTriggers_WhileWindowOpen_Ignored()
+        public void MultipleTriggers_WhileWindowOpen_WaitForItsClose()
         {
             var card = ContreCard("Crotte de nez");
             _p2Cards.Hand.Add(card);
@@ -442,6 +442,10 @@ namespace JDG.Application.Tests.Abilities.Contre
             Assert.IsTrue(_window.IsOpen);
             Assert.AreEqual(ContreTrigger.CardPlayed, _window.CurrentTrigger.Kind);
             Assert.AreEqual(1, _opened.Count); // Only one opened event
+
+            _window.Close();
+            Assert.AreEqual(ContreTrigger.PlayerDamaged, _window.CurrentTrigger.Kind);
+            Assert.AreEqual(2, _opened.Count);
         }
 
         // ============================================

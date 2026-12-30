@@ -49,6 +49,8 @@ namespace JDG.Application.Abilities.Contre
 
         public void LockAttackForDuel(IInGameInvocationCard invocation) => invocation.BlockAttack();
 
+        public bool IsAttackLockedForDuel(IInGameInvocationCard invocation) => false;
+
         public void ForbidPlayThisTurn(IInGameCard card) { }
 
         public bool IsPlayForbidden(IInGameCard card) => false;

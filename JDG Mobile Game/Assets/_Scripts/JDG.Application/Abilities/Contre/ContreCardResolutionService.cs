@@ -168,6 +168,7 @@ namespace JDG.Application.Abilities.Contre
                 {
                     if (ability.CanActivate(context))
                     {
+                        ownerCards.RemoveFromHand(card); // played: what counts the hand (Cassette VHS) does not count it
                         var result = ability.Execute(context);
                         executed = result.IsSuccess;
                         message = result.Message;
