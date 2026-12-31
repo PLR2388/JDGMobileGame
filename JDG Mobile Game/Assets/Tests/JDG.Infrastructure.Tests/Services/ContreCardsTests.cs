@@ -975,6 +975,59 @@ namespace JDG.Infrastructure.Tests.Services
             Assert.AreEqual(29f, _game.Life(1)); // 3 against 2.5 and 3.5
         }
 
+        [TestCase(3f)] // she destroys Karim in the same fight: he is saved from both together
+        [TestCase(1f)] // only she takes him
+        public void DanseDeLaVictoire_SandrineTakesTurboCradozaure_InThePlaceOfTheAllyThatWearsIt(float stars)
+        {
+            StartTurnThree(Of(Sandrine, Karim, Turbo), Of("Danse de la victoire", Remi));
+            Board(1, Sandrine, Karim);
+            Board(2, Remi);
+            Assert.IsTrue(_game.Equip(Turbo, 1, Karim));
+            SetStars(OnBoard(1, Karim), 3f);
+            SetStars(OnBoard(1, Sandrine), stars);
+            SetStars(OnBoard(2, Remi), 0.5f);
+
+            Attack(Sandrine, Remi);
+            Resolved(Play("Danse de la victoire"));
+
+            CollectionAssert.AreEquivalent(Of(Sandrine, Turbo), _game.YellowBin(1));
+            CollectionAssert.AreEqual(Of(Karim), _game.Invocations(1));
+        }
+
+        [Test]
+        public void DanseDeLaVictoire_TheControlledAllyThatSandrineTakes_GoesToTheYellowBinOfItsOwner()
+        {
+            _game.Start(Of(Sandrine), Of("Danse de la victoire", Remi, Karim, "Le salami"));
+            Board(1, Sandrine);
+            Board(2, Remi, Karim);
+            _game.EndTurn();
+            Assert.IsTrue(_game.Equip("Le salami", 2, Karim));
+            _game.EndTurn();
+            _board.TakeControl(OnBoard(2, Karim), CardOwner.Player1);
+            SetStars(OnBoard(2, Remi), 0.5f);
+
+            Attack(Sandrine, Remi);
+            Resolved(Play("Danse de la victoire"));
+
+            CollectionAssert.IsEmpty(_game.Invocations(1));
+            CollectionAssert.AreEqual(Of(Sandrine), _game.YellowBin(1));
+            CollectionAssert.IsSubsetOf(Of(Karim, "Le salami"), _game.YellowBin(2));
+        }
+
+        private static void SetStars(InGameInvocationCard card, float stars) => card.OwnStars = card.Attack = card.Defense = stars;
+
+        [Test]
+        public void ManiabilitePourrie_LeavesMechaGranolaxItsTargetsForKenavo()
+        {
+            _game.Start(Of(Seb), Of("Mecha-Granolax", Karim));
+            Board(1, Seb);
+            Board(2, "Mecha-Granolax", Karim);
+            _game.Resolve<IPlayerService>().EnableBlockAttack(CardOwner.Player2); // Maniabilité pourrie
+
+            CollectionAssert.IsNotEmpty(_board.AttackTargets(OnBoard(2, "Mecha-Granolax")));
+            CollectionAssert.IsEmpty(_board.AttackTargets(OnBoard(2, Karim)));
+        }
+
         [Test]
         public void EcranDeFinNul_TheWinnerNeverAttacksAgain()
         {
@@ -1969,6 +2022,78 @@ namespace JDG.Infrastructure.Tests.Services
             _game.EndTurn();
             CollectionAssert.AreEqual(own, _game.FamiliesOf(1, Jdg));
             AssertStars(1, Jdg, 3f, 3f, "back home, without Convocation au lycée");
+        }
+
+        // ---- the official FAQ of 2018 and the authors' videos ------------------------------------------------------
+
+        [Test]
+        public void CrotteDeNez_CountsTheInvocationsPutOnTheBoardByAnotherCard()
+        {
+            _game.Start(Of("Cliché Raciste", "Tentacules", Damage), Of("Crotte de nez"));
+            ToThePile(1, "Tentacules");
+            PutDown("Cliché Raciste"); // "Oui": Tentacules comes with it
+            _window.Close(); // "Passer"
+            CollectionAssert.AreEquivalent(Of("Cliché Raciste", "Tentacules"), _game.Invocations(1));
+
+            PutDown(Damage);
+            Play("Crotte de nez");
+
+            Assert.AreEqual(24f, _game.Life(1), "3 for each of the two");
+        }
+
+        [TestCase(1)]
+        [TestCase(2)]
+        public void Assist_TheEquipmentGoesBackToTheHandWithTheInvocation(int player)
+        {
+            const string Salami = "Le salami";
+            _game.Start(player == 1 ? Of(Seb, Salami) : Of(Seb), player == 1 ? Of("Assist' !", Karim, Papy) : Of("Assist' !", Karim, Papy, Salami));
+            _game.EndTurn();
+            Board(1, Seb);
+            Board(2, Karim);
+            if (player == 1) _game.EndTurn();
+            Assert.IsTrue(_game.Equip(Salami, 2, Karim));
+            if (player == 2) _game.EndTurn();
+
+            DeclareAttack(Seb, Karim);
+            Play("Assist' !", InHand(2, Papy));
+
+            CollectionAssert.Contains(_game.Hand(2), Karim);
+            CollectionAssert.Contains(_game.Hand(player), Salami, "the hand of the player who laid it");
+            CollectionAssert.DoesNotContain(_game.YellowBin(player), Salami);
+            CollectionAssert.IsEmpty(_game.Misplaced());
+        }
+
+        [Test]
+        public void Slime_OnStudioDeScenaristesCanadien_ItsFiveDestructionsStartAgain()
+        {
+            const string Studio = "Studio de scénaristes Canadien";
+            _game.Start(Of(Studio), Of("Slime"));
+            var studio = (InGameInvocationCard)InHand(1, Studio);
+            studio.IncrementNumberDeaths();
+
+            PutDown(Studio);
+            Play("Slime");
+
+            CollectionAssert.Contains(_game.Hand(1), Studio);
+            Assert.AreEqual(0, studio.NumberOfDeaths);
+        }
+
+        [Test]
+        public void DictateurSympa_WhoseSacrificeCanNoLongerBePaid_StaysInTheHand()
+        {
+            const string Dictateur = "Dictateur Sympa", Claquement = "Claquement de doigts";
+            _game.Start(Of(Dictateur, Claquement, Cassette, Karim, Damage), Of("Le cancer"));
+            Board(1, Karim);
+            Assert.IsTrue(_game.Equip(Cassette, 1, Karim));
+            foreach (var title in _game.Hand(1).Except(Of(Dictateur, Claquement, Damage)).ToList()) ToThePile(1, title);
+            Assert.AreEqual(3.25f, _game.AttackOf(1, Karim), "setup: 3 once Dictateur Sympa has left the hand");
+
+            PutDown(Dictateur);
+            Play("Le cancer");
+            Play(Claquement); // one card less in the hand: 2.75
+
+            CollectionAssert.AreEqual(Of(Karim), _game.Invocations(1));
+            CollectionAssert.Contains(_game.Hand(1), Dictateur);
         }
 
         // ---- the game ---------------------------------------------------------------------------------------------

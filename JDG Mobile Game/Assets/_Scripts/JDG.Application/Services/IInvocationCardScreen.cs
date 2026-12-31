@@ -23,11 +23,11 @@ namespace JDG.Application.Services
         /// <param name="canvas">The Unity Transform of the canvas (passed as object to avoid a Unity dependency).</param>
         void OnPutDown(IInGameInvocationCard card, IPlayerCardCollection owner, IPlayerCardCollection opponent, object canvas);
 
-        /// <summary>The board of a side gained a card: the bonuses and flags that depend on the board are recomputed.</summary>
-        void OnInvocationAdded(IInGameInvocationCard added, IPlayerCardCollection side);
+        /// <summary>The board of a side gained a card: the bonuses and flags that depend on the two boards are recomputed.</summary>
+        void OnInvocationAdded(IInGameInvocationCard added, IPlayerCardCollection side, IPlayerCardCollection other);
 
-        /// <summary>The board of a side lost a card: the card gives up its own bonus, the board is recomputed.</summary>
-        void OnInvocationRemoved(IInGameInvocationCard removed, IPlayerCardCollection side);
+        /// <summary>The board of a side lost a card: the card gives up its own bonus, the two boards are recomputed.</summary>
+        void OnInvocationRemoved(IInGameInvocationCard removed, IPlayerCardCollection side, IPlayerCardCollection other);
 
         /// <summary>The card that takes the attack aimed at <paramref name="target"/>; it may ask the defending player. <paramref name="onChosen"/> is called once, with that card.</summary>
         void ChooseDefender(IInGameInvocationCard attacker, IInGameInvocationCard target, IPlayerCardCollection defenderSide, object canvas, Action<IInGameInvocationCard> onChosen);
@@ -38,9 +38,9 @@ namespace JDG.Application.Services
         /// <summary>False when the card cannot be destroyed by the other one.</summary>
         bool CanBeDestroyedBy(IInGameInvocationCard card, IInGameInvocationCard other);
 
-        /// <summary>Runs after the damage of an attack.</summary>
+        /// <summary>Runs after the damage of an attack. The two sides, in any order: in Danse de la victoire both cards were on the same one.</summary>
         void AfterAttack(IInGameInvocationCard attacker, IInGameInvocationCard defender,
-            IPlayerCardCollection attackerSide, IPlayerCardCollection defenderSide);
+            IPlayerCardCollection side, IPlayerCardCollection other);
 
         /// <summary>The card is in the yellow bin of its owner (called from the yellow bin event).</summary>
         void OnSentToYellowBin(IInGameInvocationCard card, IPlayerCardCollection owner, IPlayerCardCollection opponent, object canvas);

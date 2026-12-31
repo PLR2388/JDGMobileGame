@@ -15,14 +15,18 @@ public class SpecificFamilyInvocationCardOnFieldCondition : Condition
     /// </summary>
     private readonly CardFamily family;
 
+    private readonly bool onEitherBoard;
+
     /// <summary>
     /// Initializes a new instance of the <see cref="SpecificFamilyInvocationCardOnFieldCondition"/> class.
     /// </summary>
     /// <param name="name">The name of the condition.</param>
     /// <param name="description">The description of the condition.</param>
     /// <param name="family">The specific card family to check for.</param>
-    public SpecificFamilyInvocationCardOnFieldCondition(ConditionName name, string description, CardFamily family)
+    /// <param name="onEitherBoard">The text says « le terrain »: the board of the other player counts too.</param>
+    public SpecificFamilyInvocationCardOnFieldCondition(ConditionName name, string description, CardFamily family, bool onEitherBoard = false)
     {
+        this.onEitherBoard = onEitherBoard;
         Name = name;
         Description = description;
         this.family = family;
@@ -33,8 +37,9 @@ public class SpecificFamilyInvocationCardOnFieldCondition : Condition
     /// </summary>
     /// <param name="playerCards">The player cards to evaluate the condition against.</param>
     /// <returns><c>true</c> if an invocation card of the specified family is on the field; otherwise, <c>false</c>.</returns>
-    public override bool CanBeSummoned(IPlayerCardCollection playerCards)
+    public override bool CanBeSummoned(IPlayerCardCollection playerCards, IPlayerCardCollection opponentCards)
     {
-        return playerCards.InvocationCards.Any(card => card.Families.Contains(family));
+        return playerCards.InvocationCards.Any(card => card.Families.Contains(family))
+            || (onEitherBoard && opponentCards.InvocationCards.Any(card => card.Families.Contains(family)));
     }
 }

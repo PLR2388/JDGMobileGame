@@ -828,6 +828,27 @@ namespace JDG.Acceptance.PlayMode
             CollectionAssert.AreEqual(new[] { Patate }, targets, "Fatalité lets one invocation attack the player");
         }
 
+        [UnityTest, Timeout(240000)]
+        public IEnumerator test_19_ManiabilitePourrie_MechaGranolaxHasHerAttackPhase_AndNobodyElse()
+        {
+            yield return EnterGame();
+            yield return GoToTurn(false);
+            Board(Vanilla, true);
+            var mecha = Board("Mecha-Granolax", false);
+            var other = Board(BonFlic, false);
+            Invoke(Resolve("JDG.Application.Services.IPlayerService"), "EnableBlockAttack", _ownerTwo); // Maniabilité pourrie
+
+            yield return PressNext();
+
+            Assert.AreEqual("Attack", Phase());
+            Assert.IsFalse(IsTurnOfPlayerOne());
+            foreach (var (card, can) in new[] { (mecha, true), (other, false) })
+            {
+                _combat.GetType().GetProperty("Attacker").SetValue(_combat, card);
+                Assert.AreEqual(can, Invoke(_combat, "CanAttackerAttack"), TitleOf(card));
+            }
+        }
+
         private IEnumerator LastLifeTakenByHitbox()
         {
             yield return PlayerTwoAttackPhase();

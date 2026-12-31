@@ -5,7 +5,7 @@ using NUnit.Framework;
 namespace JDG.Application.Tests.Abilities.Scenarios
 {
     /// <summary>
-    /// Scenario tests for all 23 summon conditions.
+    /// Scenario tests for all 24 summon conditions.
     /// These tests verify condition configuration and provider functionality.
     ///
     /// Note: The actual CanBeSummoned logic tests require PlayerCards (MonoBehaviour)
@@ -368,13 +368,14 @@ namespace JDG.Application.Tests.Abilities.Scenarios
         [Test]
         public void AllDefinedConditions_AreAvailable()
         {
-            // Verify all 23 conditions are present
+            // Verify all 24 conditions are present
             var expectedConditions = new[]
             {
-                // Invocation on field (5)
+                // Invocation on field (6)
                 ConditionName.BenzaieJeuneOrBenzaieOnField,
                 ConditionName.ArchibalVonGrenierOnField,
                 ConditionName.JoueurDuGrenierOnFieldCondition,
+                ConditionName.JoueurDuGrenierOnEitherBoard,
                 ConditionName.SebDuGrenierOnField,
                 ConditionName.MechaGronolaxOrGranolaxOnField,
 
@@ -409,7 +410,7 @@ namespace JDG.Application.Tests.Abilities.Scenarios
                 ConditionName.GranolaxAlreadyDead
             };
 
-            Assert.AreEqual(23, expectedConditions.Length, "Expected 23 conditions");
+            Assert.AreEqual(24, expectedConditions.Length, "Expected 24 conditions");
 
             foreach (var conditionName in expectedConditions)
             {
@@ -438,6 +439,7 @@ namespace JDG.Application.Tests.Abilities.Scenarios
             if (_conditionProvider.GetConditionTyped(ConditionName.BenzaieJeuneOrBenzaieOnField) is InvocationCardOnFieldCondition) invocationOnFieldCount++;
             if (_conditionProvider.GetConditionTyped(ConditionName.ArchibalVonGrenierOnField) is InvocationCardOnFieldCondition) invocationOnFieldCount++;
             if (_conditionProvider.GetConditionTyped(ConditionName.JoueurDuGrenierOnFieldCondition) is InvocationCardOnFieldCondition) invocationOnFieldCount++;
+            if (_conditionProvider.GetConditionTyped(ConditionName.JoueurDuGrenierOnEitherBoard) is InvocationCardOnFieldCondition) invocationOnFieldCount++;
             if (_conditionProvider.GetConditionTyped(ConditionName.SebDuGrenierOnField) is InvocationCardOnFieldCondition) invocationOnFieldCount++;
             if (_conditionProvider.GetConditionTyped(ConditionName.MechaGronolaxOrGranolaxOnField) is InvocationCardOnFieldCondition) invocationOnFieldCount++;
 
@@ -466,7 +468,7 @@ namespace JDG.Application.Tests.Abilities.Scenarios
             if (_conditionProvider.GetConditionTyped(ConditionName.GranolaxAlreadyDead) is SpecificCardBackFromDeathCondition) graveyardCount++;
 
             // Assert expected distribution
-            Assert.AreEqual(5, invocationOnFieldCount, "InvocationCardOnFieldCondition count");
+            Assert.AreEqual(6, invocationOnFieldCount, "InvocationCardOnFieldCondition count");
             Assert.AreEqual(3, fieldCardOnFieldCount, "FieldCardOnFieldCondition count");
             Assert.AreEqual(4, equipmentOnCardCount, "EquipmentCardOnCardCondition count");
             Assert.AreEqual(1, atkDefCount, "SpecificAtkDefInvocationCardOnFieldCondition count");

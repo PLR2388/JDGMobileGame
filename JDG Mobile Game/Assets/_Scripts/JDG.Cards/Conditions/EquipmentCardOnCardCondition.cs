@@ -42,7 +42,7 @@ public class EquipmentCardOnCardCondition : Condition
     /// </summary>
     /// <param name="playerCards">A collection of player cards to evaluate the condition against.</param>
     /// <returns><c>true</c> if the specified equipment card is attached to the specified invocation card; otherwise, <c>false</c>.</returns>
-    public override bool CanBeSummoned(IPlayerCardCollection playerCards)
+    public override bool CanBeSummoned(IPlayerCardCollection playerCards, IPlayerCardCollection opponentCards)
     {
         return playerCards.InvocationCards.Any(card =>
             card.Title == invocationCardName && card.EquipmentCard != null &&

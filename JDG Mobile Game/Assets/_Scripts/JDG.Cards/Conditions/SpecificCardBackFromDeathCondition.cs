@@ -28,8 +28,8 @@ public class SpecificCardBackFromDeathCondition : InvocationCardOnFieldCondition
     /// </summary>
     /// <param name="playerCards">A collection of player cards to evaluate the condition against.</param>
     /// <returns><c>true</c> if the condition for summoning is met; otherwise, <c>false</c>.</returns>
-    public override bool CanBeSummoned(IPlayerCardCollection playerCards)
+    public override bool CanBeSummoned(IPlayerCardCollection playerCards, IPlayerCardCollection opponentCards)
     {
-        return base.CanBeSummoned(playerCards) && playerCards.InvocationCards.First(card => card.Title == CardNames[0]).NumberOfDeaths > 0;
+        return playerCards.InvocationCards.Any(card => CardNames.Contains(card.Title) && card.NumberOfDeaths > 0);
     }
 }

@@ -108,8 +108,17 @@ public class CombatService : ICombatService
             return false;
 
         var currentPlayerCards = _cardCollectionService.GetCurrentPlayerCards();
-        return _attacker.CanAttack() && currentPlayerCards.ContainsCardInInvocation(_attacker);
+        return _attacker.CanAttack() && currentPlayerCards.ContainsCardInInvocation(_attacker)
+            && !IsStopped(_attacker, _playerStatusProvider.GetCurrentPlayerStatus());
     }
+
+    public bool IsAttackPhaseSkipped =>
+        _playerStatusProvider.GetCurrentPlayerStatus().BlockAttack
+        && !_cardCollectionService.GetCurrentPlayerCards().InvocationCards.Any(card => card.IgnoresEffectCardsOfOpponent);
+
+    /// <summary>Maniabilité pourrie stops the invocations of this player, not Mecha-Granolax (an author, in a video of 2017).</summary>
+    private static bool IsStopped(InGameInvocationCard card, PlayerStatus status) =>
+        status?.BlockAttack == true && !card.IgnoresEffectCardsOfOpponent;
 
     public bool HasAttackerAction()
     {
@@ -212,6 +221,7 @@ public class CombatService : ICombatService
         var (side, other, status, _) = SidesOf(striker);
         var fights = side.InvocationCards.Where(ally => !ReferenceEquals(ally, striker))
             .Select(ally => (Ally: ally, Difference: striker.Attack - ally.Defense)).ToList();
+        var shielded = side.InvocationCards.Where(IsShielded).ToList();
         var lifeLost = 0f;
 
         foreach (var (ally, difference) in fights.Where(fight => fight.Difference >= 0f))
@@ -230,12 +240,17 @@ public class CombatService : ICombatService
 
         if (lifeLost > 0f) LoseDifference(side, status, lifeLost);
 
-        // shortcut: an invocation of the other player held on this side and taken by Sandrine goes to the bin of this
-        // side, not of its owner; give AfterAttack the owners' sides if that ever shows
         // An ally that was beaten and spared has destroyed nobody: Sandrine does not take it with her
+        // One that Turbo Cradozaure has just saved is saved from her too: the fights are one
+        bool WasSaved(InGameInvocationCard card) => shielded.Contains(card) && !IsShielded(card);
+        if (WasSaved(striker)) return;
         foreach (var (ally, _) in fights.Where(fight => fight.Difference <= 0f || !side.InvocationCards.Contains(fight.Ally)))
-            _invocationCardScreen?.AfterAttack(striker, ally, side, side);
+            if (!WasSaved(ally)) _invocationCardScreen?.AfterAttack(striker, ally, side, other);
     }
+
+    /// <summary>The invocation wears Turbo Cradozaure, which leaves in its place when it would be destroyed.</summary>
+    private static bool IsShielded(InGameInvocationCard card) =>
+        HasEquipmentAbility<ProtectFromDestructionEquipmentAbility>(card.EquipmentCard);
 
     /// <summary>The life a Contre card takes: announced as the life lost in a fight, the shields do not stop it.</summary>
     public void LoseLife(JDG.Domain.CardOwner player, float amount)
@@ -270,7 +285,7 @@ public class CombatService : ICombatService
     public IReadOnlyList<IInGameCard> AttackTargets(InGameInvocationCard striker)
     {
         var (side, other, status, _) = SidesOf(striker);
-        return striker.IsForbiddenToAttack || status.BlockAttack ? new List<IInGameCard>() : TargetsOf(striker, side, other);
+        return striker.IsForbiddenToAttack || IsStopped(striker, status) ? new List<IInGameCard>() : TargetsOf(striker, side, other);
     }
 
     public IReadOnlyList<IInGameCard> BuildValidTargets()
@@ -421,6 +436,7 @@ public class CombatService : ICombatService
 
         bool attackerDestroyed = false;
         bool defenderDestroyed = false;
+        var shielded = new[] { _attacker, _opponent }.Where(IsShielded).ToList();
 
         if (resultAttack > 0)
         {
@@ -435,8 +451,9 @@ public class CombatService : ICombatService
             defenderDestroyed = HandleNegativeAttackResult(_opponent, playerCards, opponentCards, opponentStatus, resultAttack);
         }
 
-        // F60: what the text of a card says about its attack or its destruction (Sandrine)
-        _invocationCardScreen?.AfterAttack(_attacker, _opponent, playerCards, opponentCards);
+        // F60: what the text of a card says about its attack or its destruction (Sandrine). One that Turbo Cradozaure has just
+        // saved from this fight is saved from her too
+        if (shielded.All(IsShielded)) _invocationCardScreen?.AfterAttack(_attacker, _opponent, playerCards, opponentCards);
 
         // Phase 144: Publish AttackExecutedEvent for attack animations/UI feedback
         _eventBus?.Publish(new AttackExecutedEvent

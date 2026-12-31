@@ -60,9 +60,10 @@ public class SpecificFamilyAtkDefNumberInvocationCardOnFieldCondition : Conditio
     /// </summary>
     /// <param name="playerCards">The player cards to evaluate the condition against.</param>
     /// <returns><c>true</c> if the condition is met; otherwise, <c>false</c>.</returns>
-    public override bool CanBeSummoned(IPlayerCardCollection playerCards)
+    public override bool CanBeSummoned(IPlayerCardCollection playerCards, IPlayerCardCollection opponentCards)
     {
-        return playerCards.InvocationCards.Count(card => (card.Attack >= attack || card.Defense >= defense) && card.Families.Contains(family)) >=
-               numberOfCards;
+        return playerCards.InvocationCards.Where(card => card.Families.Contains(family))
+            .Select(card => card.StarsWithOneCardLessInHand)
+            .Count(stars => stars.Attack >= attack || stars.Defense >= defense) >= numberOfCards;
     }
 }

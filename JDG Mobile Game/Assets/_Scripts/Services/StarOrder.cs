@@ -1,7 +1,5 @@
 using System;
-using System.Linq;
 using JDG.Application.Abilities;
-using JDG.Application.Abilities.Implementations;
 using JDG.Application.Services;
 using JDG.Domain;
 using JDG.Domain.Enums;
@@ -71,7 +69,7 @@ namespace Services
                 (a, d) = (card.Attack, card.Defense);
             }
 
-            (a, d) = AfterEffectCards(card, a, d);
+            (a, d) = card.AfterEffectCards(a, d);
 
             // step 6, the CONTRE cards: none of them changes stars
 
@@ -79,37 +77,6 @@ namespace Services
             // (GivenAttack and GivenDefense above are worked out before this clamp)
             card.Attack = Math.Max(0f, a);
             card.Defense = Math.Max(0f, d);
-        }
-
-        /// <summary>
-        /// The stars the card will have once one more card has left the hand its equipment counts (Cassette VHS, Parachute doré).
-        /// </summary>
-        public static (float Attack, float Defense) WithOneCardLessInHand(InGameInvocationCard card)
-        {
-            var perCard = card.EquipmentCard?.ModernEquipmentAbilities?.OfType<HandBasedStatsEquipmentAbility>().FirstOrDefault();
-            if (perCard == null) return (card.Attack, card.Defense);
-
-            var (attack, defense) = AfterEffectCards(card, perCard.AttackPerCard, perCard.DefensePerCard);
-            return (card.Attack - attack, card.Defense - defense);
-        }
-
-        /// <summary>Step 5: what the effect cards make of these stars, in the order they were played.</summary>
-        private static (float Attack, float Defense) AfterEffectCards(InGameInvocationCard card, float a, float d)
-        {
-            foreach (var (_, step) in card.EffectSteps)
-            {
-                switch (step)
-                {
-                    case EffectStarStep.SwapAttackAndDefense:
-                        (a, d) = (d, a);
-                        break;
-                    case EffectStarStep.HalveDefense:
-                        d -= d / 2f;
-                        break;
-                }
-            }
-
-            return (a, d);
         }
 
         /// <summary>The context the adapter builds for the abilities of an equipment card.</summary>

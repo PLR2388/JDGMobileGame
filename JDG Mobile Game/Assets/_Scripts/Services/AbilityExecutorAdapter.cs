@@ -326,7 +326,7 @@ namespace Services
 
                 // 6. F60: the bonuses and flags that depend on the board are recomputed for the whole side. This comes
                 // last. The put-down is announced twice; the second call changes nothing.
-                _invocationCardScreen?.OnInvocationAdded(concreteAdded, concreteOwner);
+                _invocationCardScreen?.OnInvocationAdded(concreteAdded, concreteOwner, concreteOpponent);
             }
         }
 
@@ -347,8 +347,8 @@ namespace Services
                 // F65: no effect card acts on a card that is off the board
                 concreteRemoved.EffectSteps.Clear();
 
-                // F60: the card gives up its own bonus and the board is recomputed (the opponent is not needed)
-                if (ownerCards != null) _invocationCardScreen?.OnInvocationRemoved(concreteRemoved, ownerCards);
+                // F60: the card gives up its own bonus and the two boards are recomputed
+                if (ownerCards != null) _invocationCardScreen?.OnInvocationRemoved(concreteRemoved, ownerCards, opponentCards);
 
                 // F65: off the board, the card has its own stars again
                 _starOrder.Recompute(concreteRemoved);
@@ -394,7 +394,7 @@ namespace Services
             }
 
             // 3. The bonuses that count the families of the board (David Gnouf); no card was added
-            _invocationCardScreen?.OnInvocationAdded(null, concreteOwner);
+            _invocationCardScreen?.OnInvocationAdded(null, concreteOwner, opponentCards);
         }
 
         #endregion

@@ -34,7 +34,10 @@ namespace JDG.Application.Abilities.Contre
     /// </summary>
     public interface IContreReactionSnapshot
     {
-        /// <summary>Number of invocation cards <paramref name="player"/> summoned this turn.</summary>
+        /// <summary>
+        /// Number of invocations put on the board of <paramref name="player"/> this turn, played from the hand or special
+        /// summoned by another card (official FAQ of 2018: Cliché Raciste and its Tentacules are two).
+        /// </summary>
         int InvocationsSummonedThisTurn(CardOwner player);
 
         /// <summary>Total life-point damage <paramref name="player"/> has taken this turn.</summary>
@@ -62,6 +65,7 @@ namespace JDG.Application.Abilities.Contre
         private readonly Dictionary<CardOwner, List<IInGameInvocationCard>> _diedThisTurn = new Dictionary<CardOwner, List<IInGameInvocationCard>>();
 
         private readonly IDisposable _cardPlayedSub;
+        private readonly IDisposable _specialSummonSub;
         private readonly IDisposable _playerDamagedSub;
         private readonly IDisposable _cardDiedSub;
         private readonly IDisposable _turnStartSub;
@@ -72,6 +76,7 @@ namespace JDG.Application.Abilities.Contre
             if (eventBus == null) throw new ArgumentNullException(nameof(eventBus));
 
             _cardPlayedSub = eventBus.Subscribe<CardPlayedEvent>(OnCardPlayed);
+            _specialSummonSub = eventBus.Subscribe<InvocationSpecialSummonedEvent>(evt => CountSummon(evt.Owner));
             _playerDamagedSub = eventBus.Subscribe<PlayerDamagedEvent>(OnPlayerDamaged);
             _cardDiedSub = eventBus.Subscribe<CardDiedEvent>(OnCardDied);
             _turnStartSub = eventBus.Subscribe<TurnStartEvent>(_ => ResetTurn());
@@ -86,11 +91,13 @@ namespace JDG.Application.Abilities.Contre
             }
             list.Add(new PlayedCardInfo(evt.CardTitle, evt.CardType, evt.Card as IInGameCard));
 
-            if (evt.CardType == CardType.Invocation)
-            {
-                _summonedThisTurn.TryGetValue(evt.Owner, out var count);
-                _summonedThisTurn[evt.Owner] = count + 1;
-            }
+            if (evt.CardType == CardType.Invocation) CountSummon(evt.Owner);
+        }
+
+        private void CountSummon(CardOwner owner)
+        {
+            _summonedThisTurn.TryGetValue(owner, out var count);
+            _summonedThisTurn[owner] = count + 1;
         }
 
         private void OnPlayerDamaged(PlayerDamagedEvent evt)
@@ -139,6 +146,7 @@ namespace JDG.Application.Abilities.Contre
         {
             if (_disposed) return;
             _cardPlayedSub?.Dispose();
+            _specialSummonSub?.Dispose();
             _playerDamagedSub?.Dispose();
             _cardDiedSub?.Dispose();
             _turnStartSub?.Dispose();

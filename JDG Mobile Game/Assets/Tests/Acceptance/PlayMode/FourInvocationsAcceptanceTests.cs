@@ -21,7 +21,7 @@ namespace JDG.Acceptance.PlayMode
     ///
     /// Dresseur de Bidulmon: on the baseline the put-down of the card alone gives it 1 star (its own family and stats pass
     /// its old condition), so "Patate, then Dresseur de Bidulmon" reads 3 by chance. What the text says is a bonus for
-    /// each OTHER Japon of 2 / 2 on the board, so the test also looks at the card when that Patate has left: 2.
+    /// each OTHER Japon of 2 / 2 on the two boards, so the test also looks at the card when that Patate has left.
     /// </summary>
     [TestFixture]
     public class FourInvocationsAcceptanceTests
@@ -180,13 +180,13 @@ namespace JDG.Acceptance.PlayMode
         // ------------------------------------------------------------------------------------------------------------
 
         [UnityTest, Timeout(180000)]
-        public IEnumerator test_f63_4_DresseurDeBidulmon_GainsAStarPerOtherJapon2_2OfItsBoard()
+        public IEnumerator test_f63_4_DresseurDeBidulmon_GainsAStarPerOtherJapon2_2OfTheTwoBoards()
         {
             var failures = new List<string>();
             yield return EnterGame(failures);
             if (_game != null)
             {
-                // A Patate on the board of the opponent: it must give nothing.
+                // A Patate on the board of the opponent counts: « le terrain » is both boards (official FAQ of 2018).
                 var opponentPatate = NewCard("Invocation", Patate, false, failures, false);
                 PutOnSide(opponentPatate, false);
                 yield return Frames(2);
@@ -197,8 +197,8 @@ namespace JDG.Acceptance.PlayMode
                 var dresseur = _card;
                 if (dresseur != null)
                 {
-                    CheckStat("Patate, then Dresseur de Bidulmon", dresseur, "attack", 3f, failures);
-                    CheckStat("Patate, then Dresseur de Bidulmon", dresseur, "defence", 3f, failures);
+                    CheckStat("Patate, then Dresseur de Bidulmon", dresseur, "attack", 4f, failures);
+                    CheckStat("Patate, then Dresseur de Bidulmon", dresseur, "defence", 4f, failures);
                 }
 
                 // Fantôme De Japonaise is a Japon of 3 / 2: it gives nothing.
@@ -206,16 +206,16 @@ namespace JDG.Acceptance.PlayMode
                 var fantome = _card;
                 if (dresseur != null && fantome != null)
                 {
-                    CheckStat("then Fantôme De Japonaise", dresseur, "attack", 3f, failures);
-                    CheckStat("then Fantôme De Japonaise", dresseur, "defence", 3f, failures);
+                    CheckStat("then Fantôme De Japonaise", dresseur, "attack", 4f, failures);
+                    CheckStat("then Fantôme De Japonaise", dresseur, "defence", 4f, failures);
                 }
 
-                // The only card that counted leaves: neither the Patate of the opponent nor Fantôme De Japonaise gives a star.
+                // One of the two that counted leaves: the Patate of the opponent still gives its star, Fantôme De Japonaise none.
                 if (dresseur != null && patate != null)
                 {
                     yield return InvocationLeaves(patate, true);
-                    CheckStat("Patate left", dresseur, "attack", 2f, failures);
-                    CheckStat("Patate left", dresseur, "defence", 2f, failures);
+                    CheckStat("Patate left", dresseur, "attack", 3f, failures);
+                    CheckStat("Patate left", dresseur, "defence", 3f, failures);
                 }
             }
 
@@ -223,20 +223,16 @@ namespace JDG.Acceptance.PlayMode
         }
 
         /// <summary>
-        /// Alone on its board (only a Patate of the opponent around) it has no other Japon of 2 / 2: no star. On the baseline
+        /// Alone on the two boards it has no other Japon of 2 / 2: no star. On the baseline
         /// the put-down alone gives it one, which is what the text of the card does not say.
         /// </summary>
         [UnityTest, Timeout(180000)]
-        public IEnumerator test_f63_4_DresseurDeBidulmon_AloneOnItsBoard_GainsNothing()
+        public IEnumerator test_f63_4_DresseurDeBidulmon_AloneOnTheTwoBoards_GainsNothing()
         {
             var failures = new List<string>();
             yield return EnterGame(failures);
             if (_game != null)
             {
-                var opponentPatate = NewCard("Invocation", Patate, false, failures, false);
-                PutOnSide(opponentPatate, false);
-                yield return Frames(2);
-
                 yield return PutInvocation(Dresseur, failures);
                 var dresseur = _card;
                 if (dresseur != null)

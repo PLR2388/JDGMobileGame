@@ -126,7 +126,8 @@ namespace JDG.Infrastructure.Tests.Services
                 ConditionName.SebDuGrenierOnField,
                 ConditionName.ClicheRacisteMerdeRoseEquiped,
                 ConditionName.MechaGronolaxOrGranolaxOnField,
-                ConditionName.JapanOnField
+                ConditionName.JapanOnField,
+                ConditionName.JoueurDuGrenierOnEitherBoard
             };
 
             foreach (var conditionName in expectedConditions)

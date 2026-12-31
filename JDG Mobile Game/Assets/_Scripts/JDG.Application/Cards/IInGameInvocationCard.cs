@@ -38,6 +38,12 @@ namespace JDG.Application.Cards
         /// </summary>
         CardFamily[] Families { get; set; }
 
+        /// <summary>
+        /// The stars the card will have once one more card has left the hand that its equipment counts (Cassette VHS,
+        /// Parachute doré): what a card still in the hand finds when it is put down.
+        /// </summary>
+        (float Attack, float Defense) StarsWithOneCardLessInHand => (Attack, Defense);
+
         #endregion
 
         #region Combat State

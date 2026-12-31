@@ -4,6 +4,7 @@ using Cards;
 using Cards.InvocationCards;
 using JDG.Application;
 using JDG.Application.Abilities;
+using JDG.Application.Abilities.Implementations;
 using JDG.Application.Cards;
 using JDG.Application.Services;
 using JDG.Domain;
@@ -31,7 +32,6 @@ namespace JDG.Infrastructure.Cards
 
         // Phase 24-25: Injected dependencies
         private readonly IEventBus _eventBus;
-        private readonly ICardCollectionProvider _cardCollectionProvider;
 
         // Phase 42ag: Required ability provider (legacy AbilityLibrary removed)
         private readonly IAbilityProvider _abilityProvider;
@@ -148,6 +148,38 @@ namespace JDG.Infrastructure.Cards
         public List<(InGameEffectCard Source, EffectStarStep Step)> EffectSteps { get; } =
             new List<(InGameEffectCard Source, EffectStarStep Step)>();
 
+        /// <summary>What the effect cards make of these stars, in the order they were played.</summary>
+        public (float Attack, float Defense) AfterEffectCards(float attack, float defense)
+        {
+            foreach (var (_, step) in EffectSteps)
+            {
+                switch (step)
+                {
+                    case EffectStarStep.SwapAttackAndDefense:
+                        (attack, defense) = (defense, attack);
+                        break;
+                    case EffectStarStep.HalveDefense:
+                        defense -= defense / 2f;
+                        break;
+                }
+            }
+
+            return (attack, defense);
+        }
+
+        /// <inheritdoc />
+        public (float Attack, float Defense) StarsWithOneCardLessInHand
+        {
+            get
+            {
+                var perCard = EquipmentCard?.ModernEquipmentAbilities?.OfType<HandBasedStatsEquipmentAbility>().FirstOrDefault();
+                if (perCard == null) return (Attack, Defense);
+
+                var (attack, defense) = AfterEffectCards(perCard.AttackPerCard, perCard.DefensePerCard);
+                return (System.Math.Max(0f, Attack - attack), System.Math.Max(0f, Defense - defense));
+            }
+        }
+
         /// <summary>
         /// F59: the field card whose bonus this card holds, or null. A card holds the bonus of at most one
         /// field card, at most once.
@@ -164,7 +196,7 @@ namespace JDG.Infrastructure.Cards
         /// <param name="invocationCard">The base invocation card.</param>
         /// <param name="cardOwner">The owner of the card.</param>
         /// <param name="eventBus">EventBus for publishing domain events.</param>
-        /// <param name="cardCollectionService">Service for accessing player cards.</param>
+        /// <param name="cardCollectionService">Not kept: it is null for the cards of a deck built in the menu, so a card must be given the collections it reads.</param>
         /// <param name="abilityProvider">Provider for abilities (required).</param>
         /// <param name="conditionProvider">Provider for conditions (required).</param>
         /// <returns>A new InGameInvocationCard instance.</returns>
@@ -179,7 +211,6 @@ namespace JDG.Infrastructure.Cards
             BaseInvocationCard = invocationCard;
             CardOwner = cardOwner;
             _eventBus = eventBus;
-            _cardCollectionProvider = cardCollectionService;
             _abilityProvider = abilityProvider;
             _conditionProvider = conditionProvider;
             Reset();
@@ -196,7 +227,7 @@ namespace JDG.Infrastructure.Cards
         /// only use for L'elfette and Sangoku right now that give their
         /// atk and def
         /// </summary>
-        public string Receiver { get; set; } = null;
+        public InGameInvocationCard Receiver { get; set; }
 
         /// <summary>
         /// Resets the card to its initial state.
@@ -260,9 +291,10 @@ namespace JDG.Infrastructure.Cards
         /// </summary>
         /// <param name="playerCards">The player cards.</param>
         /// <returns>true if can be summoned; otherwise, false.</returns>
-        public bool CanBeSummoned(IPlayerCardCollection playerCards)
+        /// <param name="opponentCards">The cards of the other player: some conditions look at both boards.</param>
+        public bool CanBeSummoned(IPlayerCardCollection playerCards, IPlayerCardCollection opponentCards)
         {
-            return conditions.Count == 0 || conditions.TrueForAll(condition => condition.CanBeSummoned(playerCards));
+            return conditions.Count == 0 || conditions.TrueForAll(condition => condition.CanBeSummoned(playerCards, opponentCards));
         }
 
         /// <summary>
@@ -299,6 +331,9 @@ namespace JDG.Infrastructure.Cards
 
         public bool IsAffectedByEffectCard { get; set; } = true;
 
+        /// <summary>« Insensible aux cartes EFFET jouées par l'adversaire » (Mecha-Granolax), while its effects are not cancelled.</summary>
+        public bool IgnoresEffectCardsOfOpponent => !IsAffectedByEffectCard && !CancelEffect;
+
         public int RemainedAttackThisTurn => remainedAttackThisTurn;
 
         /// <summary>
@@ -322,6 +357,12 @@ namespace JDG.Infrastructure.Cards
         public void IncrementNumberDeaths()
         {
             NumberOfDeaths++;
+        }
+
+        /// <summary>Studio de scénaristes Canadien, sent back to the hand by another card: its five destructions start again.</summary>
+        public void ResetNumberDeaths()
+        {
+            NumberOfDeaths = 0;
         }
 
         /// <summary>
@@ -369,18 +410,6 @@ namespace JDG.Infrastructure.Cards
         public void ResetNewTurn()
         {
             remainedAttackThisTurn = DefaultNumberAttacksPerTurn;
-        }
-
-        /// <summary>
-        /// Checks if invoking the card is possible.
-        /// Phase 17-18: Uses ICardCollectionProvider instead of CardManager.Instance.
-        /// Phase 24-25: Uses injected _cardCollectionProvider.
-        /// </summary>
-        /// <returns>true if invocation is possible; otherwise, false.</returns>
-        public bool IsInvocationPossible()
-        {
-            // Phase 24-25: Use injected _cardCollectionProvider
-            return CanBeSummoned(_cardCollectionProvider.GetCurrentPlayerCardCollection());
         }
 
         /// <summary>

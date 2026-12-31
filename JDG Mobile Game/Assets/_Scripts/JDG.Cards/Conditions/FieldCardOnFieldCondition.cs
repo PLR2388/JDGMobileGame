@@ -33,7 +33,7 @@ public class FieldCardOnFieldCondition : Condition
     /// </summary>
     /// <param name="playerCards">A collection of player cards to evaluate the condition against.</param>
     /// <returns><c>true</c> if the specified field card is on the field; otherwise, <c>false</c>.</returns>
-    public override bool CanBeSummoned(IPlayerCardCollection playerCards)
+    public override bool CanBeSummoned(IPlayerCardCollection playerCards, IPlayerCardCollection opponentCards)
     {
         return playerCards.FieldCard != null && playerCards.FieldCard.Title == fieldName;
     }

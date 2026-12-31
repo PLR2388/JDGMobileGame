@@ -279,7 +279,7 @@
     "La Petite Fille"
    ],
    "p2": [],
-   "case": "La Petite Fille has a condition of invocation (JoueurDuGrenierOnFieldCondition): alone in a game that starts, it cannot be put down (Poser la carte is not a button)."
+   "case": "La Petite Fille has a condition of invocation (JoueurDuGrenierOnEitherBoard: « le terrain » is both boards, official FAQ 2018): alone in a game that starts, it cannot be put down (Poser la carte is not a button)."
   },
   {
    "id": "card_le_pygargue_attack",

@@ -138,7 +138,9 @@ namespace _Scripts.Cards.InvocationCards
         /// <param name="invocationCard">The invocation card to place on the field.</param>
         private void PutInvocationCard(InGameInvocationCard invocationCard)
         {
-            bool success = _cardPlacementService.PlaceInvocationCard(invocationCard, canvas);
+            // The answers of both players may have taken what the card needs since the menu offered it: it stays in the hand
+            bool success = invocationCard.CanBeSummoned(_cardCollectionService.GetCurrentPlayerCards(), _cardCollectionService.GetOpponentPlayerCards())
+                && _cardPlacementService.PlaceInvocationCard(invocationCard, canvas);
 
             if (success)
             {

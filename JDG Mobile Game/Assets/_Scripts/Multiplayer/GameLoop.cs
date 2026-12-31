@@ -509,8 +509,7 @@ public class GameLoop : MonoBehaviour
         _gameStateService.NextPhase();
 
         // Check if attack is blocked by card effects
-        var playerStatus = _playerStatusProvider.GetCurrentPlayerStatus();
-        var attackIsCancelled = _gameStateService.CurrentPhase == JDG.Domain.Phase.Attack && playerStatus.BlockAttack;
+        var attackIsCancelled = _gameStateService.CurrentPhase == JDG.Domain.Phase.Attack && _combatService.IsAttackPhaseSkipped;
         if (attackIsCancelled)
         {
             _gameStateService.SetPhase(JDG.Domain.Phase.End);

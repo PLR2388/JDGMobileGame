@@ -27,6 +27,7 @@ namespace JDG.Domain.Enums
         SebDuGrenierOnField,
         ClicheRacisteMerdeRoseEquiped,
         MechaGronolaxOrGranolaxOnField,
-        JapanOnField
+        JapanOnField,
+        JoueurDuGrenierOnEitherBoard
     }
 }

@@ -32,8 +32,9 @@ public abstract class Condition
     /// Determines whether the condition can be met with the given player cards.
     /// </summary>
     /// <param name="playerCards">The player cards to evaluate the condition against.</param>
+    /// <param name="opponentCards">The cards of the other player: « le terrain », in the text of a card, is both boards (official FAQ of 2018).</param>
     /// <returns><c>true</c> if the condition can be met; otherwise, <c>false</c>.</returns>
-    public abstract bool CanBeSummoned(IPlayerCardCollection playerCards);
+    public abstract bool CanBeSummoned(IPlayerCardCollection playerCards, IPlayerCardCollection opponentCards);
 }
 
 } // namespace Cards

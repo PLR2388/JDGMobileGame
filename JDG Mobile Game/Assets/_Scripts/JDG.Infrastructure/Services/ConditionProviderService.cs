@@ -31,7 +31,8 @@ namespace JDG.Infrastructure.Services
                     {
                         "Benzaie jeune",
                         "Benzaie"
-                    }
+                    },
+                    onEitherBoard: true
                 ),
                 new FieldCardOnFieldCondition(
                     ConditionName.ZozanKebabOnField,
@@ -76,6 +77,15 @@ namespace JDG.Infrastructure.Services
                         "Joueur Du Grenier"
                     }
                 ),
+                new InvocationCardOnFieldCondition(
+                    ConditionName.JoueurDuGrenierOnEitherBoard,
+                    "Check if Joueur Du Grenier is on one of the two boards (La Petite Fille; the cards that sacrifice him need him on theirs)",
+                    new List<string>
+                    {
+                        "Joueur Du Grenier"
+                    },
+                    onEitherBoard: true
+                ),
                 new SpecificFamilyInvocationCardOnFieldCondition(
                     ConditionName.WizardOnField,
                     "Check if an invocation card of the wizard family is on Field",
@@ -116,7 +126,8 @@ namespace JDG.Infrastructure.Services
                 new SpecificFamilyInvocationCardOnFieldCondition(
                     ConditionName.ComicsOnField,
                     "Check if there is an invocation card with Comics Family",
-                    CardFamily.Comics
+                    CardFamily.Comics,
+                    onEitherBoard: true
                 ),
                 new SpecificFamilyAtkDefNumberInvocationCardOnFieldCondition(
                     ConditionName.Incarnation2Cards,
@@ -164,7 +175,8 @@ namespace JDG.Infrastructure.Services
                     {
                         "Granolax",
                         "Mecha-Granolax"
-                    }
+                    },
+                    onEitherBoard: true
                 ),
                 new SpecificFamilyInvocationCardOnFieldCondition(
                     ConditionName.JapanOnField,

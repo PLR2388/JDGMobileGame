@@ -171,6 +171,105 @@ namespace JDG.Acceptance.PlayMode
             yield return PressOk();
         }
 
+        // Player one's deck drawn in the menu with this seed holds the card, and the invocation it needs on the board
+        private static readonly Dictionary<string, (int Seed, string Needs)> CardsOfTheMenu = new Dictionary<string, (int, string)>
+        {
+            { "Cap'tain Iglou", (DeckSeed, null) },                     // in the opening hand
+            { "L'homme-banane", (3, "Babs") },                          // a condition
+            { "Dictateur Sympa", (1, "Le Pyro-Barbare") },              // a sacrifice of 3 stars
+            { "Demi-pizza", (4, "Jacques Chirac en 3D") },              // an effect card, a sacrifice of 3 stars
+            { "Cassette VHS", (1, "Cap'tain Iglou") },                  // an equipment
+            { "Forêt des elfes sylvains", (1, null) }                   // a field card
+        };
+
+        /// <summary>
+        /// The cards of a real duel are made by the card factory of the menu, which knows nothing of the Game scene: a card
+        /// that needs a service of that scene cannot be put down, and no test that makes its cards in the scene sees it.
+        /// </summary>
+        [UnityTest, Timeout(180000)]
+        public IEnumerator test_Hand_PutsDownACardOfTheDeckBuiltInTheMenu(
+            [Values("Cap'tain Iglou", "L'homme-banane", "Dictateur Sympa", "Demi-pizza", "Cassette VHS", "Forêt des elfes sylvains")] string title)
+        {
+            var (seed, needs) = CardsOfTheMenu[title];
+            yield return EnterTwoPlayerGame(seed);
+            yield return PressNextPhaseUntil(() => PhaseAndPlayer() == ("Choose", "Player1"));
+            _deck = DeckOfTheCurrentPlayer();
+
+            if (needs != null) yield return PutDownFromTheHand(needs);
+            yield return PutDownFromTheHand(title);
+        }
+
+        /// <summary>A card of the hand (or of the pile, first moved to the hand) is touched, then "Poser la carte" is pressed.</summary>
+        private IEnumerator PutDownFromTheHand(string title)
+        {
+            var cards = Invoke(Resolve("ICardCollectionService"), "GetCurrentPlayerCards");
+            var hand = (IList)cards.GetType().GetField("HandCards").GetValue(cards);
+            bool Is(object each) => (string)each.GetType().GetProperty("Title").GetValue(each) == title;
+            var card = hand.Cast<object>().FirstOrDefault(Is);
+            if (card == null)
+            {
+                card = _deck.Cast<object>().First(Is);
+                _deck.Remove(card);
+                hand.Add(card);
+            }
+
+            var errors = new List<string>();
+            void Listen(string message, string stack, LogType type)
+            {
+                if (type == LogType.Exception || message.Contains("Exception")) errors.Add(message + "\n" + stack);
+            }
+
+            Application.logMessageReceived += Listen;
+            try
+            {
+                HandButton().onClick.Invoke();
+                yield return null;
+                var menu = Find("InGameMenuScript");
+                var eventType = FindType("JDG.Domain.Events.InGameCardClickedEvent");
+                var clicked = Activator.CreateInstance(eventType);
+                eventType.GetField("Card").SetValue(clicked, card);
+                PublishOnTheBus(eventType, clicked);
+                yield return null;
+                var put = (Button)Get(menu, "InGameMenuScript", "putCardButton");
+                Assert.IsTrue(put.isActiveAndEnabled && put.interactable, $"{title}: \"Poser la carte\" is off");
+                put.onClick.Invoke();
+                for (var frame = 0; frame < 5; frame++) yield return null;
+
+                // An equipment asks for its invocation, a field card for its side
+                var kind = card.GetType().GetProperty("Type").GetValue(card).ToString();
+                if (kind == "Equipment" || kind == "Field") yield return AnswerTheWindow(kind == "Equipment");
+            }
+            finally { Application.logMessageReceived -= Listen; }
+
+            CollectionAssert.IsEmpty(errors, title);
+            Assert.IsTrue(OnTheBoardOf(cards).Contains(card), $"{title} is not on the board");
+            CollectionAssert.DoesNotContain(hand, card);
+            if (((GameObject)Get(Find("InGameMenuScript"), "InGameMenuScript", "handScreen")).activeSelf) HandButton().onClick.Invoke();
+            yield return null;
+        }
+
+        private static List<object> OnTheBoardOf(object cards)
+        {
+            object Zone(string name) => cards.GetType().GetProperty(name)?.GetValue(cards) ?? cards.GetType().GetField(name)?.GetValue(cards);
+            var invocations = ((IEnumerable)Zone("InvocationCards")).Cast<object>().ToList();
+            return invocations.Concat(invocations.Select(each => each.GetType().GetProperty("EquipmentCard").GetValue(each)))
+                .Concat(((IEnumerable)Zone("EffectCards")).Cast<object>()).Append(Zone("FieldCard")).ToList();
+        }
+
+        private static IEnumerator AnswerTheWindow(bool withItsFirstCard)
+        {
+            var window = (Component)OpenWindows().Single();
+            if (withItsFirstCard)
+            {
+                var slot = window.GetComponentsInChildren(FindType("CardDisplay")).First().gameObject;
+                ExecuteEvents.Execute<IPointerClickHandler>(slot, new PointerEventData(EventSystem.current), ExecuteEvents.pointerClickHandler);
+                yield return null;
+            }
+
+            window.GetComponentsInChildren<Button>().First(button => button.name is "OkButton" or "PositiveButton").onClick.Invoke();
+            for (var frame = 0; frame < 5; frame++) yield return null;
+        }
+
         [UnityTest, Timeout(180000)]
         public IEnumerator test_Hand_OpensAtItsFirstCard_AfterTheOtherPlayerScrolledTheirs()
         {
@@ -536,9 +635,12 @@ namespace JDG.Acceptance.PlayMode
             ((IList)mine.GetType().GetField("HandCards").GetValue(mine)).Add(card);
             eventType.GetField("EffectCard").SetValue(request, card);
             eventType.GetField("Owner").SetValue(request, Owner(owner));
-            FindType("JDG.Application.IEventBus").GetMethods().First(method => method.Name == "Publish")
-                .MakeGenericMethod(eventType).Invoke(Resolve("JDG.Application.IEventBus"), new[] { request });
+            PublishOnTheBus(eventType, request);
         }
+
+        private void PublishOnTheBus(Type eventType, object message) =>
+            FindType("JDG.Application.IEventBus").GetMethods().First(method => method.Name == "Publish")
+                .MakeGenericMethod(eventType).Invoke(Resolve("JDG.Application.IEventBus"), new[] { message });
 
         private IEnumerator Die(string owner)
         {
@@ -594,7 +696,9 @@ namespace JDG.Acceptance.PlayMode
 
         private static int OpenWindowCount() => OpenWindows().Length;
 
-        private IEnumerator EnterTwoPlayerGame()
+        private const int DeckSeed = 20261216;
+
+        private IEnumerator EnterTwoPlayerGame(int seed = DeckSeed)
         {
             var previousDelta = Time.captureDeltaTime;
             Time.captureDeltaTime = 1f / 30f;  // experiment: the waits of the set-up count frames, not real seconds
@@ -602,7 +706,7 @@ namespace JDG.Acceptance.PlayMode
             {
                 yield return EnterMainScreen();
                 foreach (var label in new[] { "Jouer", "Deux joueurs" }) yield return Click(label);
-                UnityEngine.Random.InitState(20261216);
+                UnityEngine.Random.InitState(seed);
                 yield return Click("Aléatoire");
                 yield return WaitForGame("Game");
             }

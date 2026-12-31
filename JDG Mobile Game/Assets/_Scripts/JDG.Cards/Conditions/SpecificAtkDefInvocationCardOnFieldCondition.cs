@@ -41,8 +41,9 @@ public class SpecificAtkDefInvocationCardOnFieldCondition : Condition
     /// </summary>
     /// <param name="playerCards">A collection of player cards to evaluate the condition against.</param>
     /// <returns><c>true</c> if the condition for summoning is met; otherwise, <c>false</c>.</returns>
-    public override bool CanBeSummoned(IPlayerCardCollection playerCards)
+    public override bool CanBeSummoned(IPlayerCardCollection playerCards, IPlayerCardCollection opponentCards)
     {
-        return playerCards.InvocationCards.Any(card => card.Defense >= def || card.Attack >= atk);
+        return playerCards.InvocationCards.Select(card => card.StarsWithOneCardLessInHand)
+            .Any(stars => stars.Defense >= def || stars.Attack >= atk);
     }
 }

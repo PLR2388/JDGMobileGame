@@ -270,7 +270,7 @@ public class PlayerCards : MonoBehaviour, IPlayerCardCollectionMutable
     /// <returns></returns>
     public bool ContainsCardInInvocation(InGameInvocationCard invocationCard)
     {
-        return InvocationCards.Any(invocation => invocation != null && invocation.Title == invocationCard.Title);
+        return InvocationCards.Contains(invocationCard);
     }
 
     private void OnDestroy()
@@ -302,7 +302,7 @@ public class PlayerCards : MonoBehaviour, IPlayerCardCollectionMutable
                     Debug.LogWarning("PlayerCards: No removed card found in collection difference");
                     break;
                 }
-                _handleCardRemovedFromFieldUseCase.Execute(removedCard, this);
+                _handleCardRemovedFromFieldUseCase.Execute(removedCard, this, opponentPlayerCards);
                 break;
         }
 

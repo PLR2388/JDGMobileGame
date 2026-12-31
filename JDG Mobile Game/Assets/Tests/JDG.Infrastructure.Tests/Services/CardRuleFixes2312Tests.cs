@@ -363,7 +363,7 @@ namespace JDG.Infrastructure.Tests.Services
         }
 
         [Test]
-        public void LaMort_DestroysTheChosenInvocationAndSparesTheOneNoInvocationCanDestroy()
+        public void LaMort_DestroysTheChosenInvocation()
         {
             const string chaussette = "Jean-Louis La Chaussette";
             _game.Start(Of("La Mort"), Of(chaussette, Karim, Seb));
@@ -375,7 +375,6 @@ namespace JDG.Infrastructure.Tests.Services
 
             CollectionAssert.AreEquivalent(Of(Seb), _game.YellowBin(2));
             CollectionAssert.AreEquivalent(Of(chaussette, Karim), _game.Invocations(2));
-            Assert.IsFalse(_game.Shown.Any(line => line.StartsWith("window") && line.Contains(chaussette)), string.Join("\n", _game.Shown));
         }
 
         [Test]
@@ -1007,23 +1006,29 @@ namespace JDG.Infrastructure.Tests.Services
 
         private (float, float) StarsOf(int player, string title) => (_game.AttackOf(player, title), _game.DefenseOf(player, title));
 
-        [Test]
-        public void DemiPizza_NeedsAnInvocationOfThreeStarsOnceItHasLeftTheHand()
+        [TestCase("Demi-pizza", "Cassette VHS", 3f)]
+        [TestCase("Un délicieux risotto", "Cassette VHS", 5f)]
+        [TestCase("Un délicieux risotto", "Parachute doré", 5f)]
+        public void AnEffectCardThatSacrifices_CountsTheStarsLeftOnceItHasLeftTheHand(string effect, string equipment, float needed)
         {
-            _game.Start(Of("Demi-pizza", "Cassette VHS", Karim, Seb), Of());
+            _game.Start(Of(effect, equipment, Karim, Seb, JeuPourri), Of());
             Board(1, Karim);
-            Equip("Cassette VHS", 1, Karim);
-            while (Cards(1).HandCards.Count > 2) Cards(1).Deck.Add(Take(1, _game.Hand(1).First(title => title != "Demi-pizza")));
-            Assert.AreEqual(3f, _game.AttackOf(1, Karim), "setup: 2.5 and the two cards of the hand");
+            Equip(equipment, 1, Karim);
+            while (Cards(1).HandCards.Count > 2) Cards(1).Deck.Add(Take(1, _game.Hand(1).First(title => title != effect)));
+            var karim = Invocation(1, Karim);
+            karim.OwnStars = needed - 0.5f; // and the two cards of the hand
+            Cards(1).Deck.Add(Take(1, _game.Hand(1).First(title => title != effect)));
+            Cards(1).HandCards.Add(Take(1, JeuPourri)); // the stars are worked out again
+            Assert.AreEqual(needed, Math.Max(karim.Attack, karim.Defense), "setup");
 
-            _game.PutDown("Demi-pizza");
+            _game.PutDown(effect);
 
             CollectionAssert.IsEmpty(_game.Shown.Where(line => line.EndsWith(": []")), "nothing can be chosen in this window: it cannot be closed");
-            CollectionAssert.Contains(_game.Hand(1), "Demi-pizza");
+            CollectionAssert.Contains(_game.Hand(1), effect);
 
             Cards(1).HandCards.Add(Take(1, Seb));
-            PutDown("Demi-pizza");
-            CollectionAssert.Contains(_game.YellowBin(1), Karim, "3 stars are left once Demi-pizza is on the board");
+            PutDown(effect);
+            CollectionAssert.Contains(_game.YellowBin(1), Karim, "it has the stars once the card is on the board");
         }
 
         [Test]
@@ -1059,6 +1064,23 @@ namespace JDG.Infrastructure.Tests.Services
 
             Assert.IsFalse(_game.Shown.Any(line => line.Contains(Mecha)), "offered: " + string.Join(" / ", _game.Shown));
             CollectionAssert.Contains(_game.Invocations(2), Mecha);
+            Assert.AreEqual((5f, 4f), StarsOf(2, Mecha));
+        }
+
+        [Test]
+        public void CroisementDesEffluves_DestroysTheEquipmentOfTheMechaGranolaxOfTheOpponent()
+        {
+            _game.Start(Of("Croisement des effluves", Seb), Of(Mecha, "Le salami"));
+            Board(1, Seb);
+            Board(2, Mecha);
+            _game.EndTurn();
+            Equip("Le salami", 2, Mecha);
+            _game.EndTurn();
+
+            PutDown("Croisement des effluves");
+
+            CollectionAssert.AreEqual(Of(Mecha), _game.Invocations(2));
+            CollectionAssert.AreEqual(Of("Le salami"), _game.YellowBin(2));
             Assert.AreEqual((5f, 4f), StarsOf(2, Mecha));
         }
 
@@ -1148,6 +1170,434 @@ namespace JDG.Infrastructure.Tests.Services
             Assert.AreEqual(2f, _game.Life(2));
             CollectionAssert.AreEqual(Of(JeuPourri), _game.Targets(Seb));
             CollectionAssert.AreEquivalent(Of(JeuPourri, "Player"), _game.Targets(Karim), "the one of Fatalité, were it to attack twice");
+        }
+
+        // ---- 12. the official FAQ of 2018 and the authors' videos -------------------------------------------------
+
+        private const string Dresseur = "Dresseur de Bidulmon"; // 2/2, Japan
+        private const string Elfette = "L'Elfette"; // 2/2, Rpg
+        private const string Pyro = "Le Pyro-Barbare"; // Rpg
+        private const string Urssaf = "Captain URSSAF"; // 3/2, Comics
+        private const string Sandrine = "Sandrine le porte-manteau extraterrestre"; // 1/1
+        private const string Turbo = "Turbo Cradozaure";
+        private const string Scenaristes = "Studio de scénaristes Canadien"; // 1/1
+
+        private void Leaves(int player, InGameInvocationCard card)
+        {
+            Cards(player).InvocationCards.Remove(card);
+            Cards(card.CardOwner == JDG.Domain.CardOwner.Player1 ? 1 : 2).YellowCards.Add(card);
+        }
+
+        [TestCase("Alpha Man", "Benzaie jeune")]
+        [TestCase("La Petite Fille", Jdg)]
+        [TestCase("Starlight Unicorn", "Granolax")]
+        [TestCase("L'homme-banane", Urssaf)]
+        public void LeTerrain_IsBothBoards_ForACardThatNeedsAnother(string card, string needed)
+        {
+            _game.Start(Of(card), Of(needed));
+            Board(2, needed);
+
+            PutDown(card);
+            _game.EndTurn();
+            CollectionAssert.Contains(_game.Invocations(1), card, "what it needs is on the other board");
+            _game.EndTurn();
+            CollectionAssert.Contains(_game.Invocations(1), card, "at the start of the turn of its player");
+
+            Leaves(2, Invocation(2, needed));
+            _game.EndTurn();
+            CollectionAssert.DoesNotContain(_game.Invocations(1), card);
+        }
+
+        [TestCase("Tentacules", "Cliché Raciste", null)] // « sur votre terrain »
+        [TestCase("Henry Potdebeurre", Jdg, "Lycée magique Georges Pompidou")] // « en sacrifiant »
+        public void VotreTerrain_IsOneBoard_ForACardThatNeedsAnother(string card, string needed, string field)
+        {
+            _game.Start(Of(card, field ?? JeuPourri), Of(needed));
+            if (field != null) Cards(1).FieldCard = (InGameFieldCard)Take(1, field);
+            Board(2, needed);
+
+            Assert.IsFalse(_game.CanPutDown(card));
+        }
+
+        [Test]
+        public void LeTerrain_IsBothBoards_ForDresseurDeBidulmon()
+        {
+            _game.Start(Of(Dresseur, "Fourchette"), Of(Patate));
+            Board(1, Dresseur, "Fourchette");
+            Assert.AreEqual((3f, 3f), StarsOf(1, Dresseur));
+
+            Board(2, Patate);
+            Assert.AreEqual((4f, 4f), StarsOf(1, Dresseur));
+
+            Leaves(2, Invocation(2, Patate));
+            Assert.AreEqual((3f, 3f), StarsOf(1, Dresseur));
+        }
+
+        [Test]
+        public void LeTerrain_IsBothBoards_ForNounours()
+        {
+            _game.Start(Of("Nounours"), Of("Benzaie jeune", "Le Hard Corner"));
+            Board(1, "Nounours");
+            Board(2, "Benzaie jeune");
+            Assert.AreEqual((2.5f, 2.5f), StarsOf(1, "Nounours"));
+
+            Cards(2).FieldCard = (InGameFieldCard)Take(2, "Le Hard Corner");
+            Assert.AreEqual((4f, 2f), StarsOf(1, "Nounours"), "the stars Benzaie jeune has now");
+
+            Leaves(2, Invocation(2, "Benzaie jeune"));
+            Assert.AreEqual((1f, 1f), StarsOf(1, "Nounours"));
+        }
+
+        [TestCase(Elfette, Pyro)]
+        [TestCase("Sangoku", "Fisti")]
+        public void LeTerrain_IsBothBoards_ForTheStarsAnInvocationGives(string giver, string receiver)
+        {
+            _game.Start(Of(giver), Of(receiver));
+            Board(1, giver);
+            Board(2, receiver);
+            var (attack, defence) = StarsOf(2, receiver);
+
+            Assert.IsTrue(_game.UseAction(giver), "nobody to give the stars to");
+
+            Assert.AreEqual((attack + 2f, defence + 2f), StarsOf(2, receiver));
+            Assert.AreEqual((0f, 0f), StarsOf(1, giver));
+            Leaves(1, Invocation(1, giver));
+            Assert.AreEqual((attack, defence), StarsOf(2, receiver), "given back when the giver is destroyed");
+        }
+
+        [Test]
+        public void TheStarsGiven_AreStillGivenWhenTheGiverChangesSide()
+        {
+            _game.Start(Of(Youtube), Of(Elfette, Pyro));
+            Board(2, Elfette, Pyro);
+            var (attack, defence) = StarsOf(2, Pyro);
+            _game.EndTurn();
+            Assert.IsTrue(_game.UseAction(Elfette));
+            _game.EndTurn();
+
+            _game.Choose(Elfette);
+            PutDown(Youtube);
+
+            Assert.AreEqual((0f, 0f), StarsOf(1, Elfette));
+            Assert.AreEqual((attack + 2f, defence + 2f), StarsOf(2, Pyro));
+        }
+
+        [Test]
+        public void TheStarsGiven_StayWithTheInvocationThatGotThem()
+        {
+            _game.Start(Of(Elfette, Pyro, Youtube), Of(Pyro));
+            Board(1, Elfette, Pyro);
+            Board(2, Pyro);
+            var (attack, defence) = StarsOf(1, Pyro);
+            var own = Invocation(1, Pyro);
+            _game.Choose(Pyro);
+            Assert.IsTrue(_game.UseAction(Elfette));
+            PutDown(Youtube);
+            var twin = Cards(1).InvocationCards.Last();
+            Assert.AreEqual((attack + 2f, defence + 2f), (own.Attack, own.Defense));
+            Assert.AreEqual((attack, defence), (twin.Attack, twin.Defense));
+
+            Leaves(1, own);
+
+            Assert.AreEqual((attack, defence), (twin.Attack, twin.Defense), "the other one of the same title got nothing");
+        }
+
+        [Test]
+        public void AnInvocationOfTheSameTitle_IsAnotherCard()
+        {
+            const string gnouf = "David Gnouf"; // 2/2, one more star for each other Developer of the side
+            _game.Start(Of(gnouf, Youtube), Of(gnouf));
+            Board(1, gnouf);
+            Board(2, gnouf);
+
+            PutDown(Youtube);
+
+            CollectionAssert.AreEqual(new[] { 3f, 3f }, Cards(1).InvocationCards.Select(card => card.Attack));
+        }
+
+        [TestCase("Jean-Louis La Chaussette", null)]
+        [TestCase(Karim, "Hypno-boobs")]
+        public void LaMort_DestroysAnInvocationThatNoInvocationCanAttack(string target, string equipment)
+        {
+            _game.Start(Of("La Mort", equipment ?? Seb), Of(target));
+            FillYellowBin(1, 10);
+            Board(2, target);
+            if (equipment != null) Equip(equipment, 2, target);
+
+            PutDown("La Mort");
+
+            CollectionAssert.AreEqual(Of(target), _game.YellowBin(2));
+        }
+
+        [TestCase(Urssaf)] // 3 against 1
+        [TestCase("Frangipanus")] // 1 against 1: saved from the fight and from Sandrine together
+        public void SandrineDestroyed_TakesTurboCradozaure_InThePlaceOfTheAttackerThatWearsIt(string attacker)
+        {
+            _game.Start(Of(attacker, Turbo), Of(Sandrine));
+            Board(1, attacker);
+            Board(2, Sandrine);
+            Equip(Turbo, 1, attacker);
+            ToTurnThree();
+
+            Attack(attacker, Sandrine);
+
+            CollectionAssert.AreEqual(Of(Sandrine), _game.YellowBin(2));
+            CollectionAssert.AreEqual(Of(attacker), _game.Invocations(1));
+            CollectionAssert.AreEqual(Of(Turbo), _game.YellowBin(1));
+        }
+
+        [Test]
+        public void SandrineDestroyedInHerAttack_TakesTurboCradozaure_InThePlaceOfTheDefenderThatWearsIt()
+        {
+            _game.Start(Of(Sandrine, Turbo), Of(Karim));
+            Board(1, Sandrine);
+            Board(2, Karim);
+            Equip(Turbo, 2, Karim);
+            ToTurnThree();
+
+            Attack(Sandrine, Karim);
+
+            CollectionAssert.AreEqual(Of(Sandrine, Turbo), _game.YellowBin(1).OrderBy(title => title));
+            CollectionAssert.AreEqual(Of(Karim), _game.Invocations(2));
+        }
+
+        private void Destroyed(int player, string title, int times)
+        {
+            for (var i = 0; i < times; i++)
+            {
+                Leaves(player, Invocation(player, title));
+                CollectionAssert.Contains(_game.Hand(player), title, "back in the hand after destruction " + (i + 1));
+                Board(player, title);
+            }
+        }
+
+        [Test]
+        public void StudioDeScenaristes_SentBackToTheHandByAnotherCard_IsDestroyedFiveTimesAgain()
+        {
+            _game.Start(Of(Scenaristes, Terreur), Of());
+            Board(1, Scenaristes);
+            Destroyed(1, Scenaristes, 4);
+
+            PutDown(Terreur);
+            CollectionAssert.Contains(_game.Hand(1), Scenaristes);
+            Board(1, Scenaristes);
+
+            Destroyed(1, Scenaristes, 4);
+            Leaves(1, Invocation(1, Scenaristes));
+            CollectionAssert.Contains(_game.YellowBin(1), Scenaristes);
+        }
+
+        [Test]
+        public void StudioDeScenaristes_ThatChangesSide_KeepsItsCount()
+        {
+            _game.Start(Of(Youtube), Of(Scenaristes));
+            Board(2, Scenaristes);
+            Destroyed(2, Scenaristes, 4);
+
+            PutDown(Youtube);
+            Leaves(1, Invocation(1, Scenaristes));
+
+            CollectionAssert.Contains(_game.YellowBin(2), Scenaristes, "the fifth");
+        }
+
+        [Test]
+        public void ManiabilitePourrie_DoesNotStopTheMechaGranolaxOfTheOpponent()
+        {
+            _game.Start(Of("Maniabilité pourrie"), Of(Mecha, Karim));
+            Board(2, Mecha, Karim);
+            ToTurnThree();
+            PutDown("Maniabilité pourrie");
+            _game.EndTurn();
+
+            _game.NextPhase();
+
+            Assert.AreEqual("Attack", _game.Phase);
+            Assert.AreEqual(2, _game.CurrentPlayer);
+            Assert.IsTrue(_game.CanAttack(Mecha));
+            Assert.IsFalse(_game.CanAttack(Karim));
+        }
+
+        [Test]
+        public void AControlledInvocationThatCannotStay_GoesToTheYellowBinOfItsOwner()
+        {
+            const string moise = "Moïse, le plus grand de tous les Hébreux", kechua = "Kechua", plume = "Plume de phénix";
+            _game.Start(Of(Youtube, plume), Of(kechua, moise));
+            Board(2, kechua, moise);
+            _game.Choose(moise);
+            PutDown(Youtube);
+            var taken = Invocation(1, moise); // on a board without another Human
+
+            _game.EndTurn();
+
+            CollectionAssert.IsEmpty(_game.Invocations(1));
+            CollectionAssert.Contains(_game.YellowBin(2), moise);
+            CollectionAssert.DoesNotContain(_game.YellowBin(1), moise);
+            Assert.IsFalse(taken.IsControlled);
+            CollectionAssert.IsEmpty(_game.Misplaced());
+        }
+
+        [Test]
+        public void ConvocationAuLycee_TheBonusThatCountsAFamilyFollowsAtOnce()
+        {
+            const string owner = "Propriétaire De Fistiland"; // 2/2
+            _game.Start(Of(owner, Karim, Seb, JeuPourri, "Fistiland", "Convocation au lycée"), Of());
+            Cards(1).FieldCard = (InGameFieldCard)Take(1, "Fistiland");
+            Board(1, owner, Karim, Seb, JeuPourri);
+            Assert.AreEqual((2f, 2f), StarsOf(1, owner));
+
+            PutDown("Convocation au lycée");
+
+            Assert.AreEqual((5f, 5f), StarsOf(1, owner));
+        }
+
+        [Test]
+        public void ACardFetchedFromTheYellowBin_CountsInTheHandAtOnce()
+        {
+            const string owner = "Propriétaire De Fistiland", parachute = "Parachute doré";
+            _game.Start(Of(Karim, owner, "Fistiland", parachute), Of());
+            Cards(1).FieldCard = (InGameFieldCard)Take(1, "Fistiland");
+            Board(1, Karim);
+            Equip(parachute, 1, Karim);
+            Cards(1).YellowCards.Add(Take(1, owner));
+            _game.EndTurn();
+            _game.Say(true);
+            _game.Choose(owner);
+
+            _game.EndTurn();
+
+            CollectionAssert.Contains(_game.Hand(1), owner, string.Join("\n", _game.Shown));
+            Assert.AreEqual(2.5f + 0.25f * _game.Hand(1).Length, _game.DefenseOf(1, Karim));
+        }
+
+        [Test]
+        public void DictateurSympa_NeedsAnInvocationOfThreeStarsOnceItHasLeftTheHand()
+        {
+            const string dictateur = "Dictateur Sympa";
+            _game.Start(Of(dictateur, "Cassette VHS", Karim, Seb), Of());
+            Board(1, Karim);
+            Equip("Cassette VHS", 1, Karim);
+            while (Cards(1).HandCards.Count > 2) Cards(1).Deck.Add(Take(1, _game.Hand(1).First(title => title != dictateur)));
+            Assert.AreEqual(3f, _game.AttackOf(1, Karim), "setup: 2.5 and the two cards of the hand");
+
+            _game.PutDown(dictateur);
+            CollectionAssert.AreEqual(Of(Karim), _game.Invocations(1), "put down without its sacrifice");
+
+            Cards(1).HandCards.Add(Take(1, Seb));
+            PutDown(dictateur);
+            CollectionAssert.Contains(_game.YellowBin(1), Karim);
+        }
+
+        [Test]
+        public void StudioDeScenaristes_FetchedFromTheYellowBin_IsDestroyedFiveTimesAgain()
+        {
+            _game.Start(Of(Scenaristes, "Le mot de passe"), Of());
+            Board(1, Scenaristes);
+            Destroyed(1, Scenaristes, 4);
+            Leaves(1, Invocation(1, Scenaristes));
+            CollectionAssert.Contains(_game.YellowBin(1), Scenaristes, "setup: the fifth");
+
+            _game.Choose(Scenaristes);
+            PutDown("Le mot de passe");
+            Board(1, Scenaristes);
+
+            Destroyed(1, Scenaristes, 4);
+        }
+
+        [Test]
+        public void CroisementDesEffluves_TurboCradozaureSavesMechaGranolaxFromTheDepartureOfHerField()
+        {
+            const string zozan = "Zozan Kebab"; // Spatial, as Mecha-Granolax
+            _game.Start(Of("Croisement des effluves", Seb), Of(Mecha, Turbo, zozan));
+            Board(1, Seb);
+            Board(2, Mecha);
+            Cards(2).FieldCard = (InGameFieldCard)Take(2, zozan);
+            _game.EndTurn();
+            Equip(Turbo, 2, Mecha);
+            _game.EndTurn();
+
+            PutDown("Croisement des effluves");
+
+            CollectionAssert.AreEqual(Of(Mecha), _game.Invocations(2));
+            CollectionAssert.AreEquivalent(Of(Turbo, zozan), _game.YellowBin(2));
+        }
+
+        [Test]
+        public void BebeTerreurNocturne_SendsBackTheOneOfTheOtherPlayer()
+        {
+            _game.Start(Of(Terreur), Of(Terreur));
+            PutDown(Terreur);
+            _game.EndTurn();
+
+            PutDown(Terreur);
+
+            CollectionAssert.Contains(_game.Hand(1), Terreur);
+            CollectionAssert.IsEmpty(_game.Invocations(1));
+            CollectionAssert.AreEqual(Of(Terreur), _game.Invocations(2));
+        }
+
+        [Test]
+        public void BebeTerreurNocturne_SendsBackTheOneOfTheOtherPlayer_AtTheStartOfItsTurn()
+        {
+            _game.Start(Of(Terreur), Of(Terreur));
+            Board(1, Terreur);
+            Board(2, Terreur);
+
+            _game.EndTurn();
+
+            CollectionAssert.IsEmpty(_game.Invocations(1));
+            CollectionAssert.AreEqual(Of(Terreur), _game.Invocations(2));
+        }
+
+        [Test]
+        public void AnInvocationOfTheOtherBoard_DoesNotAttackBecauseItsTwinIsOnThisOne()
+        {
+            _game.Start(Of(Karim), Of(Karim));
+            Board(1, Karim);
+            Board(2, Karim);
+            ToTurnThree();
+            _game.NextPhase();
+            var combat = _game.Resolve<ICombatService>();
+
+            combat.Attacker = Invocation(1, Karim);
+            Assert.IsTrue(combat.CanAttackerAttack());
+            combat.Attacker = Invocation(2, Karim);
+            Assert.IsFalse(combat.CanAttackerAttack());
+        }
+
+        [TestCase(true)]
+        [TestCase(false)]
+        public void MechaGranolax_TakesTheGranolaxBroughtBackFromTheYellowBin_NotItsTwin(bool twinFirst)
+        {
+            const string granolax = "Granolax";
+            _game.Start(Of(Youtube, granolax, Mecha), Of(granolax));
+            Board(2, granolax);
+            if (!twinFirst) Board(1, granolax);
+            PutDown(Youtube); // the twin, which never died
+            if (twinFirst) Board(1, granolax);
+            var back = Cards(1).InvocationCards.Single(card => card.CardOwner == JDG.Domain.CardOwner.Player1);
+            back.IncrementNumberDeaths();
+
+            PutDown(Mecha);
+
+            Assert.IsFalse(_game.Shown.Any(line => line.StartsWith("window") && line.Contains("Granolax, Granolax")), string.Join("\n", _game.Shown));
+            CollectionAssert.DoesNotContain(Cards(1).InvocationCards, back);
+            CollectionAssert.AreEquivalent(Of(granolax, Mecha), _game.Invocations(1));
+        }
+
+        [TestCase(1)]
+        [TestCase(2)]
+        public void MJCorrompu_ShowsThePileThatHoldsCards_WhenTheOtherIsEmpty(int empty)
+        {
+            _game.Start(Of("MJ corrompu"), Of());
+            Cards(empty).Deck.Clear();
+            var top = _game.Pile(3 - empty).Reverse().Take(5).ToArray();
+
+            _game.Say(empty == 1); // the empty pile, were it offered
+            PutDown("MJ corrompu");
+
+            var shown = _game.Shown.Single(); // no question before the window
+            StringAssert.StartsWith("window", shown);
+            CollectionAssert.IsEmpty(top.Where(title => !shown.Contains(title)), shown);
         }
     }
 }

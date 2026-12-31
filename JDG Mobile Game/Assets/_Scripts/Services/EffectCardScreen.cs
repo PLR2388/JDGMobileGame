@@ -166,7 +166,7 @@ public class EffectCardScreen : IEffectCardScreen
     /// EFFET jouées par l'adversaire ».
     /// </summary>
     private static IEnumerable<InGameInvocationCard> Affected(PlayerCards opponent) =>
-        opponent.InvocationCards.Where(invocation => invocation.IsAffectedByEffectCard || invocation.CancelEffect);
+        opponent.InvocationCards.Where(invocation => !invocation.IgnoresEffectCardsOfOpponent);
 
     /// <summary>The cards of both boards that an effect card of <paramref name="p"/> can destroy.</summary>
     private static IEnumerable<InGameCard> DestroyableCards(PlayerCards p, PlayerCards o) =>
@@ -182,7 +182,7 @@ public class EffectCardScreen : IEffectCardScreen
         return p.InvocationCards.Where(invocation =>
         {
             var (attack, defense) = inHand
-                ? Services.StarOrder.WithOneCardLessInHand(invocation)
+                ? invocation.StarsWithOneCardLessInHand
                 : (invocation.Attack, invocation.Defense);
             return attack >= atLeast || defense >= atLeast;
         });
@@ -273,6 +273,7 @@ public class EffectCardScreen : IEffectCardScreen
                     chosen =>
                     {
                         if (!p.Deck.Remove(chosen)) p.YellowCards.Remove(chosen);
+                        if (chosen is InGameInvocationCard fetched) Services.InvocationCardScreen.OnSentBackToHand(fetched);
                         p.HandCards.Add(chosen);
                     });
                 break;
@@ -289,6 +290,13 @@ public class EffectCardScreen : IEffectCardScreen
                 break;
 
             case DomainEffectAbilityName.LookAndOrderDeckCards:
+                // An empty pile is not offered: the card would be spent for nothing
+                if (p.Deck.Count == 0 || o.Deck.Count == 0)
+                {
+                    LookAndOrder(p.Deck.Count > 0 ? p : o, canvas);
+                    break;
+                }
+
                 _dialogs.ShowMessageBox(canvas, new MessageBoxOptions
                 {
                     Title = Text(LocalizationKeys.QUESTION_CHOICE_TITLE),
@@ -509,6 +517,9 @@ public class EffectCardScreen : IEffectCardScreen
                 everything.AddRange(p.InvocationCards);
                 everything.AddRange(Affected(o));
                 everything.AddRange(new InGameCard[] { p.FieldCard, o.FieldCard }.Where(each => each != null));
+                // Mecha-Granolax ignores the card, the equipment it wears does not: after the fields, for Turbo Cradozaure
+                // saves it from the departure of its own
+                everything.AddRange(o.InvocationCards.Except(Affected(o)).Select(each => each.EquipmentCard).Where(each => each != null));
                 everything.AddRange(p.EffectCards.Where(each => !ReferenceEquals(each, self)));
                 everything.AddRange(o.EffectCards.Where(each => !ReferenceEquals(each, self)));
                 foreach (var card in everything) DestroyByEffect(p, o, card);
@@ -786,7 +797,9 @@ public class EffectCardScreen : IEffectCardScreen
         // the board (field card, other invocations, hand) is worked out again
         var (ownStars, attackDivisor, defenseDivisor) = (invocation.OwnStars, invocation.AttackDivisor, invocation.DefenseDivisor);
         var steps = invocation.EffectSteps.ToList();
+        var receiver = invocation.Receiver; // L'Elfette and Sangoku give their stars « sur le terrain »: both boards
         from.InvocationCards.Remove(invocation);
+        invocation.Receiver = receiver;
         (invocation.OwnStars, invocation.AttackDivisor, invocation.DefenseDivisor) = (ownStars, attackDivisor, defenseDivisor);
         invocation.EffectSteps.AddRange(steps);
         to.InvocationCards.Add(invocation);

@@ -137,17 +137,17 @@ public class CardDrawService : ICardDrawService
     }
 
     /// <summary>
-    /// The chosen card goes from its zone to the hand, as a draw does: add to the hand, then remove from the
-    /// zone. No card is drawn.
+    /// The chosen card goes from its zone to the hand: out of the zone first, or the bonuses that count the hand
+    /// find it still in the yellow bin. No card is drawn.
     /// </summary>
     private static void FetchToHand(PlayerCards player, InGameCard card)
     {
         if (card == null)
             return;
 
-        player.HandCards.Add(card);
         if (!player.Deck.Remove(card))
             player.YellowCards.Remove(card);
+        player.HandCards.Add(card);
     }
 
     private PlayerCardManager GetCurrentPlayerCardManager()

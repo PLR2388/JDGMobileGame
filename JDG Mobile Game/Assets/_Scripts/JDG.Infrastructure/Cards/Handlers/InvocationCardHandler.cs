@@ -41,7 +41,7 @@ namespace JDG.Infrastructure.Cards.Handlers
             menuView.SetPutCardButtonText(localizationService.GetLocalizedValue(LocalizationKeys.BUTTON_PUT_CARD));
             var invocationCard = card as InGameInvocationCard;
             menuView.SetPutCardButtonInteractable(
-                invocationCard?.CanBeSummoned(playerCard) == true && playerCard.InvocationCards.Count < 4);
+                invocationCard?.CanBeSummoned(playerCard, cardCollectionProvider.GetOpponentPlayerCardCollection()) == true && playerCard.InvocationCards.Count < 4);
         }
 
         /// <summary>

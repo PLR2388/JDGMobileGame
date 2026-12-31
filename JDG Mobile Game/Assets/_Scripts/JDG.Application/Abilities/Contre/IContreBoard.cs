@@ -17,7 +17,7 @@ namespace JDG.Application.Abilities.Contre
         /// </summary>
         void SendToYellowBin(IInGameCard card);
 
-        /// <summary>A card on a board goes back to the hand of its owner.</summary>
+        /// <summary>A card on a board goes back to the hand of its owner; so does the equipment of an invocation (Assist' !).</summary>
         void ReturnToHand(IInGameCard card);
 
         /// <summary>

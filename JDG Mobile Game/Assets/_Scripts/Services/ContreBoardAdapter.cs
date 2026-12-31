@@ -62,7 +62,7 @@ namespace Services
             if (c is InGameInvocationCard invocation)
             {
                 var side = a.InvocationCards.Contains(invocation) ? a : b;
-                InvocationCardScreen.ReturnToHand(invocation, side, ReferenceEquals(side, a) ? b : a);
+                InvocationCardScreen.ReturnToHand(invocation, side, ReferenceEquals(side, a) ? b : a, equipmentToHand: true);
                 return;
             }
 
@@ -115,7 +115,11 @@ namespace Services
         public void LockAttackForDuel(IInGameInvocationCard invocation) =>
             ((InGameInvocationCard)invocation).AttackLockedForDuel = true;
 
-        public void ForbidPlayThisTurn(IInGameCard card) => _forbidden.Add(card);
+        public void ForbidPlayThisTurn(IInGameCard card)
+        {
+            _forbidden.Add(card);
+            if (card is InGameInvocationCard invocation) InvocationCardScreen.OnSentBackToHand(invocation); // Slime: it was being put down
+        }
 
         public bool IsPlayForbidden(IInGameCard card) => _forbidden.Contains(card);
 

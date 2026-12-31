@@ -219,9 +219,10 @@ namespace JDG.CardRules
 
             builder.Register(container => new CardCollectionService(container.Resolve<GameStateService>(), managers[0], managers[1]), Lifetime.Singleton)
                 .As<ICardCollectionService>().As<ICardCollectionProvider>();
+            // The factory of the menu (SharedServicesScope), which makes the cards of a real duel: it knows no collection of the scene
             builder.Register<ICardFactory>(container => new CardFactory(
                 container.Resolve<IEventBus>(),
-                container.Resolve<ICardCollectionProvider>(),
+                null,
                 container.Resolve<IAbilityProvider>(),
                 container.Resolve<IFieldAbilityProvider>(),
                 container.Resolve<IEquipmentAbilityProvider>(),
@@ -563,8 +564,7 @@ namespace JDG.CardRules
             Run("NextPhase", () =>
             {
                 _state.NextPhase();
-                var status = _statuses.GetCurrentPlayerStatus();
-                if (_state.CurrentPhase == JDG.Domain.Phase.Attack && status.BlockAttack) _state.SetPhase(JDG.Domain.Phase.End);
+                if (_state.CurrentPhase == JDG.Domain.Phase.Attack && _combat.IsAttackPhaseSkipped) _state.SetPhase(JDG.Domain.Phase.End);
                 _roundPresenter.AdaptUIToNextRound(true);
                 if (_state.CurrentPhase == JDG.Domain.Phase.End)
                 {

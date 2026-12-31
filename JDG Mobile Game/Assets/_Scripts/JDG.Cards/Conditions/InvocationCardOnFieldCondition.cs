@@ -17,14 +17,18 @@ public class InvocationCardOnFieldCondition : Condition
     /// </summary>
     protected readonly List<string> CardNames;
 
+    private readonly bool onEitherBoard;
+
     /// <summary>
     /// Initializes a new instance of the <see cref="InvocationCardOnFieldCondition"/> class.
     /// </summary>
     /// <param name="name">The unique name identifier of the condition.</param>
     /// <param name="description">A description that explains the condition.</param>
     /// <param name="cardNames">A list of names of the invocation cards to be checked for their presence on the field.</param>
-    public InvocationCardOnFieldCondition(ConditionName name, string description, List<string> cardNames)
+    /// <param name="onEitherBoard">The text says « le terrain »: the board of the other player counts too.</param>
+    public InvocationCardOnFieldCondition(ConditionName name, string description, List<string> cardNames, bool onEitherBoard = false)
     {
+        this.onEitherBoard = onEitherBoard;
         Name = name;
         Description = description;
         CardNames = cardNames;
@@ -35,8 +39,9 @@ public class InvocationCardOnFieldCondition : Condition
     /// </summary>
     /// <param name="playerCards">A collection of player cards to evaluate the condition against.</param>
     /// <returns><c>true</c> if any of the specified invocation cards are on the field; otherwise, <c>false</c>.</returns>
-    public override bool CanBeSummoned(IPlayerCardCollection playerCards)
+    public override bool CanBeSummoned(IPlayerCardCollection playerCards, IPlayerCardCollection opponentCards)
     {
-        return playerCards.InvocationCards.Any(card => CardNames.Contains(card.Title));
+        return playerCards.InvocationCards.Any(card => CardNames.Contains(card.Title))
+            || (onEitherBoard && opponentCards.InvocationCards.Any(card => CardNames.Contains(card.Title)));
     }
 }
