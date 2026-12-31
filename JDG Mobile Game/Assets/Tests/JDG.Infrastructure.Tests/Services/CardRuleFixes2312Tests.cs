@@ -1172,6 +1172,27 @@ namespace JDG.Infrastructure.Tests.Services
             CollectionAssert.AreEquivalent(Of(JeuPourri, "Player"), _game.Targets(Karim), "the one of Fatalité, were it to attack twice");
         }
 
+        // The life stars are not another card: « ne peuvent pas attaquer d'autre carte que celle-ci » does not protect them
+        [TestCase("Alpha Man")]
+        [TestCase("La Petite Fille")]
+        [TestCase("Tentacules")]
+        public void Fatalite_AttacksThePlayer_OverACardThatDrawsTheAttacks(string title)
+        {
+            _game.Start(Of("Fatalité", Karim, Seb), Of(title, JeuPourri));
+            Board(1, Karim, Seb);
+            ToTurnThree();
+            Board(2, title, JeuPourri);
+            _game.Resolve<IPlayerService>().SetHealth(JDG.Domain.CardOwner.Player2, 4.5f);
+            CollectionAssert.AreEqual(Of(title), _game.Targets(Karim), "without Fatalité");
+            PutDown("Fatalité");
+            CollectionAssert.AreEquivalent(Of(title, "Player"), _game.Targets(Karim));
+
+            Attack(Karim, "Player");
+
+            Assert.AreEqual(2f, _game.Life(2));
+            CollectionAssert.AreEqual(Of(title), _game.Targets(Seb), "Fatalité is for one invocation");
+        }
+
         // ---- 12. the official FAQ of 2018 and the authors' videos -------------------------------------------------
 
         private const string Dresseur = "Dresseur de Bidulmon"; // 2/2, Japan
@@ -1300,6 +1321,93 @@ namespace JDG.Infrastructure.Tests.Services
             Leaves(1, own);
 
             Assert.AreEqual((attack, defence), (twin.Attack, twin.Defense), "the other one of the same title got nothing");
+        }
+
+        [Test]
+        public void TheStarsGiven_AreSharedBetweenSeveralInvocations_InSeveralGoes()
+        {
+            _game.Start(Of(Elfette, Pyro), Of(Juron));
+            Board(1, Elfette, Pyro);
+            Board(2, Juron);
+            var pyro = StarsOf(1, Pyro);
+            var juron = StarsOf(2, Juron);
+
+            _game.Choose(Pyro);
+            _game.Press("1", "0");
+            Assert.IsTrue(_game.UseAction(Elfette));
+
+            Assert.IsTrue(_game.Shown.Any(line => line.Contains("[2 | 1 | 0]")), string.Join("\n", _game.Shown));
+            Assert.AreEqual((pyro.Item1 + 1f, pyro.Item2), StarsOf(1, Pyro));
+            Assert.AreEqual((1f, 2f), StarsOf(1, Elfette));
+
+            ToTurnThree();
+            _game.Choose(Juron);
+            _game.Press("1", "2");
+            Assert.IsTrue(_game.UseAction(Elfette), "stars left, on a later turn");
+
+            Assert.IsTrue(_game.Shown.Any(line => line.Contains("[1 | 0]")), string.Join("\n", _game.Shown));
+            Assert.AreEqual((juron.Item1 + 1f, juron.Item2 + 2f), StarsOf(2, Juron));
+            Assert.AreEqual((pyro.Item1 + 1f, pyro.Item2), StarsOf(1, Pyro));
+            Assert.AreEqual((0f, 0f), StarsOf(1, Elfette));
+            Assert.IsFalse(_game.UseAction(Elfette), "nothing left to give");
+
+            Leaves(1, Invocation(1, Elfette));
+
+            Assert.AreEqual(pyro, StarsOf(1, Pyro));
+            Assert.AreEqual(juron, StarsOf(2, Juron));
+        }
+
+        [Test]
+        public void TheStarsGiven_ToAnInvocationThatLeavesTheBoard_AreLost_EvenWhenItComesBack()
+        {
+            const string soul = "Jean-Marc Soul"; // 1/1, Rpg: back to the hand each time
+            _game.Start(Of(Elfette, soul), Of());
+            Board(1, Elfette, soul);
+            _game.Press("1", "1");
+            Assert.IsTrue(_game.UseAction(Elfette));
+            Assert.AreEqual((2f, 2f), StarsOf(1, soul));
+
+            Leaves(1, Invocation(1, soul));
+            CollectionAssert.Contains(_game.Hand(1), soul);
+            PutDown(soul);
+
+            Assert.AreEqual((1f, 1f), StarsOf(1, soul));
+            Assert.AreEqual((1f, 1f), StarsOf(1, Elfette), "it does not get them back");
+            _game.Press("1", "1");
+            Assert.IsTrue(_game.UseAction(Elfette), "it can give the ones left");
+            Assert.AreEqual((2f, 2f), StarsOf(1, soul));
+        }
+
+        [Test]
+        public void TheStarsGiven_AreKeptByAReceiverThatChangesSide()
+        {
+            _game.Start(Of(Youtube), Of(Pyro, Elfette));
+            Board(2, Elfette, Pyro);
+            var (attack, defence) = StarsOf(2, Pyro);
+            _game.EndTurn();
+            _game.Press("2", "1");
+            Assert.IsTrue(_game.UseAction(Elfette));
+            _game.EndTurn();
+
+            _game.Choose(Pyro);
+            PutDown(Youtube);
+
+            Assert.AreEqual((attack + 2f, defence + 1f), StarsOf(1, Pyro));
+        }
+
+        [Test]
+        public void TheStarsGiven_NoneAtAll_ChangesNothing()
+        {
+            _game.Start(Of(Elfette, Pyro), Of());
+            Board(1, Elfette, Pyro);
+            var before = StarsOf(1, Pyro);
+            _game.Press("0", "0");
+
+            Assert.IsTrue(_game.UseAction(Elfette));
+
+            Assert.AreEqual(before, StarsOf(1, Pyro));
+            Assert.AreEqual((2f, 2f), StarsOf(1, Elfette));
+            Assert.IsTrue(_game.UseAction(Elfette), "it still has them all");
         }
 
         [Test]
@@ -1504,7 +1612,7 @@ namespace JDG.Infrastructure.Tests.Services
         }
 
         [Test]
-        public void CroisementDesEffluves_TurboCradozaureSavesMechaGranolaxFromTheDepartureOfHerField()
+        public void CroisementDesEffluves_DestroysTurboCradozaureAndTheField_MechaGranolaxStays()
         {
             const string zozan = "Zozan Kebab"; // Spatial, as Mecha-Granolax
             _game.Start(Of("Croisement des effluves", Seb), Of(Mecha, Turbo, zozan));

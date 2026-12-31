@@ -517,8 +517,7 @@ public class EffectCardScreen : IEffectCardScreen
                 everything.AddRange(p.InvocationCards);
                 everything.AddRange(Affected(o));
                 everything.AddRange(new InGameCard[] { p.FieldCard, o.FieldCard }.Where(each => each != null));
-                // Mecha-Granolax ignores the card, the equipment it wears does not: after the fields, for Turbo Cradozaure
-                // saves it from the departure of its own
+                // Mecha-Granolax ignores the card, the equipment it wears does not
                 everything.AddRange(o.InvocationCards.Except(Affected(o)).Select(each => each.EquipmentCard).Where(each => each != null));
                 everything.AddRange(p.EffectCards.Where(each => !ReferenceEquals(each, self)));
                 everything.AddRange(o.EffectCards.Where(each => !ReferenceEquals(each, self)));
@@ -661,7 +660,8 @@ public class EffectCardScreen : IEffectCardScreen
     /// stays where it is: the equipment is detached and goes to the yellow bin of its owner, as in combat (CombatService.Spare).
     /// Every other card goes through <see cref="SendToYellowBin"/>. Sacrifices, discards and the turn-end sweep do not use it.
     /// </summary>
-    internal void DestroyByEffect(PlayerCards a, PlayerCards b, InGameCard card)
+    /// <param name="byEffectCard">An effect card of the player of <paramref name="a"/> does it; false: a Contre card.</param>
+    internal void DestroyByEffect(PlayerCards a, PlayerCards b, InGameCard card, bool byEffectCard = true)
     {
         if (card is InGameInvocationCard invocation && invocation.EquipmentCard is { } equipment
             && equipment.ModernEquipmentAbilities != null
@@ -672,7 +672,7 @@ public class EffectCardScreen : IEffectCardScreen
             return;
         }
 
-        SendToYellowBin(a, b, card);
+        SendToYellowBin(a, b, card, byEffectCard);
     }
 
     /// <summary>
@@ -692,9 +692,11 @@ public class EffectCardScreen : IEffectCardScreen
     /// An invocation: its equipment is taken off first, then out of InvocationCards. A field card: FieldCard set to null. An effect card: its undo runs first.
     /// An equipment card: its OnUnequip abilities run, then the invocation lets go of it.
     /// </summary>
-    internal void SendToYellowBin(PlayerCards a, PlayerCards b, InGameCard card)
+    /// <param name="byEffectCard">An effect card of the player of <paramref name="a"/> does it; false: a Contre card.</param>
+    internal void SendToYellowBin(PlayerCards a, PlayerCards b, InGameCard card, bool byEffectCard = true)
     {
         PlayerCards effectSide = null, effectOther = null; // F67: the side Convocation au lycée left
+        if (card is InGameInvocationCard dying) dying.DiedWithoutBonusEffect = !dying.HasBonusEffect;
         foreach (var side in new[] { a, b })
         {
             var other = ReferenceEquals(side, a) ? b : a;
@@ -717,10 +719,12 @@ public class EffectCardScreen : IEffectCardScreen
                 case InGameFieldCard field:
                     if (ReferenceEquals(side.FieldCard, field))
                     {
-                        // F67: the invocations of its side that the field names leave with it
-                        var taken = InvocationsNamedBy(field, side);
+                        // F67: the invocations of its side that the field names leave with it, but Mecha-Granolax when an
+                        // effect card of the other player destroys the field
+                        var taken = InvocationsNamedBy(field, side)
+                            .Where(each => !byEffectCard || ReferenceEquals(side, a) || !each.IgnoresEffectCardsOfOpponent).ToList();
                         side.FieldCard = null;
-                        foreach (var leaving in taken) DestroyByEffect(a, b, leaving);
+                        foreach (var leaving in taken) DestroyByEffect(a, b, leaving, byEffectCard);
                     }
                     break;
                 case InGameEquipmentCard equipment:
@@ -801,9 +805,13 @@ public class EffectCardScreen : IEffectCardScreen
         // the board (field card, other invocations, hand) is worked out again
         var (ownStars, attackDivisor, defenseDivisor) = (invocation.OwnStars, invocation.AttackDivisor, invocation.DefenseDivisor);
         var steps = invocation.EffectSteps.ToList();
-        var receiver = invocation.Receiver; // L'Elfette and Sangoku give their stars « sur le terrain »: both boards
+        var arrivedBySpecialSummon = invocation.ArrivedBySpecialSummon;
+        var starsGiven = invocation.StarsGiven.ToList(); // L'Elfette and Sangoku give their stars « sur le terrain »: both boards
+        var stay = invocation.Stay;
         from.InvocationCards.Remove(invocation);
-        invocation.Receiver = receiver;
+        invocation.ArrivedBySpecialSummon = arrivedBySpecialSummon;
+        invocation.StarsGiven.AddRange(starsGiven);
+        invocation.Stay = stay;
         (invocation.OwnStars, invocation.AttackDivisor, invocation.DefenseDivisor) = (ownStars, attackDivisor, defenseDivisor);
         invocation.EffectSteps.AddRange(steps);
         to.InvocationCards.Add(invocation);

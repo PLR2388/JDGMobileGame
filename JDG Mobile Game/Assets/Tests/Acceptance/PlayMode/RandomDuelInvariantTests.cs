@@ -176,7 +176,7 @@ namespace JDG.Acceptance.PlayMode
                 if (Has(card, "BaseAttack") && ((float)Read(card, "Attack") != (float)Read(card, "BaseAttack") || (float)Read(card, "Defense") != (float)Read(card, "BaseDefense")))
                     Fail($"{Described(card)} in {place}, printed {Read(card, "BaseAttack")}/{Read(card, "BaseDefense")}");
                 if (Has(card, "BaseAttack")) CheckTheFamilies(card, null, null);
-                foreach (var flag in new[] { "IsControlled", "IsAttackBlocked", "CancelEffect", "CantBeAttack", "CanDirectAttack", "Aggro" })
+                foreach (var flag in new[] { "IsControlled", "IsAttackBlocked", "CancelEffect", "ArrivedBySpecialSummon", "CantBeAttack", "CanDirectAttack", "Aggro" })
                     if (Has(card, flag) && (bool)Read(card, flag)) Fail($"{TitleOf(card)} keeps {flag} in {place}");
             }
 
@@ -309,7 +309,7 @@ namespace JDG.Acceptance.PlayMode
             var (mine, theirs, myLife, theirLife) = IsTurnOfPlayerOne() ? (_one, _two, _lifeOne, _lifeTwo) : (_two, _one, _lifeTwo, _lifeOne);
             var (attack, defense) = ((float)Read(attacker, "Attack"), isDirect ? 0f : (float)Read(target, "Defense"));
             bool Wears(object card, string equipment) => TitleOf(Read(card, "EquipmentCard")) == equipment;
-            bool IsImmune(object card) => Wears(card, "Hypno-boobs") || (TitleOf(card) == "Jean-Louis La Chaussette" && !(bool)Read(card, "CancelEffect"));
+            bool IsImmune(object card) => Wears(card, "Hypno-boobs") || (TitleOf(card) == "Jean-Louis La Chaussette" && (bool)Read(card, "HasBonusEffect"));
             // Turbo Cradozaure leaves in the place of the card, and its player loses nothing; the two others save the card, and the stars of the defender only
             var (attackerIsSaved, targetIsSaved) = (Wears(attacker, "Turbo Cradozaure") && attack <= defense,
                 !isDirect && (Wears(target, "Turbo Cradozaure") || IsImmune(target)) && attack >= defense);

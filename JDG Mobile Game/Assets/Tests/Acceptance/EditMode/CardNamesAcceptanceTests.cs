@@ -41,6 +41,8 @@ namespace JDG.Acceptance.EditMode
             ("Merde magique en plastique rose", "EquipmentAbilities", new[] { "Earn1ATKAnd1DEF" }),
             // The 2.1.1 asset had no ability; its text fetches Canard-signal, playable since 2.2 (owner, 2026-12-30)
             ("Inspecteur Magret", "Abilities", new[] { "GetCanardSignal" }),
+            // The 2.1.1 asset had no ability; its text cancels the bonus effect of the invocation that wears it
+            ("Un bon tuyau", "EquipmentAbilities", new[] { "CancelInvocationAbility" }),
         };
 
         [Test]

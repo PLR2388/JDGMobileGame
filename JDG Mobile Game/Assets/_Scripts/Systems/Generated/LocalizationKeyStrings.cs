@@ -154,5 +154,8 @@ public static class LocalizationKeyStrings
         { LocalizationKeys.CONTRE_REASON_PROTECTOR_CHOICE, "CONTRE_REASON_PROTECTOR_CHOICE" },
         { LocalizationKeys.CONTRE_HANDOFF_YOUR_TURN, "CONTRE_HANDOFF_YOUR_TURN" },
         { LocalizationKeys.WARNING_CARD_STAYS_IN_HAND_MESSAGE, "WARNING.CARD_STAYS_IN_HAND_MESSAGE" },
+        { LocalizationKeys.CARD_NO_BONUS_EFFECT, "CARD_NO_BONUS_EFFECT" },
+        { LocalizationKeys.QUESTION_GIVE_ATK_MESSAGE, "QUESTION.GIVE_ATK_MESSAGE" },
+        { LocalizationKeys.QUESTION_GIVE_DEF_MESSAGE, "QUESTION.GIVE_DEF_MESSAGE" },
     };
 }

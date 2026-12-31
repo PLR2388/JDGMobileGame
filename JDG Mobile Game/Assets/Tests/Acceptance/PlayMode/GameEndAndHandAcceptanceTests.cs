@@ -363,6 +363,38 @@ namespace JDG.Acceptance.PlayMode
         }
 
         [UnityTest, Timeout(180000)]
+        public IEnumerator test_AnInvocationWithoutItsBonusEffect_IsGreyOnTheBoard_AndItsBigPictureSaysSo()
+        {
+            yield return EnterBoardWithTouches();
+            var invocation = MoveFromDeckToBoard();
+            yield return LayTheCards();
+            var card = CardOnTheBoard(invocation);
+            Color Drawn() => card.GetComponent<MeshRenderer>().material.color;
+            string[] Said() => BigCard().GetComponentsInChildren(FindType("TMPro.TextMeshProUGUI"))
+                .Select(text => (string)text.GetType().GetProperty("text").GetValue(text)).ToArray();
+            yield return null;
+            Assert.AreEqual(Color.white, Drawn());
+            LongPress(card.transform.position);
+            Assert.IsTrue(BigCard().activeSelf, "setup: no big picture");
+            CollectionAssert.IsEmpty(Said());
+
+            var mark = invocation.GetType().GetProperty("ArrivedBySpecialSummon");
+            mark.SetValue(invocation, true);
+            yield return null;
+            Assert.Less(Drawn().grayscale, 0.7f, "drawn as any other invocation");
+            BigCard().SetActive(false);
+            LongPress(card.transform.position);
+            CollectionAssert.AreEqual(new[] { "Sans effet bonus" }, Said());
+
+            mark.SetValue(invocation, false);
+            yield return null;
+            Assert.AreEqual(Color.white, Drawn());
+            BigCard().SetActive(false);
+            LongPress(card.transform.position);
+            CollectionAssert.IsEmpty(Said());
+        }
+
+        [UnityTest, Timeout(180000)]
         public IEnumerator test_TapWhereAnEquipmentCoversItsInvocation_ReachesTheInvocation()
         {
             yield return EnterBoardWithTouches();

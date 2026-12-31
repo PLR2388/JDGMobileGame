@@ -64,6 +64,23 @@ namespace JDG.Infrastructure.Cards
             }
         }
 
+        /// <summary>
+        /// Another card put the invocation on the board: it has no bonus effect as long as it stays there, a change of side
+        /// included (rule sheet, « invocation spéciale »).
+        /// </summary>
+        public bool ArrivedBySpecialSummon { get; set; }
+
+        /// <summary>
+        /// What the text of the card does applies. Its conditions to stay on the board apply without it.
+        /// </summary>
+        public bool HasBonusEffect => !ArrivedBySpecialSummon && !CancelEffect;
+
+        /// <summary>
+        /// The card had no bonus effect when it left the board for the yellow bin: what its text says of its destruction does
+        /// not happen. Asked there, once its equipment and its special summon are gone.
+        /// </summary>
+        public bool DiedWithoutBonusEffect { get; set; }
+
         public bool CanDirectAttack { get; set; }
 
         public bool CantBeAttack { get; set; }
@@ -223,11 +240,17 @@ namespace JDG.Infrastructure.Cards
         public float Defense { get; set; }
 
         /// <summary>
-        /// This represent the card that receive the power from this card
-        /// only use for L'elfette and Sangoku right now that give their
-        /// atk and def
+        /// The stars the card gave to other invocations (L'Elfette, Sangoku): who got them, in which of its stays on the
+        /// board, and how many. They stay given when that card leaves; the giver has them again when it leaves the board.
         /// </summary>
-        public InGameInvocationCard Receiver { get; set; }
+        public List<(InGameInvocationCard Receiver, int Stay, int Attack, int Defense)> StarsGiven { get; } =
+            new List<(InGameInvocationCard Receiver, int Stay, int Attack, int Defense)>();
+
+        /// <summary>
+        /// Another number for each stay of the card on the boards: the stars it was given in one are lost with it. A change of
+        /// side goes on with the same stay.
+        /// </summary>
+        public int Stay { get; set; }
 
         /// <summary>
         /// Resets the card to its initial state.
@@ -331,8 +354,8 @@ namespace JDG.Infrastructure.Cards
 
         public bool IsAffectedByEffectCard { get; set; } = true;
 
-        /// <summary>« Insensible aux cartes EFFET jouées par l'adversaire » (Mecha-Granolax), while its effects are not cancelled.</summary>
-        public bool IgnoresEffectCardsOfOpponent => !IsAffectedByEffectCard && !CancelEffect;
+        /// <summary>« Insensible aux cartes EFFET jouées par l'adversaire » (Mecha-Granolax), while it has its bonus effect.</summary>
+        public bool IgnoresEffectCardsOfOpponent => !IsAffectedByEffectCard && HasBonusEffect;
 
         public int RemainedAttackThisTurn => remainedAttackThisTurn;
 

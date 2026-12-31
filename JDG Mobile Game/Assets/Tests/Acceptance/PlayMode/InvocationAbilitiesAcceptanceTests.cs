@@ -382,8 +382,28 @@ namespace JDG.Acceptance.PlayMode
                         {
                             CheckWindow(Sangoku, new List<string> { Fisti }, failures);
                             yield return Choose(Sangoku, Fisti, failures);
+                            yield return WaitForQuestions("Combien d'étoiles d'ATQ donner à Fisti ? Il en reste 2.");
+                            CheckButtonsSideBySide("Combien d'étoiles d'ATQ donner à Fisti ? Il en reste 2.", 3, failures);
+                            yield return AnswerStars(Sangoku, "Combien d'étoiles d'ATQ donner à Fisti ? Il en reste 2.", "1", failures);
+                            yield return AnswerStars(Sangoku, "Combien d'étoiles de DEF donner à Fisti ? Il en reste 2.", "0", failures);
                         }
                     }
+
+                    CheckStat("Sangoku gave one star", fisti, "attack", 3.5f, failures);
+                    CheckStat("Sangoku gave one star", fisti, "defence", 2.5f, failures);
+                    CheckStat("Sangoku gave one star", sangoku, "attack", 1f, failures);
+                    CheckStat("Sangoku gave one star", sangoku, "defence", 2f, failures);
+
+                    // The rest can be given in another go.
+                    yield return Touch(sangoku, failures);
+                    CheckSpecialButton(Sangoku, true, failures);
+                    PressSpecialButton();
+                    yield return WaitForQuestions(QuestionTransfer);
+                    yield return AnswerYes(Sangoku, QuestionTransfer, failures);
+                    yield return WaitForWindow(Sangoku, failures);
+                    if (_window != null) yield return Choose(Sangoku, Fisti, failures);
+                    yield return AnswerStars(Sangoku, "Combien d'étoiles d'ATQ donner à Fisti ? Il en reste 1.", "1", failures);
+                    yield return AnswerStars(Sangoku, "Combien d'étoiles de DEF donner à Fisti ? Il en reste 2.", "2", failures);
 
                     yield return WaitUntil(() => Mathf.Approximately(StatOf(fisti, "GetCurrentAttack"), 4.5f), SettleSeconds);
                     CheckStat("Sangoku gave its stars", fisti, "attack", 4.5f, failures);
@@ -818,6 +838,44 @@ namespace JDG.Acceptance.PlayMode
                 yield return Frames(2);
                 _questions = Questions(text);
             }
+        }
+
+        private static void CheckButtonsSideBySide(string question, int count, List<string> failures)
+        {
+            var box = Questions(question).FirstOrDefault();
+            var edges = box == null ? new List<Vector3[]>() : box.GetComponentInParent<Canvas>().GetComponentsInChildren<Button>()
+                .Where(button => button.name.EndsWith("Button") && button.transform.parent == box.transform.parent)
+                .Select(button =>
+                {
+                    var corners = new Vector3[4];
+                    ((RectTransform)button.transform).GetWorldCorners(corners);
+                    return corners;
+                }).OrderBy(corners => corners[0].x).ToList();
+            if (edges.Count != count) failures.Add($"\"{question}\": {edges.Count} buttons, expected {count}");
+            for (var i = 1; i < edges.Count; i++)
+            {
+                var covered = edges[i - 1][2].x - edges[i][0].x;
+                if (covered > 0.01f * (edges[i][2].x - edges[i][0].x)) failures.Add($"\"{question}\": button {i + 1} covers button {i}");
+            }
+        }
+
+        /// <summary>How many stars to give: the button is the number, "2", "1" or "0" (the box takes no tap just after it opens).</summary>
+        private IEnumerator AnswerStars(string label, string question, string number, List<string> failures)
+        {
+            yield return WaitForQuestions(question);
+            yield return new WaitForSecondsRealtime(0.5f);
+            var box = Questions(question).FirstOrDefault();
+            var buttons = box == null ? new List<Button>() : box.GetComponentInParent<Canvas>().GetComponentsInChildren<Button>()
+                .Where(button => button.GetComponentsInChildren(FindType("TMPro.TMP_Text"))
+                    .Any(text => (string)text.GetType().GetProperty("text").GetValue(text) == number)).ToList();
+            if (buttons.Count != 1)
+            {
+                failures.Add($"{label}: {buttons.Count} buttons \"{number}\" under \"{question}\"");
+                yield break;
+            }
+
+            buttons[0].onClick.Invoke();
+            yield return Frames(2);
         }
 
         /// <summary>Answers "Oui": the click of PositiveButton under the same message box as the question.</summary>

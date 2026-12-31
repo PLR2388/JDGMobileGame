@@ -320,16 +320,17 @@ public class CombatService : ICombatService
             }
             else
             {
-                bool shouldAddPlayer = opponentHasNoInvocation || DirectAttackCardFor(attacker, attackerCards) != null;
-                if (shouldAddPlayer)
+                if (opponentHasNoInvocation)
                 {
                     validTargets.Add(opponentCards.Player);
                 }
             }
         }
 
+        // Over a card that draws the attacks too: the player is not another card
         // Phase 137: Add null check for Player entity
-        if (opponentCards.Player != null && attacker.CanDirectAttack && !validTargets.Contains(opponentCards.Player))
+        if (opponentCards.Player != null && !validTargets.Contains(opponentCards.Player)
+            && (attacker.CanDirectAttack || DirectAttackCardFor(attacker, attackerCards) != null))
         {
             validTargets.Add(opponentCards.Player);
         }
@@ -384,7 +385,7 @@ public class CombatService : ICombatService
         if (_attacker == null)
             return false;
 
-        if (_attacker.CancelEffect)
+        if (!_attacker.HasBonusEffect)
             return false;
 
         // F60: the screen says whether the action can be used now
@@ -663,6 +664,8 @@ public class CombatService : ICombatService
         var home = HomeOf(deadCard, ownerCards, opponentCards);
         if (home.YellowCards.Contains(deadCard))
             return false;
+
+        deadCard.DiedWithoutBonusEffect = !deadCard.HasBonusEffect; // before the equipment that cancelled it leaves
 
         // Handle equipment removal
         var equipmentCard = deadCard.EquipmentCard;

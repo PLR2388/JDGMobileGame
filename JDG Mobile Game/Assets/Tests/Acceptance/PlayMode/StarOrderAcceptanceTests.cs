@@ -205,6 +205,8 @@ namespace JDG.Acceptance.PlayMode
                         {
                             CheckWindow(Sangoku, new List<string> { Fisti }, failures);
                             yield return Choose(Sangoku, Fisti, failures);
+                            yield return AnswerStars(Sangoku, "Combien d'étoiles d'ATQ donner à Fisti ? Il en reste 2.", "2", failures);
+                            yield return AnswerStars(Sangoku, "Combien d'étoiles de DEF donner à Fisti ? Il en reste 2.", "2", failures);
                         }
                     }
 
@@ -864,6 +866,25 @@ namespace JDG.Acceptance.PlayMode
                 yield return Frames(2);
                 _questions = Questions(text);
             }
+        }
+
+        /// <summary>How many stars to give: the button is the number, "2", "1" or "0" (the box takes no tap just after it opens).</summary>
+        private IEnumerator AnswerStars(string label, string question, string number, List<string> failures)
+        {
+            yield return WaitForQuestions(question);
+            yield return new WaitForSecondsRealtime(0.5f);
+            var box = Questions(question).FirstOrDefault();
+            var buttons = box == null ? new List<Button>() : box.GetComponentInParent<Canvas>().GetComponentsInChildren<Button>()
+                .Where(button => button.GetComponentsInChildren(FindType("TMPro.TMP_Text"))
+                    .Any(text => (string)text.GetType().GetProperty("text").GetValue(text) == number)).ToList();
+            if (buttons.Count != 1)
+            {
+                failures.Add($"{label}: {buttons.Count} buttons \"{number}\" under \"{question}\"");
+                yield break;
+            }
+
+            buttons[0].onClick.Invoke();
+            yield return Frames(2);
         }
 
         /// <summary>Answers "Oui": the click of PositiveButton under the same message box as the question.</summary>

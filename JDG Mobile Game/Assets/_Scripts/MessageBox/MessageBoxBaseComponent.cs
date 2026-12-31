@@ -1,3 +1,4 @@
+using System.Linq;
 using JDG.Application.Services;
 using TMPro;
 using UnityEngine;
@@ -76,8 +77,10 @@ public static class MessageBoxBaseComponentExtensions
         SetTitleText(newGameObject, config.Title);
         var box = config as MessageBoxConfig;
         ConfigureButton(newGameObject, MessageBoxBaseComponentConstants.PositiveButton, config.ShowPositiveButton, LocalizationKeys.BUTTON_YES, box?.PositiveButtonText);
-        ConfigureButton(newGameObject, MessageBoxBaseComponentConstants.OkButton, config.ShowOkButton, LocalizationKeys.BUTTON_OK);
+        ConfigureButton(newGameObject, MessageBoxBaseComponentConstants.OkButton, config.ShowOkButton, LocalizationKeys.BUTTON_OK, box?.OkButtonText);
         ConfigureButton(newGameObject, MessageBoxBaseComponentConstants.NegativeButton, config.ShowNegativeButton, LocalizationKeys.BUTTON_NO, box?.NegativeButtonText);
+
+        if (config.ShowPositiveButton && config.ShowOkButton && config.ShowNegativeButton) ShareTheRow(newGameObject);
 
         // Alone, "Oui" or "Non" stands in the middle, where "Ok" does
         if (config.ShowOkButton || config.ShowPositiveButton == config.ShowNegativeButton) return;
@@ -85,6 +88,24 @@ public static class MessageBoxBaseComponentExtensions
         FindChildTransform(newGameObject, only).localPosition = FindChildTransform(newGameObject, MessageBoxBaseComponentConstants.OkButton).localPosition;
     }
     
+    /// <summary>The three buttons side by side, over the width that "Oui" and "Non" fill: at their own size "Ok" covers a part of both.</summary>
+    private static void ShareTheRow(GameObject window)
+    {
+        var buttons = new[] { MessageBoxBaseComponentConstants.PositiveButton, MessageBoxBaseComponentConstants.OkButton, MessageBoxBaseComponentConstants.NegativeButton }
+            .Select(name => (RectTransform)FindChildTransform(window, name)).ToArray();
+        var left = buttons[0].localPosition.x + buttons[0].rect.xMin * buttons[0].localScale.x;
+        var right = buttons[2].localPosition.x + buttons[2].rect.xMax * buttons[2].localScale.x;
+        var width = (right - left) / buttons.Length;
+        for (var i = 0; i < buttons.Length; i++)
+        {
+            var button = buttons[i];
+            button.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, width / button.localScale.x);
+            var place = button.localPosition;
+            place.x = left + width * i - button.rect.xMin * button.localScale.x;
+            button.localPosition = place;
+        }
+    }
+
     /// <summary>
     /// Sets the title text for a UI element within the provided game object.
     /// </summary>

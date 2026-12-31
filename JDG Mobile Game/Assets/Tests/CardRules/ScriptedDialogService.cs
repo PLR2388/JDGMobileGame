@@ -17,6 +17,7 @@ namespace JDG.CardRules
     {
         private readonly Queue<string[]> _windows = new Queue<string[]>();
         private readonly Queue<bool> _answers = new Queue<bool>();
+        private readonly Queue<string> _buttons = new Queue<string>();
         private readonly List<string> _shown = new List<string>();
         private readonly List<string> _errors;
         private readonly Func<Guid, string> _titleOfId;
@@ -46,11 +47,18 @@ namespace JDG.CardRules
             _answers.Enqueue(yes);
         }
 
+        /// <summary>Queues the button to press in the next question whose buttons have names of their own.</summary>
+        public void Press(string button)
+        {
+            _buttons.Enqueue(button);
+        }
+
         /// <summary>Forgets the queued answers and the recorded dialogs.</summary>
         public void Reset()
         {
             _windows.Clear();
             _answers.Clear();
+            _buttons.Clear();
             _shown.Clear();
         }
 
@@ -134,8 +142,22 @@ namespace JDG.CardRules
         /// <inheritdoc />
         public void ShowMessageBox(object canvas, MessageBoxOptions options)
         {
-            var named = options.PositiveButtonText == null ? "" : $" [{options.PositiveButtonText} | {options.NegativeButtonText}]";
+            var buttons = new[]
+            {
+                (Shown: options.ShowPositiveButton, Name: options.PositiveButtonText, Act: options.OnPositive),
+                (Shown: options.ShowOkButton, Name: options.OkButtonText, Act: options.OnOk),
+                (Shown: options.ShowNegativeButton, Name: options.NegativeButtonText, Act: options.OnNegative)
+            }.Where(button => button.Shown && button.Name != null).ToList();
+            var named = options.PositiveButtonText == null ? "" : $" [{string.Join(" | ", buttons.Select(button => button.Name))}]";
             _shown.Add($"message \"{options.Title}\": \"{options.Message}\"{named}");
+            if (buttons.Count > 0 && _buttons.Count > 0)
+            {
+                var wanted = _buttons.Dequeue();
+                if (buttons.All(button => button.Name != wanted)) _errors.Add($"message \"{options.Message}\": no button {wanted}");
+                else buttons.First(button => button.Name == wanted).Act?.Invoke();
+                return;
+            }
+
             if (options.ShowPositiveButton || options.ShowNegativeButton)
             {
                 var action = NextAnswer() ? options.OnPositive : options.OnNegative;

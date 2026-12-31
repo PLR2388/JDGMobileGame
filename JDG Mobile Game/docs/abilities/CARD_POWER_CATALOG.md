@@ -224,7 +224,7 @@ This document catalogs all abilities, powers, and synergies in the JDG Trading C
 | Merde tournoyante en plastique bleu | Earn1ATKAnd1DEF | Multiplie par 2 l'ATQ et divise par 2 la DEF de l'INVOCATION |
 | Petite culotte | EarnOneQuarterDEFPerHandCards | \xC9quiper cette carte \xE0 une INVOCATION permet de lui |
 | Turbo Cradozaure | Earn1ATKAndMinus1DEF, Loose2ATK | L'INVOCATION \xE9quip\xE9e obtient la capacit\xE9 de pouvoir |
-| Un bon tuyau | None | Annule l'effet bonus de la carte INVOCATION \xE9quip\xE9e. |
+| Un bon tuyau | CancelInvocationAbility | Annule l'effet bonus de la carte INVOCATION \xE9quip\xE9e. |
 
 ## Field Cards
 

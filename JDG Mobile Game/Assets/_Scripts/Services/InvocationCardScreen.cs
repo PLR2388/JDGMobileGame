@@ -20,7 +20,7 @@ namespace Services
     /// The rules are those of the classes of the release 2.1.1 (Units/Invocation/Ability/*).
     ///
     /// It keeps no state outside the cards: the bonuses that depend on the board are stored in
-    /// InGameInvocationCard.AuraAttack / AuraDefense, the card that received stars in InGameInvocationCard.Receiver.
+    /// InGameInvocationCard.AuraAttack / AuraDefense, the stars given to other cards in InGameInvocationCard.StarsGiven.
     /// « Le terrain », in the text of a card, is both boards; « votre terrain », « le terrain du joueur » is one (official FAQ of 2018).
     /// Lives in the default assembly: it works on PlayerCards, a MonoBehaviour.
     /// </summary>
@@ -141,7 +141,7 @@ namespace Services
         {
             if (TutorialScene.IsActive) return;
             if (!(card is InGameInvocationCard c) || !(owner is PlayerCards p) || !(opponent is PlayerCards o)) return;
-            if (c.CancelEffect) return;
+            if (!c.HasBonusEffect) return;
 
             // What the card gives waits until its sacrifice is made
             PaySacrifice(c, p, o, canvas, () => CarryOut(c, p, o, canvas));
@@ -474,9 +474,10 @@ namespace Services
             SpecialSummon(p, card, _eventBus);
         }
 
-        /// <summary>Another card puts the invocation on the board: the other player may answer (Le cancer).</summary>
+        /// <summary>Another card puts the invocation on the board, without its bonus effect: the other player may answer (Le cancer).</summary>
         internal static void SpecialSummon(PlayerCards p, InGameInvocationCard card, IEventBus eventBus)
         {
+            card.ArrivedBySpecialSummon = true; // before the board: its bonuses are worked out there
             p.InvocationCards.Add(card);
             if (card.HasAttackedThisTurn) card.SetRemainedAttackThisTurn(0); // its death had given its attack back
             eventBus.Publish(new InvocationSpecialSummonedEvent { Invocation = card, Owner = ((IPlayerCardCollection)p).Owner });
@@ -519,6 +520,7 @@ namespace Services
         internal static void OnSentBackToHand(InGameInvocationCard invocation)
         {
             if (Has(invocation, AbilityName.ComesBackFromDeath5Times)) invocation.ResetNumberDeaths();
+            invocation.DiedWithoutBonusEffect = false;
         }
 
         /// <summary>Daffy and Mohammad: with the right field card, an invocation can be sacrificed for 4.5 / 4.5.</summary>
@@ -574,7 +576,9 @@ namespace Services
             {
                 card.AuraAttack = 0f;
                 card.AuraDefense = 0f;
-                card.Receiver = null; // F65: the stars it gave go back to it: nothing is taken off the receiver by hand
+                card.ArrivedBySpecialSummon = false;
+                card.StarsGiven.Clear(); // F65: they go back to it: nothing is taken off the receivers by hand
+                card.Stay++;
                 card.OwnStars = null;
                 card.AttackDivisor = 1f;
                 card.DefenseDivisor = 1f;
@@ -608,24 +612,24 @@ namespace Services
                 // Babs: half a star for each other Comics
                 if (InFamily(c, CardFamily.Comics))
                 {
-                    var givers = board.Count(s => !ReferenceEquals(s, c) && Has(s, AbilityName.GiveAtkDefToComics) && !s.CancelEffect);
+                    var givers = board.Count(s => !ReferenceEquals(s, c) && Acts(s, AbilityName.GiveAtkDefToComics));
                     stars += givers * AuraStar;
                 }
 
                 // Propriétaire De Fistiland: one star for each other Fistiland of the side
-                if (Has(c, AbilityName.Win1Atk1DefFistiland) && !c.CancelEffect)
+                if (Acts(c, AbilityName.Win1Atk1DefFistiland))
                 {
                     stars += board.Count(s => !ReferenceEquals(s, c) && InFamily(s, CardFamily.Fistiland));
                 }
 
                 // David Gnouf: one star for each other Developer of the side
-                if (Has(c, AbilityName.Win1Atk1DefDeveloper) && !c.CancelEffect)
+                if (Acts(c, AbilityName.Win1Atk1DefDeveloper))
                 {
                     stars += board.Count(s => !ReferenceEquals(s, c) && InFamily(s, CardFamily.Developer));
                 }
 
                 // Dresseur de Bidulmon: one star for each other Japan of base 2 / 2 « sur le terrain »
-                if (Has(c, AbilityName.Win1ATK1DefJaponWith2ATK2DEFCondition) && !c.CancelEffect)
+                if (Acts(c, AbilityName.Win1ATK1DefJaponWith2ATK2DEFCondition))
                 {
                     stars += both.Count(s => !ReferenceEquals(s, c) && InFamily(s, CardFamily.Japan) && IsBase2By2(s));
                 }
@@ -634,20 +638,19 @@ namespace Services
                 c.AuraDefense = stars;
             }
 
-            // The stars given (Sangoku, L'Elfette): the giver, while it is on a board, gives its base stars to its receiver,
-            // on either board, and has them no more. A cancelled giver gives nothing.
-            foreach (var giver in both)
+            // The stars given (Sangoku, L'Elfette): the giver, while it is on a board, gives some of its base stars to its
+            // receivers, on either board, and has them no more. A giver without its bonus effect gives nothing.
+            foreach (var giver in both.Where(each => each.HasBonusEffect))
+            foreach (var (receiver, stay, attack, defense) in giver.StarsGiven)
             {
-                if (giver.Receiver == null || giver.CancelEffect) continue;
-
-                if (both.Contains(giver.Receiver))
+                if (both.Contains(receiver) && receiver.Stay == stay)
                 {
-                    giver.Receiver.AuraAttack += giver.BaseAttack;
-                    giver.Receiver.AuraDefense += giver.BaseDefense;
+                    receiver.AuraAttack += attack;
+                    receiver.AuraDefense += defense;
                 }
 
-                giver.AuraAttack -= giver.BaseAttack;
-                giver.AuraDefense -= giver.BaseDefense;
+                giver.AuraAttack -= attack;
+                giver.AuraDefense -= defense;
             }
 
             // Second pass: the copy (Nounours takes the stars of Benzaie jeune « sur le terrain », of its side first,
@@ -655,7 +658,7 @@ namespace Services
             foreach (var board in boards)
             foreach (var c in board)
             {
-                if (!Has(c, AbilityName.CopyBenzaieJeune) || c.CancelEffect) continue;
+                if (!Acts(c, AbilityName.CopyBenzaieJeune)) continue;
 
                 var benzaie = board.Concat(both).FirstOrDefault(s => s.Title == BenzaieJeune);
                 if (benzaie == null) continue;
@@ -675,13 +678,13 @@ namespace Services
             foreach (var c in board)
             {
                 if (Has(c, AbilityName.CantBeAttackKill))
-                    SetCantBeAttack(c, !c.CancelEffect);
+                    SetCantBeAttack(c, c.HasBonusEffect);
 
                 if (Has(c, AbilityName.CanOnlyAttackItself))
-                    c.Aggro = !c.CancelEffect;
+                    c.Aggro = c.HasBonusEffect;
 
                 if (Has(c, AbilityName.CantBeAttackIfComics))
-                    SetCantBeAttack(c, !c.CancelEffect && board.Any(s => !ReferenceEquals(s, c) && InFamily(s, CardFamily.Comics)));
+                    SetCantBeAttack(c, c.HasBonusEffect && board.Any(s => !ReferenceEquals(s, c) && InFamily(s, CardFamily.Comics)));
             }
         }
 
@@ -727,24 +730,24 @@ namespace Services
         public IReadOnlyList<IInGameInvocationCard> Protectors(IInGameInvocationCard target, IPlayerCardCollection defenderSide)
         {
             IReadOnlyList<IInGameInvocationCard> none = Array.Empty<IInGameInvocationCard>();
-            if (TutorialScene.IsActive || !(target is InGameInvocationCard t) || !(defenderSide is PlayerCards side) || t.CancelEffect)
+            if (TutorialScene.IsActive || !(target is InGameInvocationCard t) || !(defenderSide is PlayerCards side))
                 return none;
 
             // Patate: an invocation of its side with a greater defense takes the attack; with two or more, its player chooses
-            if (Has(t, AbilityName.ProtectBehindGreaterDef))
+            if (Acts(t, AbilityName.ProtectBehindGreaterDef))
             {
                 var protectors = side.InvocationCards.Where(other => !ReferenceEquals(other, t) && other.Defense > t.Defense).ToList();
                 if (protectors.Count > 0) return protectors;
             }
 
             // Granolax: Starlight Unicorn takes the attack
-            return Has(t, AbilityName.ProtectedBehindStarlightUnicorn)
+            return Acts(t, AbilityName.ProtectedBehindStarlightUnicorn)
                 ? side.InvocationCards.Where(each => !ReferenceEquals(each, t) && each.Title == StarlightUnicorn).Take(1).ToList()
                 : none;
         }
 
         public bool CanBeDestroyedBy(IInGameInvocationCard card, IInGameInvocationCard other) =>
-            TutorialScene.IsActive || !(card is InGameInvocationCard c && Has(c, AbilityName.CantBeAttackKill) && !c.CancelEffect);
+            TutorialScene.IsActive || !(card is InGameInvocationCard c && Acts(c, AbilityName.CantBeAttackKill));
 
         public void AfterAttack(IInGameInvocationCard attacker, IInGameInvocationCard defender,
             IPlayerCardCollection side, IPlayerCardCollection other)
@@ -765,7 +768,7 @@ namespace Services
         }
 
         private static bool TakesItsEnemy(InGameInvocationCard card, PlayerCards p, PlayerCards o) =>
-            Has(card, AbilityName.KillEnemyIfDestroy) && !card.CancelEffect
+            Has(card, AbilityName.KillEnemyIfDestroy) && !card.DiedWithoutBonusEffect
             && !p.InvocationCards.Contains(card) && !o.InvocationCards.Contains(card);
 
         #endregion
@@ -777,8 +780,8 @@ namespace Services
             if (TutorialScene.IsActive) return;
             if (!(card is InGameInvocationCard c) || !(owner is PlayerCards p)) return;
 
-            // F65: the stars given went back when the giver left the board (its Receiver was cleared then)
-            if (c.CancelEffect) return;
+            // F65: the stars given went back when the giver left the board (its StarsGiven was cleared then)
+            if (c.DiedWithoutBonusEffect) return;
 
             // Jean-Marc Soul: back to the hand every time. Studio de scénaristes Canadien: until it died five times.
             if (Has(c, AbilityName.ComesBackFromDeath)
@@ -803,14 +806,14 @@ namespace Services
             // Bébé Terreur-Nocturne sends everything back again at the start of the turn of its owner
             foreach (var c in p.InvocationCards.ToList())
             {
-                if (p.InvocationCards.Contains(c) && !c.CancelEffect && Has(c, AbilityName.SendAllCardToHands))
+                if (p.InvocationCards.Contains(c) && Acts(c, AbilityName.SendAllCardToHands))
                 {
                     SendAllToHands(p, o, c);
                 }
             }
 
             // Starlight Unicorn: once at each turn of its owner
-            if (p.InvocationCards.Any(c => !c.CancelEffect && Has(c, AbilityName.SkipOpponentAttackEveryTurn)))
+            if (p.InvocationCards.Any(c => Acts(c, AbilityName.SkipOpponentAttackEveryTurn)))
                 SkipAttackOfOne(o, canvas);
         }
 
@@ -837,12 +840,13 @@ namespace Services
                 foreach (var (side, c) in leaving) SendToYellowBin(side, ReferenceEquals(side, p) ? o : p, c);
             }
 
-            // Papy Grenier stays one turn: NumberOfTurnOnField has just been raised for the side whose turn ends
+            // Papy Grenier stays one turn, with or without his bonus effect: NumberOfTurnOnField has just been raised for the
+            // side whose turn ends
             foreach (var side in new[] { p, o })
             {
                 foreach (var c in side.InvocationCards.ToList())
                 {
-                    if (side.InvocationCards.Contains(c) && !c.CancelEffect
+                    if (side.InvocationCards.Contains(c)
                         && Has(c, AbilityName.SurviveOneTurn) && c.NumberOfTurnOnField >= 1)
                     {
                         SendToYellowBin(side, ReferenceEquals(side, p) ? o : p, c);
@@ -855,16 +859,14 @@ namespace Services
                 foreach (var c in side.YellowCards.OfType<InGameInvocationCard>().Where(each => each.AsksAtTurnEnd).ToList())
                 {
                     c.AsksAtTurnEnd = false;
-                    if (!c.CancelEffect && Has(c, AbilityName.GiveDeathWhenDie)) GetFromPile(side, "La Mort", canvas, namesThePlayer: true);
+                    if (!c.DiedWithoutBonusEffect && Has(c, AbilityName.GiveDeathWhenDie)) GetFromPile(side, "La Mort", canvas, namesThePlayer: true);
                 }
             }
         }
 
-        /// <summary>The card needs another card « sur le terrain » (both boards) or « sur votre terrain », or yellow bin content, that is not there.</summary>
+        /// <summary>The card needs another card « sur le terrain » (both boards) or « sur votre terrain », or yellow bin content, that is not there. This limit is no bonus effect: it holds without one.</summary>
         private static bool CannotStay(PlayerCards side, PlayerCards other, InGameInvocationCard c)
         {
-            if (c.CancelEffect) return false;
-
             var board = side.InvocationCards;
             var both = board.Concat(other.InvocationCards).ToList();
             bool NoneTitled(params string[] titles) => !both.Any(s => titles.Contains(s.Title, StringComparer.Ordinal));
@@ -887,18 +889,18 @@ namespace Services
         public bool HasAction(IInGameInvocationCard card) =>
             !TutorialScene.IsActive
             && card is InGameInvocationCard c
-            && (Has(c, AbilityName.GiveAtkDefToRpgMember)
-                || Has(c, AbilityName.GiveAtkDefToFistilandMember)
-                || Has(c, AbilityName.SacrificeToInvoke));
+            && (Acts(c, AbilityName.GiveAtkDefToRpgMember)
+                || Acts(c, AbilityName.GiveAtkDefToFistilandMember)
+                || Acts(c, AbilityName.SacrificeToInvoke));
 
         public bool CanUseAction(IInGameInvocationCard card, IPlayerCardCollection owner, IPlayerCardCollection opponent)
         {
             if (TutorialScene.IsActive) return false;
             if (!(card is InGameInvocationCard c) || !(owner is PlayerCards p) || !(opponent is PlayerCards o)) return false;
 
-            if (Has(c, AbilityName.GiveAtkDefToRpgMember) && CanGiveStars(c, p, o, CardFamily.Rpg)) return true;
-            if (Has(c, AbilityName.GiveAtkDefToFistilandMember) && CanGiveStars(c, p, o, CardFamily.Fistiland)) return true;
-            return Has(c, AbilityName.SacrificeToInvoke) && CanSwapForYellowBinCard(c, p);
+            if (Acts(c, AbilityName.GiveAtkDefToRpgMember) && CanGiveStars(c, p, o, CardFamily.Rpg)) return true;
+            if (Acts(c, AbilityName.GiveAtkDefToFistilandMember) && CanGiveStars(c, p, o, CardFamily.Fistiland)) return true;
+            return Acts(c, AbilityName.SacrificeToInvoke) && CanSwapForYellowBinCard(c, p);
         }
 
         public void UseAction(IInGameInvocationCard card, IPlayerCardCollection owner, IPlayerCardCollection opponent, object canvas)
@@ -906,30 +908,48 @@ namespace Services
             if (TutorialScene.IsActive) return;
             if (!(card is InGameInvocationCard c) || !(owner is PlayerCards p) || !(opponent is PlayerCards o)) return;
 
-            if (Has(c, AbilityName.GiveAtkDefToRpgMember) && CanGiveStars(c, p, o, CardFamily.Rpg))
+            if (Acts(c, AbilityName.GiveAtkDefToRpgMember) && CanGiveStars(c, p, o, CardFamily.Rpg))
                 GiveStars(c, p, o, CardFamily.Rpg, canvas);
-            else if (Has(c, AbilityName.GiveAtkDefToFistilandMember) && CanGiveStars(c, p, o, CardFamily.Fistiland))
+            else if (Acts(c, AbilityName.GiveAtkDefToFistilandMember) && CanGiveStars(c, p, o, CardFamily.Fistiland))
                 GiveStars(c, p, o, CardFamily.Fistiland, canvas);
-            else if (Has(c, AbilityName.SacrificeToInvoke) && CanSwapForYellowBinCard(c, p))
+            else if (Acts(c, AbilityName.SacrificeToInvoke) && CanSwapForYellowBinCard(c, p))
                 SwapForYellowBinCard(c, p, o, canvas);
         }
 
-        /// <summary>Sangoku and L'Elfette: the stars have not been given, and another invocation of the family is « sur le terrain ».</summary>
+        /// <summary>Sangoku and L'Elfette: stars are left to give, and another invocation of the family is « sur le terrain ».</summary>
         private static bool CanGiveStars(InGameInvocationCard giver, PlayerCards p, PlayerCards o, CardFamily family) =>
-            giver.Receiver == null && Receivers(giver, p, o, family).Any();
+            StarsLeft(giver) != (0, 0) && Receivers(giver, p, o, family).Any();
+
+        /// <summary>The base stars of the giver that it has not given yet.</summary>
+        private static (int Attack, int Defense) StarsLeft(InGameInvocationCard giver) =>
+            ((int)giver.BaseAttack - giver.StarsGiven.Sum(gift => gift.Attack), (int)giver.BaseDefense - giver.StarsGiven.Sum(gift => gift.Defense));
 
         private static IEnumerable<InGameInvocationCard> Receivers(InGameInvocationCard giver, PlayerCards p, PlayerCards o, CardFamily family) =>
             p.InvocationCards.Concat(o.InvocationCards).Where(each => !ReferenceEquals(each, giver) && InFamily(each, family));
 
+        /// <summary>
+        /// One use of the action: a receiver, then how many stars of attack and of defence. The action can be used again, for
+        /// another receiver or the same one, as long as stars are left.
+        /// </summary>
         private void GiveStars(InGameInvocationCard giver, PlayerCards p, PlayerCards o, CardFamily family, object canvas)
         {
             System.Action<object> give = chosen =>
             {
-                if (chosen is InGameInvocationCard receiver && giver.Receiver == null && p.InvocationCards.Contains(giver))
-                {
-                    giver.Receiver = receiver;
-                    Recompute(p, o);
-                }
+                if (!(chosen is InGameInvocationCard receiver) || !p.InvocationCards.Contains(giver)) return;
+
+                var left = StarsLeft(giver);
+                AskHowMany(canvas, LocalizationKeys.QUESTION_GIVE_ATK_MESSAGE, receiver, left.Attack, attack =>
+                    AskHowMany(canvas, LocalizationKeys.QUESTION_GIVE_DEF_MESSAGE, receiver, left.Defense, defense =>
+                    {
+                        if (attack + defense == 0)
+                        {
+                            Inform(canvas, LocalizationKeys.INFORMATION_NO_WIN_STARS_MESSAGE);
+                            return;
+                        }
+
+                        giver.StarsGiven.Add((receiver, receiver.Stay, attack, defense));
+                        Recompute(p, o);
+                    }));
             };
 
             _dialogs.ShowMessageBox(canvas, new MessageBoxOptions
@@ -950,6 +970,35 @@ namespace Services
                     OnOkSingle = give,
                     OnNegative = () => Inform(canvas, LocalizationKeys.INFORMATION_NO_WIN_STARS_MESSAGE)
                 })
+            });
+        }
+
+        /// <summary>
+        /// Asks how many stars to give, a button for each number; nothing is asked when none is left.
+        /// shortcut: three buttons, so 2 stars of each at most (L'Elfette and Sangoku are 2/2), a giver with more needs another window
+        /// </summary>
+        private void AskHowMany(object canvas, LocalizationKeys question, InGameInvocationCard receiver, int left, System.Action<int> then)
+        {
+            if (left == 0)
+            {
+                then(0);
+                return;
+            }
+
+            _dialogs.ShowMessageBox(canvas, new MessageBoxOptions
+            {
+                Title = Text(LocalizationKeys.QUESTION_TITLE),
+                Message = string.Format(Text(question), receiver.Title, left),
+                IgnoresDoubleTap = true, // the second question opens where the first one was answered
+                ShowPositiveButton = true,
+                PositiveButtonText = left.ToString(),
+                OnPositive = () => then(left),
+                ShowOkButton = left == 2,
+                OkButtonText = "1",
+                OnOk = () => then(1),
+                ShowNegativeButton = true,
+                NegativeButtonText = "0",
+                OnNegative = () => then(0)
             });
         }
 
@@ -978,7 +1027,11 @@ namespace Services
 
         private static IReadOnlyList<AbilityName> NamesOf(InGameInvocationCard card) => card.AbilityNames;
 
+        /// <summary>The text of the card holds this ability, whether it applies now or not.</summary>
         private static bool Has(InGameInvocationCard card, AbilityName name) => NamesOf(card).Contains(name);
+
+        /// <summary>The card, on a board, does what this ability says.</summary>
+        private static bool Acts(InGameInvocationCard card, AbilityName name) => Has(card, name) && card.HasBonusEffect;
 
         private static bool InFamily(InGameInvocationCard card, CardFamily family) =>
             card.Families != null && Array.IndexOf(card.Families, family) >= 0;
@@ -1046,6 +1099,7 @@ namespace Services
         /// </summary>
         internal static void TakeEquipmentOff(InGameInvocationCard invocation, PlayerCards a, PlayerCards b, bool toHand = false)
         {
+            invocation.DiedWithoutBonusEffect = !invocation.HasBonusEffect; // before the equipment that cancelled it leaves
             var equipment = invocation.EquipmentCard;
             if (equipment == null) return;
 

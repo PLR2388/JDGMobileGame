@@ -511,6 +511,9 @@ namespace Services
                 // OnEquip, then OnHandChange (with the hand as it is now), are asked by StarOrder.
                 concreteTarget.SetEquipmentCard(concreteEquipment);
                 _starOrder.Recompute(concreteTarget);
+
+                // Un bon tuyau takes the bonus effect away: what it gave to the boards goes with it
+                _invocationCardScreen?.OnInvocationAdded(null, ownerCards, opponentCards);
             }
         }
 
@@ -543,6 +546,9 @@ namespace Services
                 }
 
                 _starOrder.Recompute(concreteTarget);
+
+                // Un bon tuyau gives the bonus effect back: the boards are worked out again with it
+                _invocationCardScreen?.OnInvocationAdded(null, ownerCards, opponentCards);
             }
         }
 

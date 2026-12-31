@@ -47,7 +47,7 @@ namespace Services
             var (a, b) = Sides();
             var hand = a.HandCards.Contains(c) ? a : b.HandCards.Contains(c) ? b : null;
             if (hand != null) EffectCardScreen.Discard(hand, c);
-            else if (EffectCardScreen.BoardCards(a, b).Contains(c)) _effects.DestroyByEffect(a, b, c);
+            else if (EffectCardScreen.BoardCards(a, b).Contains(c)) _effects.DestroyByEffect(a, b, c, byEffectCard: false);
 
             // Saved by its equipment: its next death is another one
             if (invocation != null && (a.InvocationCards.Contains(invocation) || b.InvocationCards.Contains(invocation)))
@@ -67,7 +67,7 @@ namespace Services
             }
 
             // The other cards leave the board as when they are destroyed, what they did undone, then go to the hand
-            _effects.SendToYellowBin(a, b, c);
+            _effects.SendToYellowBin(a, b, c, byEffectCard: false);
             var home = InvocationCardScreen.HomeOf(c, a, b);
             home.YellowCards.Remove(c);
             home.HandCards.Add(c);

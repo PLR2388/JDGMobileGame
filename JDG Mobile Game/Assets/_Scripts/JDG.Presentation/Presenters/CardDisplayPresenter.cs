@@ -1,5 +1,6 @@
 using JDG.Application.Cards;
 using JDG.Application.Services;
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -14,9 +15,12 @@ namespace JDG.Presentation.Presenters
     /// </summary>
     public class CardDisplayPresenter
     {
+        private const float NoteHeight = 90f;
+
         private readonly GameObject _bigImageCard;
         private readonly Image _bigImageCardImage;
         private readonly ICardVisualService _cardVisualService;
+        private TextMeshProUGUI _note;
 
         /// <summary>
         /// Creates a new CardDisplayPresenter with dependency injection.
@@ -39,7 +43,8 @@ namespace JDG.Presentation.Presenters
         /// Phase 43: Uses ICardVisualService exclusively for material resolution.
         /// </summary>
         /// <param name="card">Card to be displayed.</param>
-        public void ShowCard(IInGameCard card)
+        /// <param name="note">Written over the picture; null writes nothing.</param>
+        public void ShowCard(IInGameCard card, string note = null)
         {
             if (_bigImageCard == null || _bigImageCardImage == null || card == null)
                 return;
@@ -52,6 +57,39 @@ namespace JDG.Presentation.Presenters
             {
                 _bigImageCardImage.material = material;
             }
+
+            if (note != null && _note == null) _note = CreateNote();
+            if (_note == null) return;
+
+            _note.text = note;
+            _note.transform.parent.gameObject.SetActive(note != null);
+        }
+
+        private TextMeshProUGUI CreateNote()
+        {
+            var picture = (RectTransform)_bigImageCard.transform;
+            var band = CreateChild("Note", picture);
+            // The picture is stretched by its scale: the band undoes it, or its letters would be stretched too
+            var scale = picture.localScale;
+            band.localScale = new Vector3(1f / scale.x, 1f / scale.y, 1f);
+            band.anchorMin = band.anchorMax = new Vector2(0.5f, 0.5f);
+            band.sizeDelta = new Vector2(picture.rect.width * scale.x, NoteHeight);
+            band.gameObject.AddComponent<Image>().color = new Color(0f, 0f, 0f, 0.8f);
+
+            var text = CreateChild("Text", band).gameObject.AddComponent<TextMeshProUGUI>();
+            text.rectTransform.anchorMin = Vector2.zero;
+            text.rectTransform.anchorMax = Vector2.one;
+            text.rectTransform.sizeDelta = Vector2.zero;
+            text.fontSize = NoteHeight * 0.6f;
+            text.alignment = TextAlignmentOptions.Center;
+            return text;
+        }
+
+        private static RectTransform CreateChild(string name, Transform parent)
+        {
+            var child = new GameObject(name, typeof(RectTransform));
+            child.transform.SetParent(parent, false);
+            return (RectTransform)child.transform;
         }
 
         /// <summary>

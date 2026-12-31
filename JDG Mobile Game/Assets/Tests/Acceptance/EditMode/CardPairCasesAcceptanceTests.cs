@@ -153,12 +153,16 @@ namespace JDG.Acceptance.EditMode
             return g;
         }
 
-        /// <summary>Player one puts down Cliché Raciste, which brings Tentacules; player two gets the cards given.</summary>
+        /// <summary>
+        /// Player one puts down Cliché Raciste, then Tentacules from the hand: brought by Cliché Raciste, it would have no
+        /// bonus effect. Player two gets the cards given.
+        /// </summary>
         private CardRuleDriver TauntOnTheBoard(string id)
         {
             var g = Begin(id);
             g.At("turn 1");
             g.Put("Cliché Raciste");
+            g.Put("Tentacules");
             g.ExpectIn("invocations", 1, "Cliché Raciste");
             g.ExpectIn("invocations", 1, "Tentacules");
             g.At("turn of player 2");

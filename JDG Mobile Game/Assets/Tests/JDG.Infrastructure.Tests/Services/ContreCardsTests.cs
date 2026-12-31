@@ -156,6 +156,21 @@ namespace JDG.Infrastructure.Tests.Services
         }
 
         [Test]
+        public void CanardSignal_JeanLouisLaChaussette_TakesTheAttackAsAnyOther_AndIsDestroyed()
+        {
+            StartTurnThree(Of(Seb), Of("Canard-signal", Chaussette));
+            Board(1, Seb);
+
+            var outcome = DeclareAttack(Seb, null);
+            var chosen = InHand(2, Chaussette);
+            Resolved(Play("Canard-signal", chosen));
+            _game.Attack(Seb, Chaussette);
+
+            Assert.AreSame(chosen, outcome().RedirectTarget);
+            CollectionAssert.Contains(_game.YellowBin(2), Chaussette, "without its bonus effect nothing protects it");
+        }
+
+        [Test]
         public void Assist_TheAttackedInvocationGoesBackToHandAndTheChosenOneTakesTheAttack()
         {
             StartTurnThree(Of(Seb), Of("Assist' !", Voisin, Papy, Karim));

@@ -28,10 +28,15 @@ namespace Services
 
         /// <summary>
         /// The stars of the card before its equipment: own (or base) stars, plus the field card, plus the other invocations.
+        /// Without its bonus effect, the card has its base stars instead of the ones its own text set.
         /// </summary>
-        public (float Attack, float Defense) BeforeEquipment(InGameInvocationCard card) =>
-            ((card.OwnStars ?? card.BaseAttack) / card.AttackDivisor + card.FieldAttack + card.AuraAttack,
-             (card.OwnStars ?? card.BaseDefense) / card.DefenseDivisor + card.FieldDefense + card.AuraDefense);
+        public (float Attack, float Defense) BeforeEquipment(InGameInvocationCard card)
+        {
+            var (attack, defense) = card.HasBonusEffect
+                ? ((card.OwnStars ?? card.BaseAttack) / card.AttackDivisor, (card.OwnStars ?? card.BaseDefense) / card.DefenseDivisor)
+                : (card.BaseAttack, card.BaseDefense);
+            return (attack + card.FieldAttack + card.AuraAttack, defense + card.FieldDefense + card.AuraDefense);
+        }
 
         /// <summary>
         /// Works the Attack and Defense of the card out again, in the order. Changes no flag of the card except

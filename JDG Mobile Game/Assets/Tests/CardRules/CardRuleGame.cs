@@ -812,6 +812,12 @@ namespace JDG.CardRules
             _dialogs.Say(yes);
         }
 
+        /// <summary>Queues the buttons to press in the next questions whose buttons have names of their own, one each.</summary>
+        public void Press(params string[] buttons)
+        {
+            foreach (var button in buttons) _dialogs.Press(button);
+        }
+
         /// <summary>One line per dialog shown, in order.</summary>
         public string[] Shown => _dialogs.Shown.ToArray();
 

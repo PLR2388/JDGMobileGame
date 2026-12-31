@@ -127,8 +127,7 @@ namespace JDG.Acceptance.PlayMode
         {
             yield return EnterGame();
             yield return PlayerTwoAttackPhase();
-            var blocker = ToHand(Vanilla, true);
-            Stars(blocker, 5f);
+            var blocker = ToHand("Henry Potdebeurre", true); // 4/5: a special summon leaves an invocation its base stars only
             Hold(Canard, true);
             var attacker = Board(Vanilla, false, 3f);
 

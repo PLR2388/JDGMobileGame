@@ -141,6 +141,8 @@
     "GET_SPECIFIC_CARD_IN_DECK_AND_YELLOW_MESSAGE": "Veux-tu chercher directement {0} dans ta pioche ou ta poubelle jaune ?",
     "GET_SPECIFIC_CARD_IN_DECK_MESSAGE": "Veux-tu chercher directement {0} dans ta pioche ?",
     "GET_TYPE_CARD_MESSAGE": "Veux-tu aller chercher directement une carte de type {0} dans ta pioche ?",
+    "GIVE_ATK_MESSAGE": "Combien d'étoiles d'ATQ donner à {0} ? Il en reste {1}.",
+    "GIVE_DEF_MESSAGE": "Combien d'étoiles de DEF donner à {0} ? Il en reste {1}.",
     "INVOKE_NON_COLLECTOR_BY_SACRFICE_MESSAGE": "Veux-tu sacrifier {0} pour invoquer une carte non brillante depuis la poubelle jaune ?",
     "INVOKE_SPECIFIC_CARD_MESSAGE": "Veux-tu invoquer directement {0} ?",
     "OR_OPTION": " ou ",
@@ -158,6 +160,7 @@
     "FIELD": "TERRAIN",
     "INVOCATION": "INVOCATION"
   },
+  "CARD_NO_BONUS_EFFECT": "Sans effet bonus",
   "TYPE_CARD": "Carte {0}",
   "WARNING": {
     "CANNOT_ATTACK_MESSAGE": "Cette carte ne peut pas attaquer : aucune invocation de ton adversaire ne peut être attaquée, et ton adversaire ne peut pas être attaqué tant qu'il a une invocation sur le terrain.",

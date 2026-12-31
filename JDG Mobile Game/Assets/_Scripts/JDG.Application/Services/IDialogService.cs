@@ -42,6 +42,8 @@ namespace JDG.Application.Services
         public string PositiveButtonText { get; set; }
         /// <summary>Text of the negative button; null shows « Non ».</summary>
         public string NegativeButtonText { get; set; }
+        /// <summary>Text of the OK button; null shows « OK ».</summary>
+        public string OkButtonText { get; set; }
         /// <summary>The window opens on a tap where its button may be: the second tap of a double tap does not close it.</summary>
         public bool IgnoresDoubleTap { get; set; }
         public Action OnOk { get; set; }

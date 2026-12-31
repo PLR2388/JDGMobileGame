@@ -473,7 +473,9 @@ public class GameLoop : MonoBehaviour
         if (cardTouch != null)
         {
             // Phase 127: Use CardDisplayPresenter directly instead of UIManager
-            _cardDisplayPresenter.ShowCard(cardTouch);
+            _cardDisplayPresenter.ShowCard(cardTouch, cardTouch is InGameInvocationCard { HasBonusEffect: false }
+                ? _localizationService.GetLocalizedValue(LocalizationKeys.CARD_NO_BONUS_EFFECT)
+                : null);
         }
     }
 

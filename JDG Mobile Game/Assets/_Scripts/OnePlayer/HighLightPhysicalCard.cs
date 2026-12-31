@@ -2,6 +2,7 @@ using System;
 using System.Collections;
 using JDG.Application;
 using JDG.Domain.Events;
+using JDG.Infrastructure.Cards;
 using UnityEngine;
 using VContainer;
 
@@ -18,6 +19,8 @@ namespace OnePlayer
         [SerializeField] private Color defaultColor = Color.white;
         [SerializeField] private float pulseDuration = 0.5f;
 
+        // An invocation of the board without its bonus effect is drawn darker, as a button that does nothing
+        private static readonly Color NoBonusEffectColor = new Color(0.5f, 0.5f, 0.5f);
 
         // Phase 143: Highlight the player's "Tentacules" card as the attacker
         private static readonly string TargetCardName = CardNameMappings.CardNameMap[CardNames.Tentacules];
@@ -41,6 +44,9 @@ namespace OnePlayer
         {
             _eventBus = eventBus;
         }
+
+        private Color RestColor =>
+            cardDisplay != null && !cardDisplay.IsFaceHidden && cardDisplay.Card is InGameInvocationCard { HasBonusEffect: false } ? NoBonusEffectColor : defaultColor;
 
         /// <summary>
         /// Called when the script instance is being loaded.
@@ -72,7 +78,7 @@ namespace OnePlayer
         // The pulse stops with its object: it starts again from its beginning when the object comes back
         private void OnDisable()
         {
-            meshRenderer.material.color = defaultColor;
+            meshRenderer.material.color = RestColor;
             waitEndTurn = true;
         }
 
@@ -112,7 +118,7 @@ namespace OnePlayer
             }
             else
             {
-                meshRenderer.material.color = defaultColor;
+                meshRenderer.material.color = RestColor;
                 waitEndTurn = true;
             }
         }
@@ -126,7 +132,7 @@ namespace OnePlayer
             yield return new WaitForSeconds(pulseDuration);
             if (isActivated) meshRenderer.material.color = pulseColor; // the highlight may have gone off during the wait
             yield return new WaitForSeconds(pulseDuration);
-            meshRenderer.material.color = defaultColor;
+            meshRenderer.material.color = RestColor;
             waitEndTurn = true;
         }
     }
