@@ -610,6 +610,12 @@ namespace JDG.Domain.Events
         /// The cards its player chose for the effect (blocker, discard, striker...), or null. Runtime type: IInGameCard.
         /// </summary>
         public System.Collections.Generic.IReadOnlyList<object> ChosenCards;
+
+        /// <summary>
+        /// Kenavo !: the invocation that the other player chose to take the attack (<see cref="ContreTrigger.ProtectorChoice"/>),
+        /// or null. Runtime type: IInGameInvocationCard.
+        /// </summary>
+        public object Protector;
     }
 
     /// <summary>
@@ -645,13 +651,16 @@ namespace JDG.Domain.Events
     // ============================================
 
     /// <summary>
-    /// Published when a reactive Contre window opens for the non-active (waiting) player,
-    /// in response to a trigger (damage taken, invocation summoned, attack resolved, card died).
+    /// Published when a reactive Contre window opens for a player, in response to a trigger (damage taken, invocation
+    /// summoned, attack resolved, card died).
     /// Published by <see cref="JDG.Application.Abilities.Contre.ContreReactionWindowService"/>.
     /// </summary>
     public struct ContreReactionWindowOpenedEvent
     {
-        /// <summary>The non-active player who may now react with a Contre card.</summary>
+        /// <summary>
+        /// The player who may now react with a Contre card: the non-active one, or the active one when a Contre card of the
+        /// other has just acted on them.
+        /// </summary>
         public CardOwner WaitingPlayer;
 
         /// <summary>Human-readable reason the window opened (which trigger caused it).</summary>
@@ -666,6 +675,9 @@ namespace JDG.Domain.Events
     {
         /// <summary>The player the window was open for.</summary>
         public CardOwner WaitingPlayer;
+
+        /// <summary>Another window opens at once: what waits for the reactions (the attack, the card being played) waits for its close.</summary>
+        public bool IsAnotherNext;
     }
 
     /// <summary>
@@ -677,12 +689,15 @@ namespace JDG.Domain.Events
     }
 
     /// <summary>
-    /// Published when the counter player of a Contre chain passes (or closes) without answering,
-    /// so the held Contre card can resolve normally.
+    /// Published when the counter player of a Contre chain passes (or closes) without answering, or has made the choice the
+    /// held Contre card waits for, so that card can resolve normally.
     /// </summary>
     public struct ContreChainPassedEvent
     {
         public CardOwner WaitingPlayer;
+
+        /// <summary>The card chosen (<see cref="ContreTrigger.ProtectorChoice"/>), else null. Runtime type: IInGameCard.</summary>
+        public object ChosenCard;
     }
 
     // ============================================
@@ -804,7 +819,12 @@ namespace JDG.Domain.Events
         /// <summary>The active player is about to end the turn.</summary>
         EndOfTurn,
         /// <summary>Another card put an invocation (<see cref="ContreTriggerInfo.Target"/>) on a board.</summary>
-        SpecialSummon
+        SpecialSummon,
+        /// <summary>
+        /// Not a reaction: a Contre card attacks an invocation (<see cref="ContreTriggerInfo.Target"/>) that several others may
+        /// protect, and its player chooses which one.
+        /// </summary>
+        ProtectorChoice
     }
 
     /// <summary>Payload describing why a Contre window is offered. Cards are passed as object (domain is Unity/Application free).</summary>
@@ -820,13 +840,15 @@ namespace JDG.Domain.Events
         public object PlayedCard;
         /// <summary>When Contre cards answer each other over a card being played: that card, still in the hand of its player.</summary>
         public object CardBeingPlayed;
+        /// <summary>The card whose play waits for the answer to this trigger, or for the ones that follow it.</summary>
+        public object CardOnItsWay => Kind == ContreTrigger.CardPlayed ? PlayedCard : CardBeingPlayed;
         public float Damage;
         public bool TargetDestroyed;
         /// <summary>The life just lost was the last: the duel ends when the window closes, unless the answer gives some back.</summary>
         public bool IsLethal;
     }
 
-    /// <summary>Published when another card (effect card, ability of an invocation) has put an invocation on the board of its player.</summary>
+    /// <summary>Published when another card (effect card, ability of an invocation, Contre card) has put an invocation on the board of its player.</summary>
     public struct InvocationSpecialSummonedEvent
     {
         /// <summary>Runtime type: IInGameInvocationCard.</summary>

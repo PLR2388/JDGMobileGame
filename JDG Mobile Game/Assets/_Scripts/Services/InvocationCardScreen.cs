@@ -51,6 +51,7 @@ namespace Services
             AbilityName.GetZozanKebabFromDeck,
             AbilityName.ProtectedBehindStarlightUnicorn,
             AbilityName.GetConvocationAuLyceeFromDeck,
+            AbilityName.GetCanardSignal,
             AbilityName.CantBeAttackKill,
             AbilityName.ComesBackFromDeath,
             AbilityName.GiveAtkDefToRpgMember,
@@ -165,6 +166,9 @@ namespace Services
                         break;
                     case AbilityName.GetConvocationAuLyceeFromDeck:
                         GetFromPile(p, "Convocation au lycée", canvas);
+                        break;
+                    case AbilityName.GetCanardSignal:
+                        GetFromPile(p, "Canard-signal", canvas);
                         break;
                     case AbilityName.GetBenzaieJeuneFromDeck:
                         GetFromPile(p, BenzaieJeune, canvas);
@@ -474,6 +478,7 @@ namespace Services
         internal static void SpecialSummon(PlayerCards p, InGameInvocationCard card, IEventBus eventBus)
         {
             p.InvocationCards.Add(card);
+            if (card.HasAttackedThisTurn) card.SetRemainedAttackThisTurn(0); // its death had given its attack back
             eventBus.Publish(new InvocationSpecialSummonedEvent { Invocation = card, Owner = ((IPlayerCardCollection)p).Owner });
         }
 

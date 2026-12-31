@@ -38,6 +38,9 @@ namespace JDG.Acceptance.PlayMode
         private const string Revers = "Revers du droit";
         private const string Claquement = "Claquement de doigts";
         private const string Crotte = "Crotte de nez";
+        private const string Cancer = "Le cancer";
+        private const string Hitbox = "Hitbox buguée";
+        private const string Kenavo = "Kenavo !";
         private const string Bolossage = "Bolossage gratuit";
         private const string Torture = "Torture Ninja";
         private const BindingFlags AnyInstance = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance;
@@ -659,6 +662,135 @@ namespace JDG.Acceptance.PlayMode
         }
 
         // ------------------------------------------------------------------------------------------------------------
+        // What a Contre card does to the player whose turn it is
+        // ------------------------------------------------------------------------------------------------------------
+
+        [UnityTest, Timeout(240000)]
+        public IEnumerator test_14_OwnTurn_LeCancerOnTheInvocationOfCanardSignal_AfterTheReturnScreen_TheAttackGoesOn()
+        {
+            yield return EnterGame();
+            yield return PlayerTwoAttackPhase();
+            var blocker = ToHand(Vanilla, true);
+            Hold(Canard, true);
+            var cancer = Hold(Cancer, false);
+            var attacker = Board(Vanilla, false, 3f);
+
+            yield return DeclareAttack(attacker, null);
+            CheckReactScreen(1);
+            yield return SeeCards();
+            yield return Tap(Canard);
+            yield return TapCard(blocker);
+            CheckReturnScreen(2);
+            Assert.AreEqual(30f, Life(_lifeOne), "the attack still waits");
+
+            yield return Continue();
+            CheckReactScreen(2);
+            StringAssert.DoesNotContain("Passe-lui", MessageOnScreen(), "player two has the phone");
+            StringAssert.Contains(Vanilla, MessageOnScreen(), "the invocation that arrived is named");
+            Assert.IsFalse(CanPressNext(), "next phase button");
+            yield return SeeCards();
+            CollectionAssert.AreEqual(new[] { Cancer }, PickerTitles());
+            yield return Tap(Cancer);
+            CheckReturnScreen(2);
+            StringAssert.DoesNotContain("Rends", MessageOnScreen(), "player two has the phone");
+            yield return Continue();
+
+            Assert.IsTrue(List(_one, "YellowCards").Contains(blocker), "the invocation of Canard-signal is in the yellow bin");
+            Assert.IsTrue(List(_two, "YellowCards").Contains(cancer));
+            Assert.AreEqual(27f, Life(_lifeOne), "nothing stands in the way any more");
+            Assert.IsFalse(IsTurnOfPlayerOne());
+            Assert.IsTrue(CanPressNext(), "the turn goes on");
+        }
+
+        [UnityTest, Timeout(240000)]
+        public IEnumerator test_15a_OwnTurn_HitboxTakesTheLastLife_SauvegardeEffacee_TheDuelGoesOn()
+        {
+            yield return EnterGame();
+            yield return LastLifeTakenByHitbox();
+
+            yield return Continue();
+            CheckReactScreen(2);
+            yield return SeeCards();
+            yield return Tap(Sauvegarde);
+            CheckReturnScreen(2);
+            yield return Continue();
+            yield return Frames(5);
+
+            Assert.AreEqual("Attack", Phase(), "the duel goes on");
+            Assert.AreEqual(2f, Life(_lifeTwo));
+            Assert.AreEqual(30f, Life(_lifeOne), "the attack was cancelled");
+            Assert.IsTrue(CanPressNext());
+        }
+
+        [UnityTest, Timeout(240000)]
+        public IEnumerator test_15b_OwnTurn_HitboxTakesTheLastLife_Passer_TheDuelEnds()
+        {
+            yield return EnterGame();
+            yield return LastLifeTakenByHitbox();
+
+            yield return Continue();
+            CheckReactScreen(2);
+            yield return Press("Secondary", "Passer");
+            yield return new WaitForSeconds(1f);
+
+            Assert.AreEqual("GameOver", Phase());
+            Assert.IsFalse(OverlayVisible(), "nothing covers the result");
+            Assert.AreEqual(1, Messages(Winner(true)).Count);
+        }
+
+        [UnityTest, Timeout(240000)]
+        public IEnumerator test_16_KenavoOnPatate_ThePhoneGoesToHerPlayer_WhoChoosesTheProtector()
+        {
+            yield return EnterGame();
+            yield return PlayerTwoAttackPhase();
+            var striker = Board(Vanilla, true, 5f);
+            Hold(Kenavo, true);
+            var attacker = Board(Vanilla, false, 1f);
+            var patate = Board(Patate, false);
+            var protector = Board(BonFlic, false, 3f);
+            var strongest = Board(JeanMarc, false, 4f);
+
+            yield return DeclareAttack(attacker, striker);
+            CheckReactScreen(1);
+            yield return SeeCards();
+            yield return Tap(Kenavo);
+            yield return TapCard(patate);
+            CheckReactScreen(2);
+            StringAssert.Contains("Passe-lui le téléphone", MessageOnScreen());
+            Assert.IsFalse(((GameObject)Field(_prompt, "_overlay")).transform.Find("Secondary").gameObject.activeSelf, "\"Passer\"");
+
+            yield return SeeCards();
+            CollectionAssert.AreEquivalent(new[] { BonFlic, JeanMarc }, PickerTitles());
+            yield return TapCard(protector);
+            CheckReturnScreen(2);
+            yield return Continue();
+
+            Assert.IsTrue(List(_two, "YellowCards").Contains(protector), "the chosen protector takes the attack");
+            Assert.IsTrue(List(_two, "InvocationCards").Contains(patate));
+            Assert.IsTrue(List(_two, "InvocationCards").Contains(strongest));
+            Assert.IsTrue(List(_two, "YellowCards").Contains(attacker), "the attack goes on: 1 against 5");
+            Assert.IsTrue(CanPressNext(), "the turn goes on");
+        }
+
+        private IEnumerator LastLifeTakenByHitbox()
+        {
+            yield return PlayerTwoAttackPhase();
+            SetLife(_lifeTwo, 2f);
+            Hold(Hitbox, true);
+            Hold(Sauvegarde, false);
+            var attacker = Board(Vanilla, false, 3f);
+
+            yield return DeclareAttack(attacker, null);
+            CheckReactScreen(1);
+            yield return SeeCards();
+            yield return Tap(Hitbox);
+            yield return Frames(5);
+            Assert.AreEqual(0f, Life(_lifeTwo));
+            Assert.AreEqual("Attack", Phase(), "the duel waits for the answer");
+            CheckReturnScreen(2);
+        }
+
+        // ------------------------------------------------------------------------------------------------------------
         // Gestures
         // ------------------------------------------------------------------------------------------------------------
 
@@ -885,17 +1017,19 @@ namespace JDG.Acceptance.PlayMode
 
         private bool OverlayVisible() => (bool)Property(_prompt, "IsOverlayVisible");
 
+        private string MessageOnScreen() => TextOf(((GameObject)Field(_prompt, "_overlay")).transform.Find("Message").gameObject);
+
         private void CheckReactScreen(int player)
         {
             Assert.IsTrue(OverlayVisible() && (bool)Property(_prompt, "IsReactScreen"), $"no reaction screen for player {player}");
-            StringAssert.Contains($"Joueur {player}", TextOf(((GameObject)Field(_prompt, "_overlay")).transform.Find("Message").gameObject));
+            StringAssert.Contains($"Joueur {player}", MessageOnScreen());
         }
 
         private void CheckReturnScreen(int player)
         {
             Assert.IsTrue(OverlayVisible() && !(bool)Property(_prompt, "IsReactScreen"), "no return screen");
             Assert.IsFalse(CanPressNext(), "next phase button under the return screen");
-            StringAssert.Contains($"Joueur {player}", TextOf(((GameObject)Field(_prompt, "_overlay")).transform.Find("Message").gameObject));
+            StringAssert.Contains($"Joueur {player}", MessageOnScreen());
         }
 
         private bool PickerVisible() => ((GameObject)Field(_picker, "panelRoot")).activeInHierarchy;

@@ -35,6 +35,8 @@ namespace JDG.Infrastructure.Tests.Services
         private const string Canarang = "Canarang";
         private const string Zozan = "Zozan Kebab";
         private const string Koaloutre = "Koaloutre-Ornithambas Lapinzord nain de Californie";
+        private const string Magret = "Inspecteur Magret";
+        private const string CanardSignal = "Canard-signal";
 
         private const BindingFlags Private = BindingFlags.Instance | BindingFlags.NonPublic;
 
@@ -890,6 +892,45 @@ namespace JDG.Infrastructure.Tests.Services
 
             Assert.IsTrue(_game.Shown.Any(line => line.Contains("Veux-tu invoquer directement")
                 && (line.Contains(Jdg + " ou " + Seb) || line.Contains(Seb + " ou " + Jdg))), string.Join("\n", _game.Shown));
+        }
+
+        [Test]
+        public void InspecteurMagret_BringsCanardSignalFromThePile()
+        {
+            _game.Start(Of(Magret, CanardSignal), Of());
+            Cards(1).Deck.Add(Take(1, CanardSignal));
+            CollectionAssert.DoesNotContain(_game.Hand(1), CanardSignal);
+
+            PutDown(Magret);
+
+            CollectionAssert.Contains(_game.Hand(1), CanardSignal);
+            CollectionAssert.DoesNotContain(_game.Pile(1), CanardSignal);
+        }
+
+        [Test]
+        public void InspecteurMagret_CanardSignalIsNotInThePile_NothingIsAsked()
+        {
+            _game.Start(Of(Magret), Of());
+
+            PutDown(Magret);
+
+            CollectionAssert.AreEqual(Of(Magret), _game.Invocations(1));
+            CollectionAssert.IsEmpty(_game.Shown);
+        }
+
+        // As the other cards that bring one from the pile: a special summon carries out no bonus effect
+        [Test]
+        public void InspecteurMagret_SpecialSummoned_BringsNothing()
+        {
+            _game.Start(Of("Plume de phénix", Magret, CanardSignal), Of());
+            Cards(1).Deck.Add(Take(1, CanardSignal));
+            Cards(1).YellowCards.Add(Take(1, Magret));
+
+            PutDown("Plume de phénix");
+
+            CollectionAssert.Contains(_game.Invocations(1), Magret);
+            CollectionAssert.Contains(_game.Pile(1), CanardSignal);
+            Assert.IsFalse(_game.Shown.Any(line => line.Contains(CanardSignal)), string.Join("\n", _game.Shown));
         }
 
         // Five abilities ask for a family, which the cards of the screen carry out: the registry has no card title for them

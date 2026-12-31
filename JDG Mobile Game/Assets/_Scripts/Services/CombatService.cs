@@ -166,9 +166,9 @@ public class CombatService : ICombatService
     }
 
     /// <summary>
-    /// The attack a Contre card makes before the declared one (Kenavo !), on one of the <see cref="AttackTargets"/>. Same
-    /// rules and same life lost as an attack; the two cards of the declared attack stay as they are, and no attack of the
-    /// striker is spent.
+    /// The attack a Contre card makes before the declared one (Kenavo !), on one of the <see cref="AttackTargets"/> or on
+    /// the one of its <see cref="Protectors"/> that takes its place. Same rules and same life lost as an attack; the two
+    /// cards of the declared attack stay as they are, and no attack of the striker is spent.
     /// </summary>
     public void Strike(InGameInvocationCard striker, InGameInvocationCard target)
     {
@@ -180,12 +180,9 @@ public class CombatService : ICombatService
             return;
         }
 
-        // shortcut: when several cards may protect the target (Patate), the one with the most defense does; ask its
-        // player if that ever matters, the phone being in the hands of the other one
-        var protector = _invocationCardScreen?.Protectors(target, other).OrderByDescending(each => each.Defense).FirstOrDefault();
         var (attacker, opponent) = (_attacker, _opponent);
         _attacker = striker;
-        _opponent = (InGameInvocationCard)protector ?? target;
+        _opponent = target;
         try
         {
             HandleAttackOverInvocation(side, other, status, otherStatus);
@@ -199,18 +196,18 @@ public class CombatService : ICombatService
 
     /// <summary>
     /// Danse de la victoire: the invocation attacks all the others of its board at the same time. The fights are worked out
-    /// on the board as it is, then carried out; the player of that board loses the life of each one.
+    /// on the board as it is, then carried out; the player of that board loses the life of each one, all at once.
     /// </summary>
     public void StrikeAllies(InGameInvocationCard striker)
     {
         var (side, other, status, _) = SidesOf(striker);
         var fights = side.InvocationCards.Where(ally => !ReferenceEquals(ally, striker))
             .Select(ally => (Ally: ally, Difference: striker.Attack - ally.Defense)).ToList();
+        var lifeLost = 0f;
 
         foreach (var (ally, difference) in fights.Where(fight => fight.Difference >= 0f))
         {
-            if (Spare(ally, striker, side, other) == Spared.No && HandleCardDeath(ally, side, other) && difference > 0f)
-                LoseDifference(side, status, difference);
+            if (Spare(ally, striker, side, other) == Spared.No && HandleCardDeath(ally, side, other)) lifeLost += difference;
         }
 
         var lost = fights.Where(fight => fight.Difference <= 0f).ToList();
@@ -219,11 +216,10 @@ public class CombatService : ICombatService
             // Once for all the fights: they are simultaneous, Turbo Cradozaure saves from them together
             var spared = Spare(striker, lost[0].Ally, side, other);
             if (spared == Spared.Held || (spared == Spared.No && HandleCardDeath(striker, side, other)))
-            {
-                foreach (var (_, difference) in lost.Where(fight => fight.Difference < 0f))
-                    LoseDifference(side, status, -difference);
-            }
+                lifeLost -= lost.Sum(fight => fight.Difference);
         }
+
+        if (lifeLost > 0f) LoseDifference(side, status, lifeLost);
 
         // shortcut: an invocation of the other player held on this side and taken by Sandrine goes to the bin of this
         // side, not of its owner; give AfterAttack the owners' sides if that ever shows
@@ -231,6 +227,20 @@ public class CombatService : ICombatService
         foreach (var (ally, _) in fights.Where(fight => fight.Difference <= 0f || !side.InvocationCards.Contains(fight.Ally)))
             _invocationCardScreen?.AfterAttack(striker, ally, side, side);
     }
+
+    /// <summary>The life a Contre card takes: announced as the life lost in a fight, the shields do not stop it.</summary>
+    public void LoseLife(JDG.Domain.CardOwner player, float amount)
+    {
+        var current = _cardCollectionService.GetCurrentPlayerCards();
+        if (current.IsPlayerOne == (player == JDG.Domain.CardOwner.Player1))
+            LoseDifference(current, _playerStatusProvider.GetCurrentPlayerStatus(), amount);
+        else
+            LoseDifference(_cardCollectionService.GetOpponentPlayerCards(), _playerStatusProvider.GetOpponentPlayerStatus(), amount);
+    }
+
+    /// <summary>The invocations of its board that may take the attack aimed at this one, or none.</summary>
+    public IReadOnlyList<IInGameInvocationCard> Protectors(InGameInvocationCard target) =>
+        _invocationCardScreen?.Protectors(target, SidesOf(target).Side) ?? new List<IInGameInvocationCard>();
 
     /// <summary>The board an invocation is on, the other one, and the players of the two.</summary>
     private (PlayerCards Side, PlayerCards Other, PlayerStatus Status, PlayerStatus OtherStatus) SidesOf(InGameInvocationCard card)

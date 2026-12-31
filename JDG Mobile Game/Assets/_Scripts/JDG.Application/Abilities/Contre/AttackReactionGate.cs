@@ -84,7 +84,7 @@ namespace JDG.Application.Abilities.Contre
             OfferThen(new ContreTriggerInfo { Kind = ContreTrigger.EndOfTurn, Actor = actor }, proceed);
         }
 
-        /// <summary>Calls <paramref name="proceed"/> once: when the window closes, or now when none opens.</summary>
+        /// <summary>Calls <paramref name="proceed"/> once: when the last window closes, or now when none opens.</summary>
         private void OfferThen(ContreTriggerInfo info, Action proceed)
         {
             // Subscribe before Offer so a synchronous close is not missed.
@@ -98,7 +98,10 @@ namespace JDG.Application.Abilities.Contre
                 proceed();
             }
 
-            _waiting = sub = _eventBus.Subscribe<ContreReactionWindowClosedEvent>(_ => Fire());
+            _waiting = sub = _eventBus.Subscribe<ContreReactionWindowClosedEvent>(evt =>
+            {
+                if (!evt.IsAnotherNext) Fire();
+            });
             if (!_window.Offer(info)) Fire();
         }
 

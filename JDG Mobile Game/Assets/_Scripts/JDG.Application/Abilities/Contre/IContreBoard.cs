@@ -21,12 +21,27 @@ namespace JDG.Application.Abilities.Contre
         void ReturnToHand(IInGameCard card);
 
         /// <summary>
+        /// Special summon on the board of the player: neither its conditions nor its bonus effect. The other player may
+        /// answer it (Le cancer).
+        /// </summary>
+        void SpecialSummon(CardOwner player, IInGameInvocationCard invocation);
+
+        /// <summary>The player loses life by the card: announced as the damage of an attack is, the shields do not stop it.</summary>
+        void LoseLife(CardOwner player, float amount);
+
+        /// <summary>
         /// What the invocation could aim at in an attack of its own turn, the player included, whatever the attacks it has
         /// made. Empty when a card forbids it to attack.
         /// </summary>
         IReadOnlyList<IInGameCard> AttackTargets(IInGameInvocationCard striker);
 
-        /// <summary>One attack on one of the <see cref="AttackTargets"/>, by the normal rules, the life lost included.</summary>
+        /// <summary>The invocations that may take the attack aimed at this one (Patate, Granolax), or none.</summary>
+        IReadOnlyList<IInGameInvocationCard> Protectors(IInGameInvocationCard target);
+
+        /// <summary>
+        /// One attack on one of the <see cref="AttackTargets"/>, or on the one that protects it, by the normal rules, the life
+        /// lost included.
+        /// </summary>
         void Strike(IInGameInvocationCard striker, IInGameInvocationCard target);
 
         /// <summary>

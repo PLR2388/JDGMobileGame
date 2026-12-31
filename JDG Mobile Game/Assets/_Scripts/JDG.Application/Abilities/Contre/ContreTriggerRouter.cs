@@ -8,8 +8,9 @@ namespace JDG.Application.Abilities.Contre
     /// <summary>
     /// Translates game events into <see cref="ContreTriggerInfo"/> offers on the reaction window.
     /// AttackDeclared, CardPlayed and EndOfTurn are offered synchronously by the gate (they must pause the flow).
-    /// Only the player who is not playing can react, and only in the Choose and Attack phases: the sweeps of the
-    /// start and the end of a turn, and what a player does to their own side, open no window.
+    /// The player who is not playing can react, only in the Choose and Attack phases: the sweeps of the start and the end
+    /// of a turn, and what a player does to their own side, open no window. What a Contre card does to the other player is
+    /// offered to them whoever's turn it is.
     /// </summary>
     public sealed class ContreTriggerRouter : IDisposable
     {
@@ -63,8 +64,12 @@ namespace JDG.Application.Abilities.Contre
         private void Offer(ContreTriggerInfo info)
         {
             if (_disposed) return;
-            if (_currentPlayer.HasValue && info.Actor != _currentPlayer.Value) return;
-            if (_phase.HasValue && _phase != Phase.Choose && _phase != Phase.Attack) return;
+            // The player asked acts in the turn of either; the window knows if it is through a Contre card
+            if (info.Actor != _window.WaitingPlayer)
+            {
+                if (_currentPlayer.HasValue && info.Actor != _currentPlayer.Value) return;
+                if (_phase.HasValue && _phase != Phase.Choose && _phase != Phase.Attack) return;
+            }
             _window.Offer(info);
         }
 

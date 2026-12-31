@@ -151,7 +151,7 @@
     "Inspecteur Magret"
    ],
    "p2": [],
-   "case": "Inspecteur Magret (invocation, attack 2, no effect) put down at the first turn attacks player two directly at the second turn: 28 / 30."
+   "case": "Inspecteur Magret (invocation, attack 2; Canard-signal is not in the pile, so nothing is asked) put down at the first turn attacks player two directly at the second turn: 28 / 30."
   },
   {
    "id": "card_jacques_chirac_en_3d_attack",

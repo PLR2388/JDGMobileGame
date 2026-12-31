@@ -175,6 +175,27 @@ namespace JDG.PlayMode.Tests
         }
 
         [Test]
+        public void TheChoiceOfAProtector_ListsTheInvocations_AndIsNotAContrePlayed()
+        {
+            var protector = Card(CardType.Invocation);
+            Build(true, CardOwner.Player1, protector, Card(CardType.Invocation));
+            var trigger = new ContreTriggerInfo { Kind = ContreTrigger.ProtectorChoice, Target = Card(CardType.Invocation) };
+            _window.CurrentTrigger.Returns(trigger);
+            var played = 0;
+            _bus.Subscribe<ContreCardPlayRequestedEvent>(_ => played++);
+
+            _presenter.Show();
+            Assert.IsTrue(_panel.activeSelf);
+            _window.DidNotReceive().Close();
+            typeof(ContreCardPickerPresenter).GetMethod("OnProtectorChosen", BindingFlags.NonPublic | BindingFlags.Instance)
+                .Invoke(_presenter, new object[] { protector });
+
+            _window.Received(1).Choose(protector);
+            Assert.AreEqual(0, played);
+            Assert.IsFalse(_panel.activeSelf);
+        }
+
+        [Test]
         public void ChoosingNullCard_PublishesNothing()
         {
             Build(true, CardOwner.Player2, Card(CardType.Contre));

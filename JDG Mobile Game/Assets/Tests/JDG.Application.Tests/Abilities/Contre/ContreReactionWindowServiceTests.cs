@@ -192,6 +192,97 @@ namespace JDG.Application.Tests.Abilities.Contre
             Assert.AreEqual(1, _service.EligibleCards.Count);
         }
 
+        // The player asked plays a Contre card, which acts before it is said to be resolved
+        private void AContreActs(CardOwner player) =>
+            _bus.Publish(new ContreCardPlayRequestedEvent { Owner = player, ContreCard = ContreCard() });
+
+        private void Resolved(CardOwner player) => _bus.Publish(new ContreCardResolvedEvent { Owner = player, Executed = true });
+
+        [Test]
+        public void WhatAContreCardDoesToTheOtherPlayer_IsOfferedToThem_OnceItsWindowCloses()
+        {
+            GiveContreCard(CardOwner.Player1);
+            GiveContreCard(CardOwner.Player2);
+            var closed = new System.Collections.Generic.List<ContreReactionWindowClosedEvent>();
+            _bus.Subscribe<ContreReactionWindowClosedEvent>(closed.Add);
+            var card = new object();
+            var played = Trigger(ContreTrigger.CardPlayed);
+            played.PlayedCard = card;
+            _service.Offer(played);
+            AContreActs(CardOwner.Player2);
+
+            Assert.IsFalse(_service.Offer(Trigger(ContreTrigger.CardDied, CardOwner.Player1)), "a cost of the card");
+            Assert.IsFalse(_service.Offer(Trigger(ContreTrigger.PlayerDamaged, CardOwner.Player2)));
+            Assert.AreEqual(ContreTrigger.CardPlayed, _service.CurrentTrigger.Kind);
+            Resolved(CardOwner.Player2);
+
+            Assert.AreEqual(CardOwner.Player1, _service.WaitingPlayer);
+            Assert.AreEqual(ContreTrigger.PlayerDamaged, _service.CurrentTrigger.Kind);
+            Assert.AreSame(card, _service.CurrentTrigger.CardOnItsWay, "it waits for this answer too");
+            Assert.IsTrue(closed[0].IsAnotherNext);
+            _service.Close();
+            Assert.IsFalse(_service.IsOpen, "the cost was not kept");
+            Assert.AreEqual(2, closed.Count);
+            Assert.IsFalse(closed[1].IsAnotherNext);
+        }
+
+        [Test]
+        public void TheLastLifePointsTakenByAContreCard_HoldTheDuelFromTheLoss_AndGoFirst()
+        {
+            GiveContreCard(CardOwner.Player1);
+            GiveContreCard(CardOwner.Player2);
+            _service.Offer(Trigger(ContreTrigger.AttackDeclared));
+            AContreActs(CardOwner.Player2);
+            _service.Offer(Trigger(ContreTrigger.CardDied, CardOwner.Player2));
+            var lethal = Trigger(ContreTrigger.PlayerDamaged, CardOwner.Player2);
+            lethal.IsLethal = true;
+
+            Assert.IsFalse(_service.Offer(lethal), "the card has not finished");
+            Assert.IsTrue(_service.IsLastChance);
+            Assert.AreEqual(ContreTrigger.AttackDeclared, _service.CurrentTrigger.Kind);
+            Resolved(CardOwner.Player2);
+
+            Assert.IsTrue(_service.CurrentTrigger.IsLethal);
+            Assert.IsTrue(_service.IsLastChance);
+            _service.Close();
+            Assert.IsFalse(_service.IsLastChance);
+            Assert.AreEqual(ContreTrigger.CardDied, _service.CurrentTrigger.Kind);
+        }
+
+        [Test]
+        public void WithoutAContreCardPlayed_ThePlayerWhoActsIsNotAsked()
+        {
+            GiveContreCard(CardOwner.Player1);
+            GiveContreCard(CardOwner.Player2);
+            _service.Offer(Trigger(ContreTrigger.CardDied));
+
+            _service.Offer(Trigger(ContreTrigger.CardDied, CardOwner.Player2)); // the attacker dies in the same fight
+            _service.Close();
+
+            Assert.IsFalse(_service.IsOpen);
+        }
+
+        [Test]
+        public void TheDuelEndsOnTheCloseBeforeANextWindow_TheCloseIsSaidAgainWithoutIt()
+        {
+            GiveContreCard(CardOwner.Player1);
+            GiveContreCard(CardOwner.Player2);
+            var last = 0;
+            _bus.Subscribe<ContreReactionWindowClosedEvent>(evt =>
+            {
+                if (evt.IsAnotherNext) _bus.Publish(new PhaseChangedEvent { NewPhase = Phase.GameOver });
+                else last++;
+            });
+            _service.Offer(Trigger(ContreTrigger.AttackDeclared));
+            AContreActs(CardOwner.Player2);
+            _service.Offer(Trigger(ContreTrigger.CardDied, CardOwner.Player2));
+
+            Resolved(CardOwner.Player2);
+
+            Assert.IsFalse(_service.IsOpen);
+            Assert.AreEqual(1, last, "what waits for the windows must not wait for ever");
+        }
+
         [Test]
         public void TriggerNotAccepted_IsNotKept()
         {

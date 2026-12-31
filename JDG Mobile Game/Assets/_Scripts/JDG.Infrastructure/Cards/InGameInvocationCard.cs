@@ -302,6 +302,12 @@ namespace JDG.Infrastructure.Cards
         public int RemainedAttackThisTurn => remainedAttackThisTurn;
 
         /// <summary>
+        /// Kept wherever the card goes until the next turn starts, unlike the attacks left: a special summon in the same turn
+        /// gives no attack back.
+        /// </summary>
+        public bool HasAttackedThisTurn { get; set; }
+
+        /// <summary>
         /// Sets the remained attack for this turn.
         /// </summary>
         /// <param name="number">The number of remained attacks.</param>
@@ -352,6 +358,7 @@ namespace JDG.Infrastructure.Cards
         /// </summary>
         public void AttackTurnDone()
         {
+            HasAttackedThisTurn = true;
             remainedAttackThisTurn--;
         }
 

@@ -26,6 +26,16 @@ namespace JDG.Application.Abilities.Contre
 
         public void ReturnToHand(IInGameCard card) => TakeAway(card)?.AddToHand(card);
 
+        public void SpecialSummon(CardOwner player, IInGameInvocationCard invocation)
+        {
+            _sides.First(side => side.Owner == player).AddToField(invocation);
+            invocation.UnblockAttack();
+        }
+
+        public void LoseLife(CardOwner player, float amount) => _playerService.ChangeHealth(player, -amount);
+
+        public IReadOnlyList<IInGameInvocationCard> Protectors(IInGameInvocationCard target) => Array.Empty<IInGameInvocationCard>();
+
         public IReadOnlyList<IInGameCard> AttackTargets(IInGameInvocationCard striker) =>
             _sides.First(side => !side.InvocationCards.Contains(striker)).InvocationCards;
 

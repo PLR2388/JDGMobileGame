@@ -2,6 +2,7 @@ using System.Collections;
 using System.Reflection;
 using Cards.ContreCards;
 using JDG.Application.Abilities.Contre;
+using JDG.Application.Cards;
 using JDG.Application.Services;
 using JDG.Domain;
 using JDG.Domain.Events;
@@ -153,6 +154,8 @@ namespace JDG.PlayMode.Tests
                 Open();
                 var text = GameObject.Find("ContreHandoffOverlay").transform.Find("Message").GetComponent<TMPro.TextMeshProUGUI>().text;
                 Assert.AreEqual("CONTRE_HANDOFF_REACT\n" + reason, text);
+                Close(CardOwner.Player2);
+                Press("Primary"); // the phone is back with the active player
             }
         }
 
@@ -216,6 +219,123 @@ namespace JDG.PlayMode.Tests
             Open(CardOwner.Player2);
             Open(CardOwner.Player1);
             Assert.IsTrue(_presenter.IsReactScreen);
+        }
+
+        private static string Message() =>
+            GameObject.Find("ContreHandoffOverlay").transform.Find("Message").GetComponent<TMPro.TextMeshProUGUI>().text;
+
+        private void Close(CardOwner waiting, bool isAnotherNext = false) =>
+            _bus.Publish(new ContreReactionWindowClosedEvent { WaitingPlayer = waiting, IsAnotherNext = isAnotherNext });
+
+        private void Press(string button)
+        {
+            WaitForTheDoubleTap();
+            OverlayButton(button).onClick.Invoke();
+        }
+
+        [UnityTest]
+        public IEnumerator OwnTurn_ThePhoneComesBackFirst_ThenTheReactScreenWithoutPassingIt()
+        {
+            yield return Build(windowAlreadyOpen: true);
+            Open(CardOwner.Player2);
+            Close(CardOwner.Player2, isAnotherNext: true);
+            _window.WaitingPlayer.Returns(CardOwner.Player1);
+            Open(CardOwner.Player1);
+            Assert.IsFalse(_presenter.IsReactScreen, "the other player still has the phone");
+            Assert.AreEqual("CONTRE_HANDOFF_RETURN", Message());
+
+            Press("Primary");
+            Assert.IsTrue(_presenter.IsReactScreen);
+            Assert.AreEqual("CONTRE_TUTORIAL_REACT", Message());
+
+            _window.IsOpen.Returns(false);
+            Close(CardOwner.Player1);
+            Assert.AreEqual("CONTRE_HANDOFF_YOUR_TURN", Message(), "nobody to give the phone to");
+            Press("Primary");
+            Assert.IsFalse(_presenter.IsOverlayVisible);
+        }
+
+        [UnityTest]
+        public IEnumerator OwnTurn_TwoWindowsInARow_TheSecondComesAtOnce_AndTheOtherPlayerIsGivenThePhone()
+        {
+            yield return Build();
+            Open(CardOwner.Player2);
+            Open(CardOwner.Player1); // a chain: the phone goes to the active player
+            Assert.AreEqual("CONTRE_HANDOFF_REACT", Message());
+            Close(CardOwner.Player2, isAnotherNext: true);
+            Open(CardOwner.Player1);
+            Assert.IsTrue(_presenter.IsReactScreen);
+            Assert.AreEqual("CONTRE_TUTORIAL_REACT", Message());
+
+            Close(CardOwner.Player1, isAnotherNext: true);
+            Open(CardOwner.Player2);
+            Assert.AreEqual("CONTRE_HANDOFF_REACT", Message());
+            Close(CardOwner.Player2);
+            Assert.AreEqual("CONTRE_HANDOFF_RETURN", Message());
+        }
+
+        [UnityTest]
+        public IEnumerator WindowsInARow_ThePlayerWhoHasThePhone_IsNotToldToTakeItAgain()
+        {
+            yield return Build();
+            Open(CardOwner.Player2);
+            Assert.AreEqual("CONTRE_HANDOFF_REACT", Message());
+
+            Close(CardOwner.Player2, isAnotherNext: true); // "Passer"
+            Open(CardOwner.Player2);
+            Assert.AreEqual("CONTRE_TUTORIAL_REACT", Message());
+
+            Close(CardOwner.Player2);
+            Assert.AreEqual("CONTRE_HANDOFF_RETURN", Message());
+            Open(CardOwner.Player2); // the attack goes on before "Continuer", and hits
+            Assert.AreEqual("CONTRE_TUTORIAL_REACT", Message());
+
+            Close(CardOwner.Player2);
+            Press("Primary");
+            Open(CardOwner.Player2);
+            Assert.AreEqual("CONTRE_HANDOFF_REACT", Message(), "the active player had it back");
+        }
+
+        [UnityTest]
+        public IEnumerator TheTurnPassesToThePlayerWhoHasThePhone_NothingToGiveBack()
+        {
+            yield return Build();
+            Open(CardOwner.Player2);
+            Close(CardOwner.Player2);
+
+            _bus.Publish(new PlayerTurnChangedEvent { NewPlayer = CardOwner.Player2 });
+
+            Assert.AreEqual("CONTRE_HANDOFF_YOUR_TURN", Message());
+        }
+
+        [UnityTest]
+        public IEnumerator ASpecialSummon_TheInvocationIsNamed()
+        {
+            yield return Build();
+            var loc = Substitute.For<ILocalizationService>();
+            loc.GetLocalizedValue(Arg.Any<string>()).Returns(call => call.Arg<string>() == "CONTRE_REASON_SPECIAL_SUMMON" ? "{0} arrives" : "");
+            _presenter.Construct(loc, _window, _bus);
+            var summoned = Substitute.For<IInGameCard>();
+            summoned.Title.Returns("Karim");
+            _window.CurrentTrigger.Returns(new ContreTriggerInfo { Kind = ContreTrigger.SpecialSummon, Target = summoned });
+
+            Open();
+
+            Assert.AreEqual("\nKarim arrives", Message());
+        }
+
+        [UnityTest]
+        public IEnumerator TheChoiceOfAProtector_CannotBePassed()
+        {
+            yield return Build();
+            Open(CardOwner.Player2);
+            Assert.IsTrue(OverlayButton("Secondary").gameObject.activeSelf);
+            _window.CurrentTrigger.Returns(new ContreTriggerInfo { Kind = ContreTrigger.ProtectorChoice });
+
+            Open(CardOwner.Player1);
+
+            Assert.AreEqual("CONTRE_HANDOFF_REACT\nCONTRE_REASON_PROTECTOR_CHOICE", Message());
+            Assert.IsFalse(OverlayButton("Secondary").gameObject.activeSelf, "\"Passer\"");
         }
 
         [UnityTest]

@@ -72,6 +72,10 @@ public class TurnService : ITurnService
         var opponentStatus = _playerStatusProvider.GetOpponentPlayerStatus();
 
         playerCards.ResetInvocationCardNewTurn();
+        // Not only on the board: the card that attacked may be in the yellow bin, and be brought back in this turn
+        foreach (var card in new[] { playerCards, opponentCards }.SelectMany(side => side.InvocationCards
+                     .Concat(side.YellowCards.Concat(side.HandCards).Concat(side.Deck).OfType<InGameInvocationCard>())))
+            card.HasAttackedThisTurn = false;
 
         // F58: the effect cards whose time ends are undone and leave, before the copies below are taken
         _effectCardScreen?.OnTurnStart(playerCards, opponentCards);

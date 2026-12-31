@@ -39,6 +39,8 @@ namespace JDG.Acceptance.EditMode
         private static readonly (string Card, string Field, string[] Names)[] Corrections =
         {
             ("Merde magique en plastique rose", "EquipmentAbilities", new[] { "Earn1ATKAnd1DEF" }),
+            // The 2.1.1 asset had no ability; its text fetches Canard-signal, playable since 2.2 (owner, 2026-12-30)
+            ("Inspecteur Magret", "Abilities", new[] { "GetCanardSignal" }),
         };
 
         [Test]

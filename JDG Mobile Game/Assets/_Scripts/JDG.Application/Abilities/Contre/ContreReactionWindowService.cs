@@ -8,8 +8,8 @@ using JDG.Domain.Events;
 namespace JDG.Application.Abilities.Contre
 {
     /// <summary>
-    /// Coordinates the reactive "interrupt window" that lets the non-active (waiting) player
-    /// play a Contre card in response to something that just happened on their opponent's turn.
+    /// Coordinates the reactive "interrupt window" that lets a player play a Contre card in response to something the
+    /// other one has just done: in their turn, or with a Contre card in the turn of either.
     ///
     /// A declared attack, a card about to be played and the end of a turn wait for the answer: AttackReactionGate
     /// offers them before they happen. Damage, a fight that was won and a death are offered once they happened.
@@ -23,6 +23,8 @@ namespace JDG.Application.Abilities.Contre
     ///  - Only one window can be open at a time. What happens under an open window (death, life lost, fight won) is
     ///    offered when it closes, in order; what the gate offers then goes on without an answer. The loss of the last
     ///    life points does not wait: it is answered before the death that came with it.
+    ///  - What a Contre card does to the other player is offered the same way, once its window closes. What it does to its
+    ///    own player (its costs, the loss of its own fight) is an act of nobody else: never offered.
     ///  - A window never survives a turn/phase boundary (defensive auto-close).
     /// </summary>
     public sealed class ContreReactionWindowService : IContreReactionWindowService, IDisposable
@@ -40,6 +42,7 @@ namespace JDG.Application.Abilities.Contre
         private readonly System.Collections.Generic.List<ContreTriggerInfo> _kept = new System.Collections.Generic.List<ContreTriggerInfo>();
         private readonly IDisposable _contreRequestedSub;
         private bool _isContreActing;
+        private bool _isLastChance;
         private bool _disposed;
 
         private struct SavedState
@@ -52,7 +55,7 @@ namespace JDG.Application.Abilities.Contre
         public bool IsOpen { get; private set; }
         public CardOwner? WaitingPlayer { get; private set; }
         public ContreTriggerInfo CurrentTrigger { get; private set; }
-        public bool IsLastChance { get; private set; }
+        public bool IsLastChance => _isLastChance || (_kept.Count > 0 && _kept[0].IsLethal);
         public System.Collections.Generic.IReadOnlyList<IInGameCard> EligibleCards => _eligible;
 
         /// <param name="accepts">
@@ -72,7 +75,6 @@ namespace JDG.Application.Abilities.Contre
 
             _turnStartSub = _eventBus.Subscribe<TurnStartEvent>(_ => CloseIfOpen());
 
-            // What a Contre card does itself (its discard, the strike of Kenavo !) is not done by the other player: no trigger
             _contreRequestedSub = _eventBus.Subscribe<ContreCardPlayRequestedEvent>(_ => _isContreActing = IsOpen);
             _contreResolvedSub = _eventBus.Subscribe<ContreCardResolvedEvent>(OnContreCardResolved);
             _phaseChangedSub = _eventBus.Subscribe<PhaseChangedEvent>(_ => CloseIfOpen());
@@ -81,51 +83,59 @@ namespace JDG.Application.Abilities.Contre
         public bool Offer(ContreTriggerInfo trigger)
         {
             if (_disposed || trigger.Kind == ContreTrigger.None || !_accepts(trigger)) return false;
-            // The duel would end before the open window (a death in the same fight) is answered
-            var goesFirst = trigger.IsLethal && !_isContreActing;
-            if (IsOpen && !goesFirst)
+            // The player asked acts through a Contre card, and only through it; what it costs them is not done by the other one
+            if (IsOpen && (trigger.Actor == WaitingPlayer) != _isContreActing) return false;
+
+            var found = FindEligible(trigger);
+            // The last life points lost in a fight: the duel would end before the open window (a death in that fight) is answered
+            if (IsOpen && (_isContreActing || !trigger.IsLethal))
             {
-                // The gate does not wait for what it offers under an open window: only what already happened is kept
-                if (!_isContreActing && trigger.Kind is ContreTrigger.CardDied or ContreTrigger.PlayerDamaged
-                        or ContreTrigger.AttackResolved or ContreTrigger.SpecialSummon)
-                    _kept.Add(trigger);
+                Keep(trigger, found.Count > 0);
                 return false;
             }
 
-            // The reacting player is always the opponent of whoever caused the trigger.
-            var waiting = trigger.Actor.Opponent();
-            var waitingCards = _zones.GetCards(waiting);
-            if (waitingCards == null) return false;
-
-            var found = new System.Collections.Generic.List<IInGameCard>();
-            CollectEligible(waitingCards, waiting, trigger, found);
             if (found.Count == 0) return false;
 
             if (IsOpen) _kept.Insert(0, CurrentTrigger);
-            _eligible.Clear();
-            _eligible.AddRange(found);
+            _isLastChance = trigger.IsLethal;
             IsOpen = true;
-            IsLastChance = trigger.IsLethal;
-            WaitingPlayer = waiting;
+            Ask(trigger, found);
+            return true;
+        }
+
+        private void Keep(ContreTriggerInfo trigger, bool hasAnAnswer)
+        {
+            // The gate does not wait for what it offers under an open window: only what already happened is kept
+            if (!(trigger.Kind is ContreTrigger.CardDied or ContreTrigger.PlayerDamaged
+                    or ContreTrigger.AttackResolved or ContreTrigger.SpecialSummon)) return;
+
+            trigger.CardBeingPlayed = CurrentTrigger.CardOnItsWay;
+            if (!trigger.IsLethal) _kept.Add(trigger);
+            else if (hasAnAnswer) _kept.Insert(0, trigger); // else the duel ends at once
+        }
+
+        /// <summary>The window goes to the player who did not cause the trigger.</summary>
+        private void Ask(ContreTriggerInfo trigger, System.Collections.Generic.IReadOnlyList<IInGameCard> cards)
+        {
+            _eligible.Clear();
+            _eligible.AddRange(cards);
+            WaitingPlayer = trigger.Actor.Opponent();
             CurrentTrigger = trigger;
 
             _eventBus.Publish(new ContreReactionWindowOpenedEvent
             {
-                WaitingPlayer = waiting,
+                WaitingPlayer = trigger.Actor.Opponent(),
                 Reason = trigger.Kind.ToString()
             });
-            return true;
         }
 
-        private void CollectEligible(IPlayerCardCollectionMutable cards, CardOwner waiting, ContreTriggerInfo trigger,
-            System.Collections.Generic.List<IInGameCard> into)
+        /// <summary>The Contre cards that the player who did not cause the trigger may answer with.</summary>
+        private System.Collections.Generic.List<IInGameCard> FindEligible(ContreTriggerInfo trigger)
         {
-            foreach (var card in cards.HandCards)
-            {
-                if (card == null || card.Type != CardType.Contre) continue;
-                if (_eligibility == null || _eligibility.IsEligible(card, waiting, trigger))
-                    into.Add(card);
-            }
+            var waiting = trigger.Actor.Opponent();
+            var hand = _zones.GetCards(waiting)?.HandCards ?? Array.Empty<IInGameCard>();
+            return hand.Where(card => card != null && card.Type == CardType.Contre
+                && (_eligibility == null || _eligibility.IsEligible(card, waiting, trigger))).ToList();
         }
 
         public bool OfferChain(ContreTriggerInfo trigger)
@@ -133,31 +143,40 @@ namespace JDG.Application.Abilities.Contre
             if (_disposed || !IsOpen) return false;
             if (trigger.Kind == ContreTrigger.None || !_accepts(trigger)) return false;
 
-            var waiting = trigger.Actor.Opponent();
-            var waitingCards = _zones.GetCards(waiting);
-            if (waitingCards == null) return false;
-
-            var found = new System.Collections.Generic.List<IInGameCard>();
-            CollectEligible(waitingCards, waiting, trigger, found);
+            var found = FindEligible(trigger);
             if (found.Count == 0) return false;
 
-            _chain.Push(new SavedState
-            {
-                Waiting = WaitingPlayer,
-                Trigger = CurrentTrigger,
-                Eligible = new System.Collections.Generic.List<IInGameCard>(_eligible)
-            });
-            _eligible.Clear();
-            _eligible.AddRange(found);
-            WaitingPlayer = waiting;
-            CurrentTrigger = trigger;
-
-            _eventBus.Publish(new ContreReactionWindowOpenedEvent
-            {
-                WaitingPlayer = waiting,
-                Reason = trigger.Kind.ToString()
-            });
+            PushChain();
+            Ask(trigger, found);
             return true;
+        }
+
+        public void AskToChoose(ContreTriggerInfo trigger, System.Collections.Generic.IReadOnlyList<IInGameCard> cards)
+        {
+            if (_disposed || !IsOpen) return;
+            PushChain();
+            Ask(trigger, cards);
+        }
+
+        public void Choose(IInGameCard card)
+        {
+            if (CurrentTrigger.Kind == ContreTrigger.ProtectorChoice && _eligible.Contains(card)) LeaveChain(card);
+        }
+
+        private void PushChain() => _chain.Push(new SavedState
+        {
+            Waiting = WaitingPlayer,
+            Trigger = CurrentTrigger,
+            Eligible = new System.Collections.Generic.List<IInGameCard>(_eligible)
+        });
+
+        /// <summary>Back to the window under this one: the Contre card held there resolves.</summary>
+        private void LeaveChain(IInGameCard chosen)
+        {
+            var passed = WaitingPlayer;
+            PopChain();
+            if (passed.HasValue)
+                _eventBus.Publish(new ContreChainPassedEvent { WaitingPlayer = passed.Value, ChosenCard = chosen });
         }
 
         private void PopChain()
@@ -192,34 +211,38 @@ namespace JDG.Application.Abilities.Contre
 
             if (_chain.Count > 0)
             {
-                // Counter player passed: back to the original window, held Contre resolves.
-                var passed = WaitingPlayer;
-                PopChain();
-                if (passed.HasValue)
-                    _eventBus.Publish(new ContreChainPassedEvent { WaitingPlayer = passed.Value });
+                LeaveChain(null); // the counter player passed
                 return;
             }
 
             var waiting = WaitingPlayer;
             IsOpen = false;
-            IsLastChance = false;
+            _isLastChance = false;
             WaitingPlayer = null;
             CurrentTrigger = default;
             _eligible.Clear();
             _isContreActing = false; // before the event: the attack that goes on may offer reactions
 
+            while (_kept.Count > 0 && FindEligible(_kept[0]).Count == 0) _kept.RemoveAt(0);
+            var isAnotherNext = _kept.Count > 0;
+
             if (waiting.HasValue)
             {
-                _eventBus.Publish(new ContreReactionWindowClosedEvent { WaitingPlayer = waiting.Value });
+                _eventBus.Publish(new ContreReactionWindowClosedEvent { WaitingPlayer = waiting.Value, IsAnotherNext = isAnotherNext });
             }
 
             // After the event: the return screen it shows must not cover the next window
+            var isOpened = false;
             while (!IsOpen && _kept.Count > 0)
             {
                 var next = _kept[0];
                 _kept.RemoveAt(0);
-                Offer(next);
+                isOpened |= Offer(next);
             }
+
+            // The duel ended on this close: there is no next window, and what waits for it must not wait for ever
+            if (isAnotherNext && !isOpened && waiting.HasValue)
+                _eventBus.Publish(new ContreReactionWindowClosedEvent { WaitingPlayer = waiting.Value });
         }
 
         public void Dispose()

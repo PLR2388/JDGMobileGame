@@ -37,7 +37,7 @@ namespace JDG.Application.Abilities.Contre
 
             c.Board.ReturnToHand(leaving);
             c.OwnerCards.RemoveFromHand(incoming);
-            ContreOps.SpecialSummon(c.OwnerCards, incoming);
+            c.Board.SpecialSummon(c.Owner, incoming);
             if (ContreOps.IsDeclaredAttack(c)) c.Pending?.Redirect(incoming);
             return ContreAbilityResult.Success($"Swapped {leaving.Title} for {incoming.Title}.");
         }
@@ -68,7 +68,7 @@ namespace JDG.Application.Abilities.Contre
                 c.OwnerCards.RemoveFromDeck(blocker);
                 c.Board.ShuffleDeck(c.Owner);
             }
-            ContreOps.SpecialSummon(c.OwnerCards, blocker);
+            c.Board.SpecialSummon(c.Owner, blocker);
             if (ContreOps.IsDeclaredAttack(c)) c.Pending?.Redirect(blocker); // the blocker takes the hit
             return ContreAbilityResult.Success($"Special summoned {blocker.Title}.");
         }
@@ -177,7 +177,7 @@ namespace JDG.Application.Abilities.Contre
             var count = Summoned(c);
             if (count <= 0) return ContreAbilityResult.Failure("Opponent summoned nothing this turn.");
             var damage = 3 * count;
-            c.PlayerService.ChangeHealth(c.Opponent, -damage);
+            c.Board.LoseLife(c.Opponent, damage);
             return ContreAbilityResult.Success($"Dealt {damage} damage ({count} x 3).");
         }
 
@@ -220,7 +220,7 @@ namespace JDG.Application.Abilities.Contre
             var atk = attacker?.Attack ?? c.Reaction.DamageTakenThisTurn(c.Owner);
             if (attacker == null && atk <= 0f) return ContreAbilityResult.Failure("No attack to reflect.");
             ContreOps.CancelAttack(c); // an attack of 0 star is cancelled too
-            if (atk > 0f) c.PlayerService.ChangeHealth(c.Opponent, -atk);
+            if (atk > 0f) c.Board.LoseLife(c.Opponent, atk);
             return ContreAbilityResult.Success($"Cancelled the attack and reflected {atk} damage.");
         }
     }
@@ -268,15 +268,24 @@ namespace JDG.Application.Abilities.Contre
             var striker = Striker(c);
             if (attacker == null || striker == null) return ContreAbilityResult.Failure("Missing invocation for the exchange.");
 
-            var targets = c.Board.AttackTargets(striker);
-            var target = (IInGameInvocationCard)ContreOps.ChosenOr(c, targets,
-                targets.FirstOrDefault(i => ReferenceEquals(i, attacker)) ?? targets[0]);
+            var target = Target(c);
+            // Of several, the one its player chose (ContreCardResolutionService asks), which nobody protects in turn; nobody to
+            // ask, the one with the most defence
+            target = c.Protector ?? c.Board.Protectors(target).OrderByDescending(i => i.Defense).FirstOrDefault() ?? target;
             c.Board.Strike(striker, target);
             if (c.OpponentCards.InvocationCards.Contains(attacker)) // the suspended attack goes on
                 return ContreAbilityResult.Success($"{striker.Title} attacked {target.Title}; the attack of {attacker.Title} goes on.");
 
             ContreOps.CancelAttack(c);
             return ContreAbilityResult.Success($"{striker.Title} attacked {target.Title}; {attacker.Title} is destroyed, attack cancelled.");
+        }
+
+        /// <summary>What the invocation chosen aims at. Only when the card can act.</summary>
+        public IInGameInvocationCard Target(ContreAbilityContext c)
+        {
+            var targets = c.Board.AttackTargets(Striker(c));
+            return (IInGameInvocationCard)ContreOps.ChosenOr(c, targets,
+                targets.FirstOrDefault(i => ReferenceEquals(i, ContreOps.AttackerInPlay(c))) ?? targets[0]);
         }
 
         private IInGameInvocationCard Striker(ContreAbilityContext c)
@@ -338,7 +347,7 @@ namespace JDG.Application.Abilities.Contre
             if (toRevive.Count == 0) return ContreAbilityResult.Failure("Nothing to revive.");
 
             foreach (var invocation in toRevive)
-                ContreOps.SummonFromGraveyard(c.OwnerCards, invocation);
+                ContreOps.SummonFromGraveyard(c, invocation);
             return ContreAbilityResult.Success($"Special summoned {toRevive.Count} invocation(s) from the graveyard.");
         }
     }
@@ -366,7 +375,7 @@ namespace JDG.Application.Abilities.Contre
         {
             var target = Dead(c);
             if (target == null) return ContreAbilityResult.Failure("The invocation is not in the graveyard any more.");
-            ContreOps.SummonFromGraveyard(c.OwnerCards, target);
+            ContreOps.SummonFromGraveyard(c, target);
             return ContreAbilityResult.Success($"Re-summoned {target.Title}.");
         }
 
@@ -395,7 +404,7 @@ namespace JDG.Application.Abilities.Contre
             // The effect of a Contre card: it also destroys an invocation that no other invocation can destroy
             c.Board.SendToYellowBin(attacker);
             var destroyed = !c.OpponentCards.InvocationCards.Contains(attacker); // else its equipment left in its place
-            if (destroyed && difference > 0f) c.PlayerService.ChangeHealth(c.Opponent, -difference);
+            if (destroyed && difference > 0f) c.Board.LoseLife(c.Opponent, difference);
             return ContreAbilityResult.Success($"Sent its attack back to {attacker.Title} ({difference}).");
         }
     }

@@ -73,6 +73,20 @@ namespace Services
             home.HandCards.Add(c);
         }
 
+        public void SpecialSummon(CardOwner player, IInGameInvocationCard invocation)
+        {
+            var card = (InGameInvocationCard)invocation;
+            var side = SideOf(player);
+            InvocationCardScreen.SpecialSummon(side, card, _eventBus);
+            // In the turn of the other player: its next turn is not its turn of invocation (Cicatrice maudite)
+            if (!ReferenceEquals(side, _cards.GetCurrentPlayerCards())) card.UnblockAttack();
+        }
+
+        public void LoseLife(CardOwner player, float amount) => _combat.LoseLife(player, amount);
+
+        public IReadOnlyList<IInGameInvocationCard> Protectors(IInGameInvocationCard target) =>
+            _combat.Protectors((InGameInvocationCard)target);
+
         public IReadOnlyList<IInGameCard> AttackTargets(IInGameInvocationCard striker) =>
             _combat.AttackTargets((InGameInvocationCard)striker);
 

@@ -1,6 +1,7 @@
 using System;
 using JDG.Application;
 using JDG.Application.Abilities.Contre;
+using JDG.Application.Cards;
 using JDG.Application.Services;
 using JDG.Domain;
 using JDG.Domain.Events;
@@ -53,6 +54,7 @@ namespace Cards.ContreCards
         private Button _secondary;
         private TextMeshProUGUI _secondaryLabel;
         private CardOwner? _activePlayer;
+        private CardOwner? _phoneHolder;
         private bool _isDuelOver;
         private float _nextPressAllowedAt;
 
@@ -104,18 +106,22 @@ namespace Cards.ContreCards
             if (!IsOverlayVisible || _activePlayer == null)
             {
                 _activePlayer = evt.WaitingPlayer.Opponent();
+                // Under a return screen that was not pressed, the other player still has it
+                if (!IsOverlayVisible) _phoneHolder = _activePlayer;
             }
+            // In their own turn the active player takes the phone back first: "Continuer" shows them their screen
+            var isPhoneOnItsWay = evt.WaitingPlayer == _activePlayer && !IsReactScreen;
             // In a chain the picker of the other player is still open: it goes once this screen is up.
-            ShowReactScreen(evt.WaitingPlayer);
+            if (!isPhoneOnItsWay) ShowReactScreen(evt.WaitingPlayer);
             cardPicker?.Hide();
         }
 
         private void OnWindowClosed(ContreReactionWindowClosedEvent evt)
         {
             var active = _activePlayer ?? evt.WaitingPlayer.Opponent();
-            _activePlayer = null;
+            if (!evt.IsAnotherNext) _activePlayer = null;
             // GameLoop may have ended the duel on this same close, before this presenter got it
-            if (!_isDuelOver) ShowReturnScreen(active);
+            if (!_isDuelOver && !(evt.IsAnotherNext && _phoneHolder == active)) ShowReturnScreen(active);
             cardPicker?.Hide();
         }
 
@@ -152,12 +158,15 @@ namespace Cards.ContreCards
         {
             EnsureOverlay();
             IsReactScreen = true;
-            var reason = ReasonKey(_reactionWindowService.CurrentTrigger);
-            _message.SetText(string.Format(Loc("CONTRE_HANDOFF_REACT"), PlayerNumber(waiting))
-                             + (reason == null ? "" : "\n" + Loc(reason)));
+            var trigger = _reactionWindowService.CurrentTrigger;
+            var reason = ReasonKey(trigger);
+            // The first text says the same without the phone to pass
+            _message.SetText(string.Format(Loc(_phoneHolder == waiting ? "CONTRE_TUTORIAL_REACT" : "CONTRE_HANDOFF_REACT"), PlayerNumber(waiting))
+                             + (reason == null ? "" : "\n" + string.Format(Loc(reason), (trigger.Target as IInGameCard)?.Title)));
+            _phoneHolder = waiting;
             Bind(_primary, _primaryLabel, Loc("CONTRE_HANDOFF_SEE"), OnSeeCardsClicked);
             Bind(_secondary, _secondaryLabel, Loc("CONTRE_HANDOFF_PASS"), OnPassClicked);
-            _secondary.gameObject.SetActive(true);
+            _secondary.gameObject.SetActive(trigger.Kind != ContreTrigger.ProtectorChoice); // a choice to make, not a reaction
             ShowOverlay();
         }
 
@@ -165,8 +174,8 @@ namespace Cards.ContreCards
         {
             EnsureOverlay();
             IsReactScreen = false;
-            _message.SetText(string.Format(Loc("CONTRE_HANDOFF_RETURN"), PlayerNumber(active)));
-            Bind(_primary, _primaryLabel, Loc("CONTRE_HANDOFF_CONTINUE"), HideOverlay);
+            _message.SetText(string.Format(Loc(_phoneHolder == active ? "CONTRE_HANDOFF_YOUR_TURN" : "CONTRE_HANDOFF_RETURN"), PlayerNumber(active)));
+            Bind(_primary, _primaryLabel, Loc("CONTRE_HANDOFF_CONTINUE"), () => OnContinueClicked(active));
             _secondary.gameObject.SetActive(false);
             ShowOverlay();
         }
@@ -182,6 +191,7 @@ namespace Cards.ContreCards
             ContreTrigger.ContrePlayed => "CONTRE_REASON_CONTRE_PLAYED",
             ContreTrigger.EndOfTurn => "CONTRE_REASON_END_OF_TURN",
             ContreTrigger.SpecialSummon => "CONTRE_REASON_SPECIAL_SUMMON",
+            ContreTrigger.ProtectorChoice => "CONTRE_REASON_PROTECTOR_CHOICE",
             _ => null
         };
 
@@ -206,6 +216,14 @@ namespace Cards.ContreCards
         private void OnPassClicked()
         {
             _reactionWindowService?.Close();
+        }
+
+        /// <summary>The active player has the phone: their own reaction, when one waits for them, or the board.</summary>
+        private void OnContinueClicked(CardOwner active)
+        {
+            _phoneHolder = active;
+            if (_reactionWindowService.IsOpen && _reactionWindowService.WaitingPlayer == active) ShowReactScreen(active);
+            else HideOverlay();
         }
 
         protected void HideOverlay()

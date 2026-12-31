@@ -70,9 +70,12 @@ namespace JDG.Application.Abilities.Contre
             _reaction = reaction ?? throw new ArgumentNullException(nameof(reaction));
 
             _subscription = _eventBus.Subscribe<ContreCardPlayRequestedEvent>(OnContrePlayRequested);
-            _chainPassedSub = _eventBus.Subscribe<ContreChainPassedEvent>(_ =>
+            _chainPassedSub = _eventBus.Subscribe<ContreChainPassedEvent>(evt =>
             {
-                if (_held.Count > 0) ResolveChain(TakeHeld());
+                if (_held.Count == 0) return;
+                var play = TakeHeld();
+                play.Protector = evt.ChosenCard;
+                ResolveChain(play);
             });
             _windowClosedSub = _eventBus.Subscribe<ContreReactionWindowClosedEvent>(_ => GiveHeldCardsBack());
         }
@@ -105,13 +108,12 @@ namespace JDG.Application.Abilities.Contre
                 // Out of the hand while it waits: it can be neither discarded nor played a second time
                 var ownerCards = _zones.GetCards(evt.Owner);
                 ownerCards?.RemoveFromHand(played);
-                var answered = _window.CurrentTrigger;
                 if (_window.OfferChain(new ContreTriggerInfo
                     {
                         Kind = ContreTrigger.ContrePlayed,
                         Actor = evt.Owner,
                         PlayedCard = played,
-                        CardBeingPlayed = answered.Kind == ContreTrigger.CardPlayed ? answered.PlayedCard : answered.CardBeingPlayed
+                        CardBeingPlayed = _window.CurrentTrigger.CardOnItsWay
                     }))
                 {
                     var promised = evt.ChosenCards?.OfType<IInGameCard>().Where(card => ownerCards.RemoveFromHand(card)).ToList();
@@ -129,19 +131,57 @@ namespace JDG.Application.Abilities.Contre
         /// </summary>
         private void ResolveChain(ContreCardPlayRequestedEvent evt)
         {
+            if (AskWhoProtects(evt)) return;
+
+            // Counted before: the last card resolved closes the window, and the next one may already hold a card
+            var isLast = _held.Count == 0;
             var executed = Resolve(evt);
-            if (_held.Count == 0) return;
+            if (isLast) return;
 
             var answered = TakeHeld();
             if (executed)
             {
                 var card = (IInGameCard)answered.ContreCard;
+                isLast = _held.Count == 0;
                 Publish(card, answered.Owner, _resolver.Resolve(card.Title), false, "Cancelled by a counter Contre card.", cancelled: true);
-                if (_held.Count == 0) return;
+                if (isLast) return;
                 answered = TakeHeld();
             }
             ResolveChain(answered);
         }
+
+        /// <summary>
+        /// Kenavo ! on an invocation that several others may protect (Patate): her player chooses, as in any attack, once
+        /// the card is sure to act. It is held until then.
+        /// </summary>
+        private bool AskWhoProtects(ContreCardPlayRequestedEvent evt)
+        {
+            if (evt.Protector != null || _window == null || !_window.IsOpen || !(evt.ContreCard is IInGameCard card)
+                || !_registry.TryGetAbility(_resolver.Resolve(card.Title), out var ability) || !(ability is KenavoAbility kenavo))
+                return false;
+
+            var context = ContextFor(evt, card);
+            if (!kenavo.CanActivate(context)) return false;
+
+            var target = kenavo.Target(context);
+            var protectors = context.Board.Protectors(target);
+            if (protectors.Count < 2) return false;
+
+            _held.Push((evt, new List<IInGameCard>()));
+            _window.AskToChoose(new ContreTriggerInfo
+            {
+                Kind = ContreTrigger.ProtectorChoice,
+                Actor = evt.Owner,
+                Target = target,
+                PlayedCard = card
+            }, protectors);
+            return true;
+        }
+
+        private ContreAbilityContext ContextFor(ContreCardPlayRequestedEvent evt, IInGameCard card) =>
+            new ContreAbilityContext(evt.Owner, evt.Owner.Opponent(), _zones.GetCards(evt.Owner), _zones.GetCards(evt.Owner.Opponent()),
+                _playerService, _reaction, card, _window != null ? _window.CurrentTrigger : default, _pending, _board, evt.ChosenCards,
+                evt.Protector as IInGameInvocationCard);
 
         /// <summary>Whether the effect of the card was carried out.</summary>
         private bool Resolve(ContreCardPlayRequestedEvent evt)
@@ -154,9 +194,7 @@ namespace JDG.Application.Abilities.Contre
             }
 
             var owner = evt.Owner;
-            var opponent = owner.Opponent();
             var ownerCards = _zones.GetCards(owner);
-            var opponentCards = _zones.GetCards(opponent);
 
             if (ownerCards == null)
             {
@@ -171,9 +209,7 @@ namespace JDG.Application.Abilities.Contre
 
             if (abilityName != ContreAbilityName.None && _registry.TryGetAbility(abilityName, out var ability))
             {
-                var context = new ContreAbilityContext(
-                    owner, opponent, ownerCards, opponentCards, _playerService, _reaction, card,
-                    _window != null ? _window.CurrentTrigger : default, _pending, _board, evt.ChosenCards);
+                var context = ContextFor(evt, card);
 
                 try
                 {

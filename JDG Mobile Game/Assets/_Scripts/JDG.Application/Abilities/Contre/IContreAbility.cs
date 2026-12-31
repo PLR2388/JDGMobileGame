@@ -64,6 +64,9 @@ namespace JDG.Application.Abilities.Contre
         /// <summary>The cards the player chose for the effect (see <see cref="IContreChoiceAbility"/>). Never null.</summary>
         public IReadOnlyList<object> ChosenCards { get; }
 
+        /// <summary>Kenavo !: the invocation that the other player chose to take the attack, or null.</summary>
+        public IInGameInvocationCard Protector { get; }
+
         public ContreAbilityContext(
             CardOwner owner,
             CardOwner opponent,
@@ -75,8 +78,10 @@ namespace JDG.Application.Abilities.Contre
             ContreTriggerInfo trigger = default,
             IContrePendingAction pending = null,
             IContreBoard board = null,
-            IReadOnlyList<object> chosenCards = null)
+            IReadOnlyList<object> chosenCards = null,
+            IInGameInvocationCard protector = null)
         {
+            Protector = protector;
             ChosenCards = chosenCards ?? System.Array.Empty<object>();
             Board = board ?? new PlainContreBoard(ownerCards, opponentCards, playerService);
             Pending = pending;

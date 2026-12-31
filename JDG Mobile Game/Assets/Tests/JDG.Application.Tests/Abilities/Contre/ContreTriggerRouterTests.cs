@@ -73,7 +73,8 @@ namespace JDG.Application.Tests.Abilities.Contre
             Assert.AreEqual(CardOwner.Player1, _last.Actor);
         }
 
-        // Who is offered a reaction: only the player who is not playing, in the Choose and Attack phases, while the game goes on
+        // Who is offered a reaction: the player who is not playing, in the Choose and Attack phases, while the game goes on;
+        // either player for what the one who is asked does with a Contre card
 
         private void Turn(CardOwner player, Phase phase)
         {
@@ -99,6 +100,18 @@ namespace JDG.Application.Tests.Abilities.Contre
             _bus.Publish(new PlayerDamagedEvent { PlayerId = CardOwner.Player1, Damage = 3f, HealthDamage = 3f });
             _bus.Publish(new CardDiedEvent { Owner = CardOwner.Player1 });
             _window.DidNotReceive().Offer(Arg.Any<ContreTriggerInfo>());
+        }
+
+        [Test]
+        public void Loss_OfThePlayerWhoPlays_OfferedWhenItIsDoneByThePlayerAsked()
+        {
+            Turn(CardOwner.Player1, Phase.Attack);
+            _window.WaitingPlayer.Returns(CardOwner.Player2);
+
+            _bus.Publish(new CardDiedEvent { Owner = CardOwner.Player1 });
+
+            Assert.AreEqual(ContreTrigger.CardDied, _last.Kind);
+            Assert.AreEqual(CardOwner.Player2, _last.Actor);
         }
 
         [Test]

@@ -784,7 +784,8 @@ public class GameLoop : MonoBehaviour
             if (_gameStateService.CurrentPhase != phase || _gameStateService.CurrentPlayer.ToCardOwner() != info.Actor)
                 return;
 
-            var finalTarget = outcome.RedirectTarget as IInGameInvocationCard ?? target;
+            // The invocation that came to take the attack may have left since (Le cancer): the attack goes on where it was declared
+            var finalTarget = outcome.RedirectTarget is IInGameInvocationCard redirected && IsDefenderInPlay(redirected) ? redirected : target;
             if (outcome.Cancelled || !CanStillFight(attacker, finalTarget))
             {
                 // Attack consumed without damage. A card that left the board has none to spend when it is put down again.
@@ -815,9 +816,11 @@ public class GameLoop : MonoBehaviour
     private bool CanStillFight(IInGameInvocationCard attacker, IInGameInvocationCard target)
     {
         return IsAttackerInPlay(attacker)
-               && (target.Title == CardNameMappings.CardNameMap[CardNames.Player]
-                   || _cardCollectionService.GetOpponentPlayerCards().InvocationCards.Any(card => ReferenceEquals(card, target)));
+               && (target.Title == CardNameMappings.CardNameMap[CardNames.Player] || IsDefenderInPlay(target));
     }
+
+    private bool IsDefenderInPlay(IInGameInvocationCard defender) =>
+        _cardCollectionService.GetOpponentPlayerCards().InvocationCards.Any(card => ReferenceEquals(card, defender));
 
     private bool IsAttackerInPlay(IInGameInvocationCard attacker) =>
         _cardCollectionService.GetCurrentPlayerCards().InvocationCards.Any(card => ReferenceEquals(card, attacker));

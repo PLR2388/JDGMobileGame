@@ -70,6 +70,20 @@ namespace JDG.Application.Tests.Abilities.Contre
         }
 
         [Test]
+        public void WindowClosed_AnotherOneOpensAtOnce_TheAttackWaitsForItsCloseToo()
+        {
+            _window.Offer(Arg.Any<ContreTriggerInfo>()).Returns(true);
+            var calls = 0;
+            _gate.Declare(Info(), _ => calls++);
+
+            _bus.Publish(new ContreReactionWindowClosedEvent { WaitingPlayer = CardOwner.Player2, IsAnotherNext = true });
+            Assert.AreEqual(0, calls);
+            _bus.Publish(new ContreReactionWindowClosedEvent { WaitingPlayer = CardOwner.Player1 });
+
+            Assert.AreEqual(1, calls);
+        }
+
+        [Test]
         public void WindowOpen_Cancel_IsReported()
         {
             _window.Offer(Arg.Any<ContreTriggerInfo>()).Returns(true);

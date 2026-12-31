@@ -129,7 +129,8 @@ namespace Cards.ContreCards
         }
 
         /// <summary>
-        /// Populates the picker with the waiting player's Contre-type hand cards and shows it.
+        /// Populates the picker with the waiting player's Contre-type hand cards, or with the invocations that may protect
+        /// the attacked one when that is what the window asks, and shows it.
         /// Closes the reactive window entirely if that hand no longer has any (e.g. the card was
         /// discarded by some other effect between the window opening and the player tapping
         /// Répondre) rather than showing an empty picker.
@@ -140,11 +141,13 @@ namespace Cards.ContreCards
             var waitingPlayer = _reactionWindowService.WaitingPlayer;
             if (waitingPlayer == null) return;
 
-            var contreCards = _reactionWindowService.EligibleCards
-                .Where(card => card.Type == CardType.Contre)
+            var trigger = _reactionWindowService.CurrentTrigger;
+            var isProtectorChoice = trigger.Kind == ContreTrigger.ProtectorChoice;
+            var cards = _reactionWindowService.EligibleCards
+                .Where(card => isProtectorChoice || card.Type == CardType.Contre)
                 .ToList();
 
-            if (contreCards.Count == 0)
+            if (cards.Count == 0)
             {
                 _reactionWindowService.Close();
                 return;
@@ -152,11 +155,14 @@ namespace Cards.ContreCards
 
             if (titleText != null)
             {
-                titleText.SetText(_localizationService.GetLocalizedValue(LocalizationKeys.CARDS_SELECTOR_TITLE_CHOICE_CONTRE_REACTION));
+                titleText.SetText(isProtectorChoice
+                    ? string.Format(_localizationService.GetLocalizedValue(LocalizationKeys.CARDS_SELECTOR_TITLE_CHOICE_PROTECTOR),
+                        ((IInGameCard)trigger.Target).Title)
+                    : _localizationService.GetLocalizedValue(LocalizationKeys.CARDS_SELECTOR_TITLE_CHOICE_CONTRE_REACTION));
             }
 
             LayOutPanel();
-            BuildSlots(contreCards, OnCardChosen);
+            BuildSlots(cards, isProtectorChoice ? (System.Action<IInGameCard>)OnProtectorChosen : OnCardChosen);
 
             if (panelRoot != null)
             {
@@ -304,6 +310,12 @@ namespace Cards.ContreCards
 
                 _spawnedSlots.Add(slot);
             }
+        }
+
+        private void OnProtectorChosen(IInGameCard protector)
+        {
+            _reactionWindowService.Choose(protector);
+            Hide();
         }
 
         private void OnCardChosen(IInGameCard chosenCard)
