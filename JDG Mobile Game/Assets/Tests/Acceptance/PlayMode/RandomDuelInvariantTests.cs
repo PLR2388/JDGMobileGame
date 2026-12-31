@@ -42,6 +42,7 @@ namespace JDG.Acceptance.PlayMode
         private readonly Dictionary<object, string> _lastPlace = new Dictionary<object, string>(ReferenceComparer.Instance);
         private readonly Dictionary<object, bool> _belongsToOne = new Dictionary<object, bool>(ReferenceComparer.Instance);
         private readonly HashSet<object> _triedThisTurn = new HashSet<object>(ReferenceComparer.Instance);
+        private readonly HashSet<object> _lateByATurn = new HashSet<object>(ReferenceComparer.Instance);
 
         private object _container, _state, _loop, _menu, _input, _prompt, _picker, _hand, _selection, _resolution, _bus, _localization, _executor, _screen, _combat;
         private List<Component> _cardsOfTheTable;
@@ -51,6 +52,7 @@ namespace JDG.Acceptance.PlayMode
         private StringWriter _console;
         private System.Random _random;
         private int _seed;
+        private bool _isTurnEnding, _isSwept;
 
         public static IEnumerable<int> Seeds()
         {
@@ -69,6 +71,8 @@ namespace JDG.Acceptance.PlayMode
             _lastPlace.Clear();
             _belongsToOne.Clear();
             _triedThisTurn.Clear();
+            _lateByATurn.Clear();
+            _isTurnEnding = _isSwept = false;
         }
 
         [TearDown]
@@ -254,46 +258,76 @@ namespace JDG.Acceptance.PlayMode
             var ended = Read(changed, "NewPlayer").ToString() == "Player1" ? _two : _one;
             if (List(ended == _one ? _two : _one, "Deck").Count == 0) Count("turns begun with an empty pile");
             if (List(ended, "Deck").Count == 0) _faults.Add("a turn passes with an empty pile, and the duel goes on");
-            // A card that needed Papy Grenier may stay until the next sweep: ACardThatNeededPapyGrenier_StaysAsLongAsBefore
-            bool IsPapyOnABoard() => new[] { _one, _two }.Any(side => List(side, "InvocationCards").Cast<object>().Any(card => TitleOf(card) == "Papy Grenier"));
-            if (!IsPapyOnABoard() && _lastPlace.Any(each => TitleOf(each.Key) == "Papy Grenier" && each.Value.StartsWith("InvocationCards", StringComparison.Ordinal))) return;
-            foreach (var (side, other) in new[] { (_one, _two), (_two, _one) })
-            foreach (var card in List(side, "InvocationCards"))
-                if ((bool)CallStatic(_screen.GetType(), "CannotStay", side, other, card))
-                    _faults.Add($"{TitleOf(card)} stays on the board of player {(side == _one ? "one" : "two")} at the end of a turn, without what it needs");
+
+            _isTurnEnding = false;
+            var lacking = CardsThatCannotStay();
+            foreach (var _ in _lateByATurn.Except(lacking, ReferenceComparer.Instance)) Count("late cards gone or in order at the next end of turn");
+            foreach (var card in lacking)
+            {
+                if (_isSwept) Note($"{TitleOf(card)} has just lost what it needs, and stays until the next sweep", _lateByATurn.Contains(card) ? "cards late again" : "cards late by a turn");
+                else _faults.Add($"{TitleOf(card)} stays on the board of player {(List(_one, "InvocationCards").Contains(card) ? "one" : "two")} at the end of a turn, without what it needs"
+                                 + (_lateByATurn.Contains(card) ? ", for the second time" : ""));
+            }
+            _isSwept = false; // a turn that ends without a sweep excuses nobody
+            _lateByATurn.Clear();
+            _lateByATurn.UnionWith(lacking);
         }
 
         /// <summary>
-        /// The stars and the cards an attack must cost, told before it and checked after it. Null for what is no attack, and for
-        /// the two cards that change a fight by themselves; a reaction changes it too.
+        /// The sweep of the end of a turn is done once every card has what it needs. What leaves after it in the same end of turn
+        /// (Papy Grenier, an unpaid Convocation au lycée, a held card that goes home) counts at the next one:
+        /// ACardThatNeededPapyGrenier_StaysAsLongAsBefore.
+        /// </summary>
+        private void WatchTheSweep()
+        {
+            if (_isTurnEnding && !_isSwept) _isSwept = CardsThatCannotStay().Count == 0;
+        }
+
+        private List<object> CardsThatCannotStay() => new[] { (Side: _one, Other: _two), (Side: _two, Other: _one) }
+            .SelectMany(each => List(each.Side, "InvocationCards").Cast<object>().Where(card => (bool)CallStatic(_screen.GetType(), "CannotStay", each.Side, each.Other, card))).ToList();
+
+        /// <summary>
+        /// The stars and the cards an attack must cost, told before it and checked after it, with the card that really takes it.
+        /// Null for what is no attack, and for Sandrine, who changes a fight by herself; a reaction changes it too.
         /// </summary>
         private Func<string> FightOf(string move)
         {
             var chosen = ((IEnumerable)Read(_selection, "SelectedCards")).Cast<object>().ToList();
-            if (move != "[Choisis ton adversaire] PositiveButton" || chosen.Count != 1) return null;
+            var isChoiceOfProtector = (bool)Read(_combat, "IsAttackPending") && move.EndsWith("OkButton", StringComparison.Ordinal);
+            if ((move != "[Choisis ton adversaire] PositiveButton" && !isChoiceOfProtector) || chosen.Count != 1) return null;
             var (attacker, target) = (Read(_combat, "Attacker"), chosen[0]);
-            if (new[] { attacker, target }.Any(card => TitleOf(card) is "Sandrine le porte-manteau extraterrestre" or "Patate")) return null;
-
             var isDirect = TitleOf(target) == "Player";
+            if (!isDirect && !isChoiceOfProtector)
+            {
+                // Granolax behind Starlight Unicorn, Patate behind a greater defense: with two or more, a window asks which, and the fight waits
+                var protectors = ((IEnumerable)Call(_combat, "Protectors", target)).Cast<object>().ToList();
+                if (protectors.Count > 1) return null;
+                target = protectors.FirstOrDefault() ?? target;
+            }
+            if (new[] { attacker, target }.Any(card => TitleOf(card) == "Sandrine le porte-manteau extraterrestre")) return null;
+
             var (mine, theirs, myLife, theirLife) = IsTurnOfPlayerOne() ? (_one, _two, _lifeOne, _lifeTwo) : (_two, _one, _lifeTwo, _lifeOne);
             var (attack, defense) = ((float)Read(attacker, "Attack"), isDirect ? 0f : (float)Read(target, "Defense"));
             bool Wears(object card, string equipment) => TitleOf(Read(card, "EquipmentCard")) == equipment;
-            // Turbo Cradozaure leaves in the place of the card, and its player loses nothing; the two others only save the card
-            var (attackerIsSaved, targetIsSaved) = (Wears(attacker, "Turbo Cradozaure") && attack <= defense, !isDirect && Wears(target, "Turbo Cradozaure") && attack >= defense);
-            var attackerIsImmune = Wears(attacker, "Hypno-boobs") || TitleOf(attacker) == "Jean-Louis La Chaussette";
+            bool IsImmune(object card) => Wears(card, "Hypno-boobs") || (TitleOf(card) == "Jean-Louis La Chaussette" && !(bool)Read(card, "CancelEffect"));
+            // Turbo Cradozaure leaves in the place of the card, and its player loses nothing; the two others save the card, and the stars of the defender only
+            var (attackerIsSaved, targetIsSaved) = (Wears(attacker, "Turbo Cradozaure") && attack <= defense,
+                !isDirect && (Wears(target, "Turbo Cradozaure") || IsImmune(target)) && attack >= defense);
             string Told(float lifeOfMine, float lifeOfTheirs, bool attackerStays, bool targetStays) =>
                 $"life {lifeOfMine:F2} and {lifeOfTheirs:F2}, attacker {(attackerStays ? "stays" : "leaves")}, target {(targetStays ? "stays" : "leaves")}";
             var isStopped = isDirect && (int)Read(theirLife, "NumberShield") > 0;
             var expected = Told(Mathf.Max(0f, Life(myLife) - (isDirect || attackerIsSaved ? 0f : Mathf.Max(0f, defense - attack))),
                 Mathf.Max(0f, Life(theirLife) - (isStopped || targetIsSaved ? 0f : Mathf.Max(0f, attack - defense))),
-                isDirect || attack > defense || attackerIsSaved || attackerIsImmune,
+                isDirect || attack > defense || attackerIsSaved || IsImmune(attacker),
                 isDirect || attack < defense || targetIsSaved);
             var reactions = _counts.TryGetValue("reactions", out var opened) ? opened : 0;
-            var fight = $"{Described(attacker)} attacks {(isDirect ? "the player" : Described(target))}";
+            var isBehind = isChoiceOfProtector || !ReferenceEquals(target, chosen[0]);
+            var fight = $"{Described(attacker)} attacks {(isDirect ? "the player" : Described(target))}{(isBehind ? ", which protects another card" : "")}";
             return () =>
             {
                 if ((AnyScreenOpen() && !IsOver()) || (_counts.TryGetValue("reactions", out var now) ? now : 0) != reactions) return null;
                 Count("fights checked");
+                if (isBehind) Count("fights of a protector");
                 var found = Told(Life(myLife), Life(theirLife), List(mine, "InvocationCards").Contains(attacker), isDirect || List(theirs, "InvocationCards").Contains(target));
                 return found == expected ? null : $"{fight}: {found}; expected: {expected}";
             };
@@ -599,6 +633,23 @@ namespace JDG.Acceptance.PlayMode
                 method.ReturnType == typeof(bool) ? false : method.Name == "GetTouchedFaceDownCard" ? FaceDownCard : Card;
         }
 
+        /// <summary>The screen of the invocations, which tells that the sweep of the end of a turn starts.</summary>
+        public class ToldScreen : DispatchProxy
+        {
+            public object Screen;
+            public Action SweepStarts;
+
+            protected override object Invoke(MethodInfo method, object[] arguments)
+            {
+                if (method.Name == "OnTurnEnd") SweepStarts();
+                return method.Invoke(Screen, arguments);
+            }
+        }
+
+        private static T Proxy<T>(string interfaceName) =>
+            (T)typeof(DispatchProxy).GetMethods().Single(method => method.Name == "Create" && method.IsGenericMethodDefinition)
+                .MakeGenericMethod(FindType(interfaceName), typeof(T)).Invoke(null, null);
+
         // ------------------------------------------------------------------------------------------------------------
         // What is on the screen
         // ------------------------------------------------------------------------------------------------------------
@@ -746,10 +797,18 @@ namespace JDG.Acceptance.PlayMode
             _buttons = new[] { "InHandButton", "PutCardButton", "DetailCardButton", NextPhase, "AttackButton", "SpecialButton" }
                 .ToDictionary(name => name, name => buttons.First(button => button.name == name));
 
-            var raycast = FindType("IRaycastService");
-            _finger = (TouchedCard)typeof(DispatchProxy).GetMethods().Single(method => method.Name == "Create" && method.IsGenericMethodDefinition)
-                .MakeGenericMethod(raycast, typeof(TouchedCard)).Invoke(null, null);
+            _finger = Proxy<TouchedCard>("IRaycastService");
             FindType("GameLoop").GetField("_raycastService", AnyInstance).SetValue(_loop, _finger);
+            var screen = Proxy<ToldScreen>("IInvocationCardScreen");
+            screen.Screen = _screen;
+            screen.SweepStarts = () =>
+            {
+                (_isTurnEnding, _isSwept) = (true, false);
+                WatchTheSweep();
+            };
+            var turns = Read(_loop, "_turnService");
+            turns.GetType().GetField("_invocationCardScreen", AnyInstance).SetValue(turns, screen);
+            Listen("CardLocationChangedEvent", _ => WatchTheSweep());
 
             foreach (var (place, card) in Places()) _belongsToOne.Add(card, place.EndsWith("one", StringComparison.Ordinal));
             Assert.AreEqual((DeckCards, DeckCards), (_belongsToOne.Count(card => card.Value), _belongsToOne.Count(card => !card.Value)), "setup: cards of the decks");
@@ -829,7 +888,7 @@ namespace JDG.Acceptance.PlayMode
             _ => throw new MissingMemberException(target.GetType().Name, name)
         };
 
-        private static void Call(object target, string name, params object[] arguments) =>
+        private static object Call(object target, string name, params object[] arguments) =>
             target.GetType().GetMethods(AnyInstance).Single(method => method.Name == name && method.GetParameters().Length == arguments.Length).Invoke(target, arguments);
 
         private static object CallStatic(Type type, string name, params object[] arguments) =>
