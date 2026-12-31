@@ -807,23 +807,18 @@ namespace JDG.Acceptance.PlayMode
 
         /// <summary>
         /// The persistent scene may send the menu to be loaded more than once (each of its initializers does): the menu is
-        /// taken as loaded when the same scene has stayed active for two seconds.
+        /// taken as loaded when the same scene has stayed active for 30 frames and no other one is on its way.
         /// </summary>
         private static IEnumerator WaitForStableScene(string name)
         {
-            yield return WaitForScene(name);
-            var handle = SceneManager.GetActiveScene().handle;
-            var stableUntil = Time.realtimeSinceStartup + 2f;
-            while (Time.realtimeSinceStartup < stableUntil)
+            var until = Time.realtimeSinceStartup + SceneTimeoutSeconds;
+            Scene scene;
+            do
             {
-                yield return null;
-                var scene = SceneManager.GetActiveScene();
-                if (scene.handle == handle && scene.name == name) continue;
-
-                handle = scene.handle;
-                stableUntil = Time.realtimeSinceStartup + 2f;
-                if (scene.name != name) yield return WaitForScene(name);
+                scene = SceneManager.GetActiveScene();
+                yield return WaitForScene(name);  // and 30 frames more
             }
+            while ((SceneManager.GetActiveScene() != scene || SceneManager.sceneCount > 1) && Time.realtimeSinceStartup < until);
         }
 
         /// <summary>Clicks the button that shows this label, as a tap does; _clicked tells whether there was one (waited for 5 s).</summary>

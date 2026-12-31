@@ -786,7 +786,7 @@ namespace JDG.Acceptance.PlayMode
         public IEnumerator test_Tutorial_HandUnderTheDialogue_AnswersWhileTheLineIsWritten()
         {
             yield return EnterTutorialWithShortLines();
-            yield return WaitForLine(13);
+            yield return WalkToLine(13);
             yield return null;
             Press(HandButton());
             yield return new WaitForSeconds(0.5f);  // the cards are laid out, the line is still being written
@@ -836,11 +836,11 @@ namespace JDG.Acceptance.PlayMode
                 Assert.Greater(Layer(box), Layer(hand), $"the hand covers the text at line {Line()}");
             }
 
-            yield return WaitForLine(12);
+            yield return WalkToLine(12);
             AssertOrder(false);
             var order = box.parent.Cast<Transform>().ToArray();
 
-            yield return WaitForLine(13);
+            yield return WalkToLine(13);
             Press(HandButton());
             yield return null;
             ClickCard(CardsOf("GetCurrentPlayerCards", "HandCards").Single(card => TitleOf(card) == "Cliché Raciste"));
@@ -854,16 +854,16 @@ namespace JDG.Acceptance.PlayMode
             yield return PressOk();
             yield return null;
             Press(HandButton());
-            yield return WaitForLine(14);
+            yield return WalkToLine(14);
             AssertOrder(false);
             CollectionAssert.AreEqual(order, box.parent.Cast<Transform>().Where(order.Contains), "the canvas did not get its order back");
 
-            yield return WaitForLine(16);
+            yield return WalkToLine(16);
             AssertOrder(true);
             Press(NextPhaseButton());
-            yield return WaitForLine(17);
+            yield return WalkToLine(17);
             AssertOrder(false);
-            yield return WaitForLine(19);
+            yield return WalkToLine(19);
             yield return Touch(BoardCard("Tentacules"));
             Assert.AreEqual(1f, box.GetComponent<CanvasGroup>().alpha, "setup: the text is no longer shown");
             Assert.IsTrue(AttackButton().isActiveAndEnabled, "setup: the attack menu did not open");
@@ -871,9 +871,9 @@ namespace JDG.Acceptance.PlayMode
 
             yield return AttackIfTheGameLetsIt();
             Press(NextPhaseButton());
-            yield return WaitForLine(37);
+            yield return WalkToLine(37);
             AssertOrder(false);
-            yield return WaitForLine(38);
+            yield return WalkToLine(38);
             Press(HandButton());
             yield return null;
             ClickCard(CardsOf("GetCurrentPlayerCards", "HandCards").Single(card => TitleOf(card) == "Musique de Mega Drive"));
@@ -886,7 +886,7 @@ namespace JDG.Acceptance.PlayMode
             Press(ButtonNamed("PutCardButton"));
             yield return null;
             Press(HandButton());
-            yield return WaitForLine(39);
+            yield return WalkToLine(39);
             AssertOrder(false);
             CollectionAssert.AreEqual(order, box.parent.Cast<Transform>().Where(order.Contains), "the canvas did not get its order back");
         }
@@ -897,7 +897,7 @@ namespace JDG.Acceptance.PlayMode
             yield return EnterTutorialWithShortLines();
             var (box, drawnTogether) = WatchTheText();
             var group = box.GetComponent<CanvasGroup>();
-            yield return WaitForLine(13);
+            yield return WalkToLine(13);
             Press(HandButton());
             yield return null;
             yield return OpenDetail();
@@ -936,7 +936,7 @@ namespace JDG.Acceptance.PlayMode
             if (asksForAMove)
             {
                 yield return EnterTutorialWithShortLines();
-                yield return WaitForLine(13);
+                yield return WalkToLine(13);
             }
             else yield return EnterTutorial();  // the space key is not pressed: it stays at its first line
 
@@ -981,7 +981,7 @@ namespace JDG.Acceptance.PlayMode
         public IEnumerator test_Tutorial_PutCardButton_PulsesAgain_AfterTheDetailWasOpenedAndClosed()
         {
             yield return EnterTutorialWithShortLines();
-            yield return WaitForLine(13);
+            yield return WalkToLine(13);
             var put = ButtonNamed("PutCardButton");
             void ClickTheCard() => ClickCard(CardsOf("GetCurrentPlayerCards", "HandCards").Single(card => TitleOf(card) == "Cliché Raciste"));
             Press(HandButton());
@@ -1091,13 +1091,13 @@ namespace JDG.Acceptance.PlayMode
                     break;
                 case 13:
                     yield return EnterTutorialWithShortLines();
-                    yield return WaitForLine(13);
+                    yield return WalkToLine(13);
                     break;
                 default:
                     yield return EnterTutorialUpToTheAttack();
                     yield return AttackIfTheGameLetsIt();
                     Press(NextPhaseButton());
-                    yield return WaitForLine(38);
+                    yield return WalkToLine(38);
                     break;
             }
             using var screen = new ScreenPicture(2400, 1080);
@@ -1125,7 +1125,7 @@ namespace JDG.Acceptance.PlayMode
         public IEnumerator test_Tutorial_ClicheRaciste_PutDown_BringsTentaculesOnce_AndWritesNoWarning()
         {
             yield return EnterTutorialWithShortLines();
-            yield return WaitForLine(13);
+            yield return WalkToLine(13);
             string[] Titles(string pile) => CardsOf("GetCurrentPlayerCards", pile).Select(TitleOf).ToArray();
             var warnings = WarningsAndErrors();
 
@@ -1402,7 +1402,7 @@ namespace JDG.Acceptance.PlayMode
         public IEnumerator test_Tutorial_ContreCardInTheHandOfTheOpponent_LetsTheEffectCardBePutDown()
         {
             yield return EnterTutorialWithShortLines();
-            yield return WaitForLine(13);
+            yield return WalkToLine(13);
             var opponent = Invoke(Resolve("ICardCollectionService"), "GetOpponentPlayerCards");
             var slime = Invoke(Resolve("JDG.Application.Services.ICardFactory"), "CreateCard", Asset("Slime"), Owner("Player1"));  // answers any card
             ((IList)opponent.GetType().GetField("HandCards").GetValue(opponent)).Add(slime);
@@ -1652,6 +1652,7 @@ namespace JDG.Acceptance.PlayMode
                     yield return LeaveTheTutorial();
                     break;
                 case "played to its last line":
+                    Time.captureDeltaTime = 1f / 30f;  // the time of the way is no part of this test; TearDown puts it back
                     yield return test_Tutorial_PlayedToItsLastLine_GoesBackToTheMenu();
                     break;
                 default:
@@ -2375,7 +2376,7 @@ namespace JDG.Acceptance.PlayMode
             else
             {
                 yield return EnterTutorialWithShortLines();
-                yield return WaitForLine(13);
+                yield return WalkToLine(13);
             }
             var menu = Find("InGameMenuScript");
             var miniMenu = (GameObject)Get(menu, "InGameMenuScript", "miniMenuCard");
@@ -2444,7 +2445,7 @@ namespace JDG.Acceptance.PlayMode
             else
             {
                 yield return EnterTutorialWithShortLines();
-                yield return WaitForLine(13);
+                yield return WalkToLine(13);
             }
             var card = HoldCards(scene, 8);
             var menu = Find("InGameMenuScript");
@@ -2583,7 +2584,22 @@ namespace JDG.Acceptance.PlayMode
                 yield return null;
             }
             PutOnTheGlass(0, TouchPhase.Ended, from + new Vector2(pixels, 0f));
-            yield return new WaitForSecondsRealtime(3f);
+            yield return ComeToRest(list, 0.01f * Mathf.Abs(pixels) / list.transform.lossyScale.x);
+        }
+
+        /// <summary>
+        /// Waits until the list moves less than this in 0.3 s: its spring has then ended, and its inertia has about as little left
+        /// to go. Three seconds at most.
+        /// </summary>
+        private static IEnumerator ComeToRest(ScrollRect list, float move)
+        {
+            var (place, since, frames) = (list.content.anchoredPosition.x, Time.realtimeSinceStartup, 0);
+            for (var until = since + 3f; Time.realtimeSinceStartup < until && (frames < 10 || Time.realtimeSinceStartup - since < 0.3f); frames++)
+            {
+                yield return null;
+                if (Mathf.Abs(list.content.anchoredPosition.x - place) > move)
+                    (place, since, frames) = (list.content.anchoredPosition.x, Time.realtimeSinceStartup, 0);
+            }
         }
 
         [UnityTest, Timeout(180000)]
@@ -2875,7 +2891,7 @@ namespace JDG.Acceptance.PlayMode
             else
             {
                 yield return EnterTutorialWithShortLines();
-                yield return WaitForLine(13);
+                yield return WalkToLine(13);
             }
             var card = HoldCards(scene, count);
             var menu = Find("InGameMenuScript");
@@ -3033,7 +3049,7 @@ namespace JDG.Acceptance.PlayMode
         public IEnumerator test_Tutorial_LinesThatGoOnByThemselves_WaitForTheAnswerToAWindow()
         {
             yield return EnterTutorialWithShortLines();
-            yield return WaitForLine(5);
+            yield return WalkToLine(5);
             yield return OpenMessageBox();
             var line = Line();
             yield return new WaitForSeconds(5f);
@@ -3058,7 +3074,7 @@ namespace JDG.Acceptance.PlayMode
         public IEnumerator test_Tutorial_ClicheRaciste_AnnouncesTentacules_WithoutAQuestion()
         {
             yield return EnterTutorialWithShortLines();
-            yield return WaitForLine(13);
+            yield return WalkToLine(13);
             yield return PutCardDown("Cliché Raciste");
             var texts = TextsOf(TopWindow());
             CollectionAssert.Contains(texts, "Information");
@@ -3116,7 +3132,7 @@ namespace JDG.Acceptance.PlayMode
         public IEnumerator test_Tutorial_Back_LeavesTheHandOpen_WhileTheScriptNeedsIt_AndClosesItAfterTheMove()
         {
             yield return EnterTutorialWithShortLines();
-            yield return WaitForLine(13);
+            yield return WalkToLine(13);
             Press(HandButton());
             yield return null;
             PressBack();
@@ -3141,7 +3157,7 @@ namespace JDG.Acceptance.PlayMode
             [Values("2340x1080", "2400x1080", "1920x1080", "2520x1080", "2640x1080", "3120x1284")] string size)
         {
             yield return EnterTutorialWithShortLines();
-            yield return WaitForLine(13);
+            yield return WalkToLine(13);
             var box = (RectTransform)Dialogue().transform;
             var numbers = size.Split('x').Select(int.Parse).ToArray();
             using (new ScreenPicture(numbers[0], numbers[1]))
@@ -3576,7 +3592,7 @@ namespace JDG.Acceptance.PlayMode
         public IEnumerator test_Tutorial_YellowBin_Touched_DoesNotAnswer()
         {
             yield return EnterTutorialWithShortLines();
-            yield return WaitForLine(13);
+            yield return WalkToLine(13);
             yield return null;
             foreach (var (side, place) in new[] { ("player1Cards", "Player1Locations"), ("player2Cards", "Player2Locations") })
             {
@@ -4033,9 +4049,18 @@ namespace JDG.Acceptance.PlayMode
             yield return null;  // the button the line lights answers from the next frame
         }
 
+        /// <summary>WaitForLine without its real seconds, for the way to what the test looks at.</summary>
+        private IEnumerator WalkToLine(int line)
+        {
+            var previousDelta = Time.captureDeltaTime;
+            Time.captureDeltaTime = 1f / 30f;
+            try { yield return WaitForLine(line); }
+            finally { Time.captureDeltaTime = previousDelta; }
+        }
+
         private IEnumerator PutTheFirstCardsDown()
         {
-            yield return WaitForLine(13);
+            yield return WalkToLine(13);
             yield return PutCardDown("Cliché Raciste");
             yield return PressOk();
             yield return null;

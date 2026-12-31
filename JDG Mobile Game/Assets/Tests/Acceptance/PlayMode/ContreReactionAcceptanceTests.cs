@@ -1544,22 +1544,17 @@ namespace JDG.Acceptance.PlayMode
             yield return Frames(30);
         }
 
-        /// <summary>The menu may be loaded more than once: it is loaded when the same scene stays two seconds.</summary>
+        /// <summary>The menu may be loaded more than once: it is loaded when the same scene stays and none is on its way.</summary>
         private static IEnumerator WaitForStableScene(string name)
         {
-            yield return WaitForScene(name);
-            var handle = SceneManager.GetActiveScene().handle;
-            var stableUntil = Time.realtimeSinceStartup + 2f;
-            while (Time.realtimeSinceStartup < stableUntil)
+            var until = Time.realtimeSinceStartup + SceneTimeoutSeconds;
+            Scene scene;
+            do
             {
-                yield return null;
-                var scene = SceneManager.GetActiveScene();
-                if (scene.handle == handle && scene.name == name) continue;
-
-                handle = scene.handle;
-                stableUntil = Time.realtimeSinceStartup + 2f;
-                if (scene.name != name) yield return WaitForScene(name);
+                scene = SceneManager.GetActiveScene();
+                yield return WaitForScene(name);  // and 30 frames more
             }
+            while ((SceneManager.GetActiveScene() != scene || SceneManager.sceneCount > 1) && Time.realtimeSinceStartup < until);
         }
 
         private static IEnumerator Click(string label)

@@ -889,17 +889,14 @@ namespace JDG.Acceptance.PlayMode
             for (var frame = 0; frame < count; frame++) yield return null;
         }
 
-        /// <summary>The menu may be loaded more than once: it is loaded when the same scene stays two seconds.</summary>
+        /// <summary>The menu may be loaded more than once: it is loaded when the same scene stays 30 frames and none is on its way.</summary>
         private static IEnumerator WaitForStableScene(string name)
         {
-            var until = Time.realtimeSinceStartup + SceneTimeoutSeconds;
-            var (handle, stableSince) = (SceneManager.GetActiveScene().handle, Time.realtimeSinceStartup);
-            while (Time.realtimeSinceStartup < until)
+            for (var until = Time.realtimeSinceStartup + SceneTimeoutSeconds; Time.realtimeSinceStartup < until;)
             {
                 var scene = SceneManager.GetActiveScene();
-                if (scene.name != name || scene.handle != handle) (handle, stableSince) = (scene.handle, Time.realtimeSinceStartup);
-                else if (Time.realtimeSinceStartup - stableSince > 2f) yield break;
-                yield return null;
+                yield return Frames(30);
+                if (SceneManager.GetActiveScene() == scene && scene.name == name && SceneManager.sceneCount == 1) yield break;
             }
             Assert.Fail($"setup: {name} did not open");
         }
