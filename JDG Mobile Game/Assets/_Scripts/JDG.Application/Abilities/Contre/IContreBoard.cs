@@ -4,23 +4,6 @@ using JDG.Domain;
 
 namespace JDG.Application.Abilities.Contre
 {
-    /// <summary>What an attack made by a Contre card did.</summary>
-    public readonly struct ContreStrike
-    {
-        public bool StrikerDied { get; }
-        public bool DefenderDied { get; }
-
-        /// <summary>Attack of the striker minus defence of the defender, when the attack was made.</summary>
-        public float Difference { get; }
-
-        public ContreStrike(bool strikerDied, bool defenderDied, float difference)
-        {
-            StrikerDied = strikerDied;
-            DefenderDied = defenderDied;
-            Difference = difference;
-        }
-    }
-
     /// <summary>
     /// The moves a Contre card makes on the two boards, with the rules every other card follows: the equipment comes
     /// off first, an effect that leaves is undone, a card goes back to the player it belongs to.
@@ -38,10 +21,19 @@ namespace JDG.Application.Abilities.Contre
         void ReturnToHand(IInGameCard card);
 
         /// <summary>
-        /// One attack between two invocations by the normal rules, the life lost included. Between two invocations of the
-        /// same board nobody loses life.
+        /// What the invocation could aim at in an attack of its own turn, the player included, whatever the attacks it has
+        /// made. Empty when a card forbids it to attack.
         /// </summary>
-        ContreStrike Strike(IInGameInvocationCard striker, IInGameInvocationCard defender);
+        IReadOnlyList<IInGameCard> AttackTargets(IInGameInvocationCard striker);
+
+        /// <summary>One attack on one of the <see cref="AttackTargets"/>, by the normal rules, the life lost included.</summary>
+        void Strike(IInGameInvocationCard striker, IInGameInvocationCard target);
+
+        /// <summary>
+        /// The invocation attacks every other invocation of its board at the same time, with the attack it has now: each
+        /// fight is resolved even if it dies in one of them. The player of the board loses the life of each fight.
+        /// </summary>
+        void StrikeAllies(IInGameInvocationCard striker);
 
         /// <summary>
         /// The invocation changes side until the end of the next turn of its new holder, who can attack with it then.
@@ -51,9 +43,6 @@ namespace JDG.Application.Abilities.Contre
 
         /// <summary>The invocation never attacks again in this duel.</summary>
         void LockAttackForDuel(IInGameInvocationCard invocation);
-
-        /// <summary>Whether <see cref="LockAttackForDuel"/> holds the invocation.</summary>
-        bool IsAttackLockedForDuel(IInGameInvocationCard invocation);
 
         /// <summary>The card, in the hand of its owner, cannot be played before the next turn.</summary>
         void ForbidPlayThisTurn(IInGameCard card);

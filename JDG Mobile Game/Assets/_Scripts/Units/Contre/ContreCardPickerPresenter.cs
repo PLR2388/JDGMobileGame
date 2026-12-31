@@ -324,7 +324,30 @@ namespace Cards.ContreCards
                 }
             }
 
-            Play(chosenCard, choices);
+            AskNextOrPlay(chosenCard, choices);
+        }
+
+        /// <summary>
+        /// Once its invocation is chosen, Kenavo ! asks which card it attacks, when there is more than one. The other cards
+        /// are played.
+        /// </summary>
+        private void AskNextOrPlay(IInGameCard contreCard, IReadOnlyList<IInGameCard> chosen)
+        {
+            var next = _eligibility?.NextChoicesFor(contreCard, _reactionWindowService.WaitingPlayer.Value,
+                _reactionWindowService.CurrentTrigger, chosen);
+            if (next == null || next.Count < 2)
+            {
+                Play(contreCard, chosen); // a card alone is taken by the effect itself
+                return;
+            }
+
+            _contreToPlay = contreCard;
+            if (titleText != null)
+            {
+                titleText.SetText(string.Format(_localizationService.GetLocalizedValue(
+                    LocalizationKeys.CARDS_SELECTOR_TITLE_CHOICE_CONTRE_ATTACKED), chosen[0].Title));
+            }
+            BuildSlots(next, target => Play(contreCard, chosen.Append(target).ToList()));
         }
 
         /// <summary>The cards the Contre card acts on, tapped one after the other: a chosen card leaves the row.</summary>
@@ -342,7 +365,7 @@ namespace Cards.ContreCards
             {
                 chosen.Add(target);
                 if (left > 1) AskTargets(choices.Where(card => !ReferenceEquals(card, target)).ToList(), left - 1, chosen);
-                else Play(_contreToPlay, chosen);
+                else AskNextOrPlay(_contreToPlay, chosen);
             });
         }
 

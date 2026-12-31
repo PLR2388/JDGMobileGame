@@ -113,11 +113,15 @@ namespace JDG.Acceptance.PlayMode
             var placementType = FindType("ICardPlacementService");
             var ownerType = FindType("JDG.Domain.CardOwner");
             object factory, placement, player1;
+            IList hand;
             try
             {
                 factory = Resolve(container, factoryType);
                 placement = Resolve(container, placementType);
                 player1 = Enum.Parse(ownerType, "Player1");
+                var collectionType = FindType("ICardCollectionService");
+                var player = Call(collectionType, Resolve(container, collectionType), "GetCurrentPlayerCards");
+                hand = (IList)player.GetType().GetField("HandCards").GetValue(player);
             }
             catch (Exception error) when (error is ArgumentException || error is NullReferenceException
                 || error is InvalidOperationException || error is TargetInvocationException)
@@ -131,6 +135,7 @@ namespace JDG.Acceptance.PlayMode
 
             // Act: the invocation on the field, then the equipment on it.
             var invocation = Call(factoryType, factory, "CreateInvocationCard", invocationAsset, player1);
+            if (invocation != null) hand.Add(invocation);
             var placed = invocation != null && Call(placementType, placement, "PlaceInvocationCard", invocation, canvas?.transform) is true;
             if (!placed)
             {
@@ -146,6 +151,7 @@ namespace JDG.Acceptance.PlayMode
             }
 
             var equipment = Call(factoryType, factory, "CreateEquipmentCard", equipmentAsset, player1);
+            if (equipment != null) hand.Add(equipment);
             var equipped = equipment != null && Call(placementType, placement, "PlaceEquipmentCard", equipment, invocation, canvas?.transform) is true;
             if (!equipped)
             {

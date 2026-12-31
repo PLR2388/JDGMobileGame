@@ -157,6 +157,42 @@ namespace JDG.Application.Tests.Abilities.Contre
         }
 
         [Test]
+        public void TheLastLifePoints_GoBeforeTheOpenWindow_WhichComesBackAfter()
+        {
+            GiveContreCard(CardOwner.Player2);
+            _service.Offer(Trigger(ContreTrigger.CardDied));
+            var lethal = Trigger(ContreTrigger.PlayerDamaged);
+            lethal.IsLethal = true;
+
+            Assert.IsTrue(_service.Offer(lethal));
+            Assert.IsFalse(_service.Offer(Trigger(ContreTrigger.AttackResolved)));
+            Assert.IsTrue(_service.IsLastChance);
+            Assert.AreEqual(ContreTrigger.PlayerDamaged, _service.CurrentTrigger.Kind);
+
+            _service.Close();
+            Assert.IsFalse(_service.IsLastChance);
+            Assert.AreEqual(ContreTrigger.CardDied, _service.CurrentTrigger.Kind);
+            _service.Close();
+            Assert.AreEqual(ContreTrigger.AttackResolved, _service.CurrentTrigger.Kind);
+        }
+
+        [Test]
+        public void TheLastLifePoints_WithoutACardThatSaves_LeaveTheOpenWindowAsItIs()
+        {
+            GiveContreCard(CardOwner.Player2);
+            _service.Offer(Trigger(ContreTrigger.CardDied));
+            _eligibility.IsEligible(Arg.Any<IInGameCard>(), Arg.Any<CardOwner>(), Arg.Any<ContreTriggerInfo>()).Returns(false);
+            var lethal = Trigger(ContreTrigger.PlayerDamaged);
+            lethal.IsLethal = true;
+
+            Assert.IsFalse(_service.Offer(lethal));
+
+            Assert.IsFalse(_service.IsLastChance);
+            Assert.AreEqual(ContreTrigger.CardDied, _service.CurrentTrigger.Kind);
+            Assert.AreEqual(1, _service.EligibleCards.Count);
+        }
+
+        [Test]
         public void TriggerNotAccepted_IsNotKept()
         {
             var accepted = true;

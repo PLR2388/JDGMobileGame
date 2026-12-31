@@ -108,6 +108,7 @@ public class PlayerManager : MonoBehaviour, IPlayerStatusProvider
             // ChangeHealth adds delta, so negative value = damage dealt
             // Important: Do NOT cast to int - HP values can be decimals (e.g., 27.5)
             var diff = _combatService.ComputeDamageAttack();
+            var before = (float)_playerService.GetPlayerState(opponentId).CurrentHealth;
             _playerService.ChangeHealth(opponentId, diff);
             if (diff < 0f)
             {
@@ -116,7 +117,7 @@ public class PlayerManager : MonoBehaviour, IPlayerStatusProvider
                 {
                     PlayerId = opponentId,
                     Damage = -diff,
-                    HealthDamage = -diff,
+                    HealthDamage = before - health, // the life stops at 0
                     CurrentHealth = health,
                     IsDefeated = health <= 0f
                 });

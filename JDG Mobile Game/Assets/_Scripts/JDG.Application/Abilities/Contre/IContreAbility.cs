@@ -124,5 +124,8 @@ namespace JDG.Application.Abilities.Contre
 
         /// <summary>How many of them the player chooses. No question is asked when there are no more than that.</summary>
         int ChoiceCount(ContreAbilityContext context) => 1;
+
+        /// <summary>The cards to choose one of next, once the first choice is in the chosen cards of the context. None for most.</summary>
+        IReadOnlyList<IInGameCard> NextChoices(ContreAbilityContext context) => System.Array.Empty<IInGameCard>();
     }
 }

@@ -218,7 +218,7 @@ namespace JDG.Acceptance.PlayMode
         }
 
         [UnityTest, Timeout(240000)]
-        public IEnumerator test_05c_Bolossage_LastLife_NoReaction_DuelEndsWithTheCardOnItsBoard()
+        public IEnumerator test_05c_Bolossage_LastLife_OnlyCependant_DuelEndsWithTheCardOnItsBoard()
         {
             yield return EnterGame();
             yield return GoToTurn(false);
@@ -235,6 +235,73 @@ namespace JDG.Acceptance.PlayMode
             Assert.IsTrue(List(_two, "EffectCards").Contains(effect), "the effect card is on its board");
             Assert.AreEqual("GameOver", Phase(), "the duel ends");
             Assert.AreEqual(1, Messages(Winner(false)).Count, "the winner is told");
+        }
+
+        [UnityTest, Timeout(240000)]
+        public IEnumerator test_05d_Bolossage_LastLife_SauvegardeEffacee_TheDuelGoesOn()
+        {
+            yield return EnterGame();
+            yield return GoToTurn(false);
+            SetLife(_lifeOne, 2f);
+            Hold(Cependant, true);
+            var save = Hold(Sauvegarde, true);
+            Board(Vanilla, false, 1f);
+            var effect = ToHand(Bolossage, false, "Effect");
+
+            yield return PutDown(effect);
+            yield return new WaitForSeconds(1f);
+            CheckReactScreen(1);
+            Assert.AreEqual(0f, Life(_lifeOne));
+            Assert.AreEqual("Choose", Phase(), "the end of the duel waits for the answer");
+            yield return SeeCards();
+            CollectionAssert.AreEqual(new[] { Sauvegarde }, PickerTitles(), "Cependant ! cannot save the duel");
+            yield return TapCard(save);
+            yield return Continue();
+            yield return new WaitForSeconds(1f);
+
+            Assert.AreEqual(2f, Life(_lifeOne), "the 2 stars really lost are given back");
+            Assert.AreEqual("Choose", Phase(), "the duel goes on");
+            Assert.AreEqual(0, Messages(Winner(false)).Count);
+            Assert.IsTrue(CanPressNext(), "the turn goes on");
+        }
+
+        [UnityTest, Timeout(240000)]
+        public IEnumerator test_05e_DirectHit_LastLife_Passer_TheDuelEnds_NothingCoversTheResult()
+        {
+            yield return EnterGame();
+            yield return PlayerTwoAttackPhase();
+            SetLife(_lifeOne, 3f);
+            var card = Hold(Sauvegarde, true);
+            var attacker = Board(Vanilla, false, 3f);
+
+            yield return DeclareAttack(attacker, null);
+            CheckReactScreen(1);
+            Assert.AreEqual("Attack", Phase(), "the end of the duel waits for the answer");
+            yield return Press("Secondary", "Passer");
+            yield return new WaitForSeconds(1f);
+
+            Assert.AreEqual("GameOver", Phase(), "the duel ends");
+            Assert.IsFalse(OverlayVisible(), "nothing covers the result");
+            Assert.AreEqual(1, Messages(Winner(false)).Count, "the winner is told");
+            Assert.IsTrue(List(_one, "HandCards").Contains(card));
+        }
+
+        [UnityTest, Timeout(240000)]
+        public IEnumerator test_05f_AFightTakesTheLastLife_OnlyRepopInTheHand_TheDuelEndsOnce()
+        {
+            yield return EnterGame();
+            yield return PlayerTwoAttackPhase();
+            SetLife(_lifeOne, 3f);
+            var defender = Board(Vanilla, true, 1f);
+            var attacker = Board(Vanilla, false, 5f);
+            Hold(Repop, true);
+
+            yield return DeclareAttack(attacker, defender);
+            yield return new WaitForSeconds(1f);
+
+            Assert.AreEqual("GameOver", Phase(), "Repop does not hold the end of the duel");
+            Assert.IsFalse(OverlayVisible(), "nothing covers the result");
+            Assert.AreEqual(1, Messages(Winner(false)).Count, "the winner is told once");
         }
 
         // ------------------------------------------------------------------------------------------------------------

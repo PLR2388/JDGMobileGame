@@ -145,7 +145,8 @@ namespace JDG.PlayMode.Tests
                          (ContreTrigger.PlayerDamaged, "CONTRE_REASON_PLAYER_DAMAGED"),
                          (ContreTrigger.AttackResolved, "CONTRE_REASON_ATTACK_RESOLVED"),
                          (ContreTrigger.ContrePlayed, "CONTRE_REASON_CONTRE_PLAYED"),
-                         (ContreTrigger.EndOfTurn, "CONTRE_REASON_END_OF_TURN")
+                         (ContreTrigger.EndOfTurn, "CONTRE_REASON_END_OF_TURN"),
+                         (ContreTrigger.SpecialSummon, "CONTRE_REASON_SPECIAL_SUMMON")
                      })
             {
                 _window.CurrentTrigger.Returns(new ContreTriggerInfo { Kind = kind });
@@ -153,6 +154,30 @@ namespace JDG.PlayMode.Tests
                 var text = GameObject.Find("ContreHandoffOverlay").transform.Find("Message").GetComponent<TMPro.TextMeshProUGUI>().text;
                 Assert.AreEqual("CONTRE_HANDOFF_REACT\n" + reason, text);
             }
+        }
+
+        [UnityTest]
+        public IEnumerator ReactScreen_TheLastLifePoints_SaysThatPassingEndsTheDuel()
+        {
+            yield return Build();
+            _window.CurrentTrigger.Returns(new ContreTriggerInfo { Kind = ContreTrigger.PlayerDamaged, IsLethal = true });
+
+            Open();
+
+            var text = GameObject.Find("ContreHandoffOverlay").transform.Find("Message").GetComponent<TMPro.TextMeshProUGUI>().text;
+            Assert.AreEqual("CONTRE_HANDOFF_REACT\nCONTRE_REASON_LAST_LIFE", text);
+        }
+
+        [UnityTest]
+        public IEnumerator GameOverOnTheCloseOfTheWindow_NoReturnScreenAfterIt()
+        {
+            yield return Build();
+            Open();
+            _bus.Publish(new PhaseChangedEvent { OldPhase = Phase.Attack, NewPhase = Phase.GameOver });
+
+            _bus.Publish(new ContreReactionWindowClosedEvent { WaitingPlayer = CardOwner.Player2 });
+
+            Assert.IsFalse(_presenter.IsOverlayVisible);
         }
 
         [UnityTest]

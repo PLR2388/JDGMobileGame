@@ -15,5 +15,9 @@ namespace JDG.Application.Abilities.Contre
 
         /// <summary>How many of these cards the player chooses, at least 1.</summary>
         int ChoiceCountFor(IInGameCard contreCard, CardOwner owner, ContreTriggerInfo trigger);
+
+        /// <summary>The cards to choose one of once the first ones are chosen (the target of Kenavo !). Empty for the other cards.</summary>
+        IReadOnlyList<IInGameCard> NextChoicesFor(IInGameCard contreCard, CardOwner owner, ContreTriggerInfo trigger,
+            IReadOnlyList<IInGameCard> chosen);
     }
 }

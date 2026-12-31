@@ -14,7 +14,7 @@ namespace JDG.Application.Abilities.Contre
     public sealed class ContreTriggerRouter : IDisposable
     {
         private readonly IContreReactionWindowService _window;
-        private readonly IDisposable _damaged, _executed, _died, _turnStarted, _turnChanged, _phaseChanged;
+        private readonly IDisposable _damaged, _executed, _died, _summoned, _turnStarted, _turnChanged, _phaseChanged;
         private CardOwner? _currentPlayer; // null until the first turn event
         private Phase? _phase;
         private bool _disposed;
@@ -29,15 +29,13 @@ namespace JDG.Application.Abilities.Contre
             _phaseChanged = bus.Subscribe<PhaseChangedEvent>(e => _phase = e.NewPhase);
 
             _damaged = bus.Subscribe<PlayerDamagedEvent>(e =>
-            {
-                if (e.IsDefeated) return; // the game ends
                 Offer(new ContreTriggerInfo
                 {
                     Kind = ContreTrigger.PlayerDamaged,
                     Actor = e.PlayerId.Opponent(),
-                    Damage = e.HealthDamage // what the shields took is not lost
-                });
-            });
+                    Damage = e.HealthDamage, // what the shields took is not lost
+                    IsLethal = e.IsDefeated
+                }));
             _executed = bus.Subscribe<AttackExecutedEvent>(e =>
             {
                 if (!e.DefenderDestroyed) return;
@@ -58,6 +56,8 @@ namespace JDG.Application.Abilities.Contre
                     Target = e.DeadCard,
                     TargetDestroyed = true
                 }));
+            _summoned = bus.Subscribe<InvocationSpecialSummonedEvent>(e =>
+                Offer(new ContreTriggerInfo { Kind = ContreTrigger.SpecialSummon, Actor = e.Owner, Target = e.Invocation }));
         }
 
         private void Offer(ContreTriggerInfo info)
@@ -72,7 +72,7 @@ namespace JDG.Application.Abilities.Contre
         {
             if (_disposed) return;
             _disposed = true;
-            _damaged?.Dispose(); _executed?.Dispose(); _died?.Dispose();
+            _damaged?.Dispose(); _executed?.Dispose(); _died?.Dispose(); _summoned?.Dispose();
             _turnStarted?.Dispose(); _turnChanged?.Dispose(); _phaseChanged?.Dispose();
         }
     }

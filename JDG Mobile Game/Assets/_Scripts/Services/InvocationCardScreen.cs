@@ -2,11 +2,13 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Cards;
+using JDG.Application;
 using JDG.Application.Abilities.Implementations;
 using JDG.Application.Cards;
 using JDG.Application.Services;
 using JDG.Domain;
 using JDG.Domain.Enums;
+using JDG.Domain.Events;
 using JDG.Infrastructure.Cards;
 
 namespace Services
@@ -116,8 +118,11 @@ namespace Services
         /// <summary>F65: works the stars of an invocation out again, in one fixed order.</summary>
         private readonly StarOrder _starOrder;
 
-        public InvocationCardScreen(IDialogService dialogService, ILocalizationService localizationService, StarOrder starOrder)
+        private readonly IEventBus _eventBus;
+
+        public InvocationCardScreen(IDialogService dialogService, ILocalizationService localizationService, StarOrder starOrder, IEventBus eventBus)
         {
+            _eventBus = eventBus ?? throw new ArgumentNullException(nameof(eventBus));
             _dialogs = dialogService ?? throw new ArgumentNullException(nameof(dialogService));
             _text = localizationService ?? throw new ArgumentNullException(nameof(localizationService));
             _starOrder = starOrder ?? throw new ArgumentNullException(nameof(starOrder));
@@ -457,12 +462,19 @@ namespace Services
             });
         }
 
-        private static void Invoke(PlayerCards p, InGameInvocationCard card)
+        private void Invoke(PlayerCards p, InGameInvocationCard card)
         {
             if (card == null || p.InvocationCards.Count >= MaxInvocations || !p.Deck.Contains(card)) return;
 
             p.Deck.Remove(card);
+            SpecialSummon(p, card, _eventBus);
+        }
+
+        /// <summary>Another card puts the invocation on the board: the other player may answer (Le cancer).</summary>
+        internal static void SpecialSummon(PlayerCards p, InGameInvocationCard card, IEventBus eventBus)
+        {
             p.InvocationCards.Add(card);
+            eventBus.Publish(new InvocationSpecialSummonedEvent { Invocation = card, Owner = ((IPlayerCardCollection)p).Owner });
         }
 
         /// <summary>
@@ -532,6 +544,7 @@ namespace Services
 
         public void OnInvocationAdded(IInGameInvocationCard added, IPlayerCardCollection side)
         {
+            if (added is InGameInvocationCard card) card.AsksAtTurnEnd = false; // back from the yellow bin before the turn ended
             if (!TutorialScene.IsActive && side is PlayerCards p) Recompute(p);
         }
 
@@ -668,51 +681,43 @@ namespace Services
         public void ChooseDefender(IInGameInvocationCard attacker, IInGameInvocationCard target, IPlayerCardCollection defenderSide,
             object canvas, System.Action<IInGameInvocationCard> onChosen)
         {
-            if (TutorialScene.IsActive || !(target is InGameInvocationCard t) || !(defenderSide is PlayerCards side) || t.CancelEffect)
+            var protectors = Protectors(target, defenderSide);
+            if (protectors.Count < 2)
             {
-                onChosen(target);
+                onChosen(protectors.FirstOrDefault() ?? target);
                 return;
             }
+
+            _dialogs.ShowCardSelector(canvas, new CardSelectorOptions
+            {
+                Title = For((PlayerCards)defenderSide, string.Format(Text(LocalizationKeys.CARDS_SELECTOR_TITLE_CHOICE_PROTECTOR), target.Title)),
+                Cards = protectors.Cast<object>().ToList(),
+                ShowOkButton = true,
+                NumberCardSelection = 1,
+                OnOkSingle = chosen =>
+                {
+                    if (chosen is IInGameInvocationCard protector) onChosen(protector);
+                }
+            });
+        }
+
+        public IReadOnlyList<IInGameInvocationCard> Protectors(IInGameInvocationCard target, IPlayerCardCollection defenderSide)
+        {
+            IReadOnlyList<IInGameInvocationCard> none = Array.Empty<IInGameInvocationCard>();
+            if (TutorialScene.IsActive || !(target is InGameInvocationCard t) || !(defenderSide is PlayerCards side) || t.CancelEffect)
+                return none;
 
             // Patate: an invocation of its side with a greater defense takes the attack; with two or more, its player chooses
             if (Has(t, AbilityName.ProtectBehindGreaterDef))
             {
                 var protectors = side.InvocationCards.Where(other => !ReferenceEquals(other, t) && other.Defense > t.Defense).ToList();
-                if (protectors.Count == 1)
-                {
-                    onChosen(protectors[0]);
-                    return;
-                }
-
-                if (protectors.Count > 1)
-                {
-                    _dialogs.ShowCardSelector(canvas, new CardSelectorOptions
-                    {
-                        Title = For(side, string.Format(Text(LocalizationKeys.CARDS_SELECTOR_TITLE_CHOICE_PROTECTOR), t.Title)),
-                        Cards = protectors.Cast<object>().ToList(),
-                        ShowOkButton = true,
-                        NumberCardSelection = 1,
-                        OnOkSingle = chosen =>
-                        {
-                            if (chosen is IInGameInvocationCard protector) onChosen(protector);
-                        }
-                    });
-                    return;
-                }
+                if (protectors.Count > 0) return protectors;
             }
 
             // Granolax: Starlight Unicorn takes the attack
-            if (Has(t, AbilityName.ProtectedBehindStarlightUnicorn))
-            {
-                var unicorn = side.InvocationCards.FirstOrDefault(each => !ReferenceEquals(each, t) && each.Title == StarlightUnicorn);
-                if (unicorn != null)
-                {
-                    onChosen(unicorn);
-                    return;
-                }
-            }
-
-            onChosen(target);
+            return Has(t, AbilityName.ProtectedBehindStarlightUnicorn)
+                ? side.InvocationCards.Where(each => !ReferenceEquals(each, t) && each.Title == StarlightUnicorn).Take(1).ToList()
+                : none;
         }
 
         public bool CanBeDestroyedBy(IInGameInvocationCard card, IInGameInvocationCard other) =>
@@ -758,8 +763,8 @@ namespace Services
                 p.HandCards.Add(c);
             }
 
-            // Papy Grenier: La Mort comes from the pile
-            if (Has(c, AbilityName.GiveDeathWhenDie))
+            // Papy Grenier: La Mort comes from the pile. Sent there by a Contre card, he asks when the turn ends
+            if (Has(c, AbilityName.GiveDeathWhenDie) && !c.AsksAtTurnEnd)
             {
                 GetFromPile(p, "La Mort", canvas, namesThePlayer: true);
             }
@@ -818,6 +823,15 @@ namespace Services
                     {
                         SendToYellowBin(side, ReferenceEquals(side, p) ? o : p, c);
                     }
+                }
+            }
+
+            foreach (var side in new[] { p, o })
+            {
+                foreach (var c in side.YellowCards.OfType<InGameInvocationCard>().Where(each => each.AsksAtTurnEnd).ToList())
+                {
+                    c.AsksAtTurnEnd = false;
+                    if (!c.CancelEffect && Has(c, AbilityName.GiveDeathWhenDie)) GetFromPile(side, "La Mort", canvas, namesThePlayer: true);
                 }
             }
         }
@@ -929,7 +943,7 @@ namespace Services
 
                         SendToYellowBin(p, o, card);
                         p.YellowCards.Remove(invocation);
-                        p.InvocationCards.Add(invocation);
+                        SpecialSummon(p, invocation, _eventBus);
                     }, canRefuse: true));
         }
 

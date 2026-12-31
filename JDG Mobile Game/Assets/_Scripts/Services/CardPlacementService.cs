@@ -68,6 +68,10 @@ public class CardPlacementService : ICardPlacementService
         if (card == null)
             return false;
 
+        // It may have left the hand while the other player answered it
+        if (!_cardCollectionService.GetCurrentPlayerCards().HandCards.Contains(card))
+            return false;
+
         // Phase 135: cards are put down in the Choose phase of a game that goes on
         if (_gameStateService != null
             && (_gameStateService.IsGameOver || _gameStateService.CurrentPhase != JDG.Domain.Phase.Choose))

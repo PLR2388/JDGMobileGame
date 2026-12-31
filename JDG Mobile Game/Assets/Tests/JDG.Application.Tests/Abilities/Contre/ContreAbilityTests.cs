@@ -47,6 +47,10 @@ namespace JDG.Application.Tests.Abilities.Contre
         private static ContreTriggerInfo BeingPlayed(IInGameCard card)
             => new ContreTriggerInfo { Kind = ContreTrigger.CardPlayed, Actor = Foe, PlayedCard = card };
 
+        // A Contre card the opponent has just played: it has left their hand
+        private static ContreTriggerInfo Contre(IInGameCard card)
+            => new ContreTriggerInfo { Kind = ContreTrigger.ContrePlayed, Actor = Foe, PlayedCard = card };
+
         private static IInGameInvocationCard Inv(string title, float atk = 1, float def = 1, bool collector = false)
         {
             var card = Substitute.For<IInGameInvocationCard>();
@@ -106,7 +110,7 @@ namespace JDG.Application.Tests.Abilities.Contre
         }
 
         [Test]
-        public void ReversDuDroit_ReflectsDoubleAttackerAtk_AndBlocksAttack()
+        public void ReversDuDroit_SendsTwiceItsAttackBackToTheAttacker_AndBlocksAttack()
         {
             var attacker = Inv("Bruiser", atk: 5);
             _foe.Field.Add(attacker);
@@ -114,7 +118,8 @@ namespace JDG.Application.Tests.Abilities.Contre
 
             Assert.IsTrue(ability.CanActivate(Ctx()));
             Assert.IsTrue(ability.Execute(Ctx()).IsSuccess);
-            _playerService.Received(1).ChangeHealth(Foe, -10f);
+            CollectionAssert.AreEqual(new[] { attacker }, _foe.Graveyard);
+            _playerService.Received(1).ChangeHealth(Foe, -9f); // 10 against 1
             attacker.Received().BlockAttack();
         }
 
@@ -139,7 +144,7 @@ namespace JDG.Application.Tests.Abilities.Contre
         }
 
         [Test]
-        public void DanseDeLaVictoire_WinnerFightsEachAlly()
+        public void DanseDeLaVictoire_WinnerFightsEachAlly_LifeLostForEach()
         {
             var winner = Inv("Champion", atk: 9);
             var weak1 = Inv("Weak1", atk: 1);
@@ -158,7 +163,7 @@ namespace JDG.Application.Tests.Abilities.Contre
 
             CollectionAssert.AreEqual(new[] { winner }, _foe.Field);
             CollectionAssert.AreEquivalent(new[] { weak1, weak2 }, _foe.Graveyard);
-            _playerService.DidNotReceiveWithAnyArgs().ChangeHealth(default, default);
+            _playerService.Received(2).ChangeHealth(Foe, -8f); // 9 against 1, twice
         }
 
         [Test]
@@ -285,24 +290,53 @@ namespace JDG.Application.Tests.Abilities.Contre
         public void ClaquementDeDoigts_SendsOpponentContreCardToGraveyard()
         {
             var contre = Plain("Some Contre", CardType.Contre);
-            _foe.Hand.Add(contre);
+            var pending = new ContrePendingAction();
+            var context = Ctx(Contre(contre), pending);
 
             var ability = new ClaquementDeDoigtsAbility();
-            Assert.IsTrue(ability.CanActivate(Ctx()));
-            Assert.IsTrue(ability.Execute(Ctx()).IsSuccess);
-            Assert.IsFalse(_foe.Hand.Contains(contre));
+            Assert.IsTrue(ability.CanActivate(context));
+            Assert.IsTrue(ability.Execute(context).IsSuccess);
             Assert.IsTrue(_foe.Graveyard.Contains(contre));
+            Assert.IsFalse(pending.Cancelled, "the attack that the cancelled card answered goes on");
         }
 
         [Test]
         public void SteelbookVide_ReturnsOpponentContreCardToDeck()
         {
             var contre = Plain("Some Contre", CardType.Contre);
-            _foe.Hand.Add(contre);
 
-            Assert.IsTrue(new SteelbookVideAbility().Execute(Ctx()).IsSuccess);
-            Assert.IsFalse(_foe.Hand.Contains(contre));
+            Assert.IsTrue(new SteelbookVideAbility().Execute(Ctx(Contre(contre))).IsSuccess);
             Assert.IsTrue(_foe.Deck.Contains(contre));
+        }
+
+        [Test]
+        public void Slime_OnAContre_ReturnsItToTheHand_AndLeavesTheAttackAlone()
+        {
+            var contre = Plain("Some Contre", CardType.Contre);
+            var pending = new ContrePendingAction();
+
+            Assert.IsTrue(new SlimeAbility().Execute(Ctx(Contre(contre), pending)).IsSuccess);
+
+            CollectionAssert.AreEqual(new[] { contre }, _foe.Hand);
+            Assert.IsFalse(pending.Cancelled);
+        }
+
+        [Test]
+        public void Injonction_OnAShinyContre_SendsItToTheGraveyard_AndLeavesTheAttackAlone()
+        {
+            var contre = Plain("Some Contre", CardType.Contre);
+            contre.Collector.Returns(true);
+            var discard = Plain("Fodder", CardType.Effect);
+            _mine.Hand.Add(discard);
+            var pending = new ContrePendingAction();
+            var context = Ctx(Contre(contre), pending);
+
+            Assert.IsTrue(new InjonctionDuTribunalAbility().CanActivate(context));
+            Assert.IsTrue(new InjonctionDuTribunalAbility().Execute(context).IsSuccess);
+
+            CollectionAssert.AreEqual(new[] { contre }, _foe.Graveyard);
+            CollectionAssert.AreEqual(new[] { discard }, _mine.Graveyard);
+            Assert.IsFalse(pending.Cancelled);
         }
 
         // ---------- Control ----------
@@ -407,7 +441,7 @@ namespace JDG.Application.Tests.Abilities.Contre
         }
 
         [Test]
-        public void Declared_Revers_DoublesDeclaredAttackersAttack()
+        public void Declared_Revers_StrikesTheDeclaredAttacker_NotTheStrongest()
         {
             var attacker = Inv("Weak", 2);
             _foe.Field.Add(Inv("Strong", 9));
@@ -417,7 +451,8 @@ namespace JDG.Application.Tests.Abilities.Contre
             Assert.IsTrue(new ReversDuDroitAbility().Execute(ctx).IsSuccess);
 
             Assert.IsTrue(pending.Cancelled);
-            _playerService.Received(1).ChangeHealth(Foe, -4f);
+            CollectionAssert.AreEqual(new[] { attacker }, _foe.Graveyard);
+            _playerService.Received(1).ChangeHealth(Foe, -3f); // 4 against 1
         }
 
         [Test]

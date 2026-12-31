@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using JDG.Application.Cards;
 using JDG.Application.Services;
@@ -18,6 +19,9 @@ namespace JDG.Application.Abilities.Contre
     ///   4. discards the Contre card to its owner's graveyard (single-use),
     ///   5. publishes <see cref="ContreCardResolvedEvent"/> for UI / logging / tests.
     ///
+    /// The other player may answer a Contre card with another one, and so on: each card waits for its answer, then they
+    /// resolve from the last one played back to the first.
+    ///
     /// Pure logic (Unity-independent): all game state is reached through abstractions, so the
     /// whole flow is unit-testable with NSubstitute.
     /// </summary>
@@ -36,7 +40,12 @@ namespace JDG.Application.Abilities.Contre
         private readonly IDisposable _subscription;
         private readonly IDisposable _chainPassedSub;
         private readonly IDisposable _windowClosedSub;
-        private ContreCardPlayRequestedEvent? _deferred;
+        /// <summary>
+        /// The Contre cards played that wait for the answer to them, the last one on top, each with the cards of the hand
+        /// that its player chose for it. All of them have left the hand.
+        /// </summary>
+        private readonly Stack<(ContreCardPlayRequestedEvent Play, List<IInGameCard> Promised)> _held =
+            new Stack<(ContreCardPlayRequestedEvent, List<IInGameCard>)>();
         private bool _disposed;
 
         public ContreCardResolutionService(
@@ -63,83 +72,85 @@ namespace JDG.Application.Abilities.Contre
             _subscription = _eventBus.Subscribe<ContreCardPlayRequestedEvent>(OnContrePlayRequested);
             _chainPassedSub = _eventBus.Subscribe<ContreChainPassedEvent>(_ =>
             {
-                if (!_deferred.HasValue) return;
-                var held = _deferred.Value;
-                _deferred = null;
-                Resolve(held);
+                if (_held.Count > 0) ResolveChain(TakeHeld());
             });
-            // A turn or phase change closes the window without an answer: the held card stays in its owner's hand.
-            _windowClosedSub = _eventBus.Subscribe<ContreReactionWindowClosedEvent>(_ => _deferred = null);
+            _windowClosedSub = _eventBus.Subscribe<ContreReactionWindowClosedEvent>(_ => GiveHeldCardsBack());
+        }
+
+        /// <summary>A turn or phase change closed the window without an answer: the held cards stay in their owner's hand.</summary>
+        private void GiveHeldCardsBack()
+        {
+            while (_held.Count > 0)
+            {
+                var held = TakeHeld();
+                _zones.GetCards(held.Owner)?.AddToHand((IInGameCard)held.ContreCard);
+            }
+        }
+
+        /// <summary>The last card held, whatever becomes of it: the cards promised to it are back in the hand.</summary>
+        private ContreCardPlayRequestedEvent TakeHeld()
+        {
+            var (play, promised) = _held.Pop();
+            foreach (var card in promised) _zones.GetCards(play.Owner).AddToHand(card);
+            return play;
         }
 
         private void OnContrePlayRequested(ContreCardPlayRequestedEvent evt)
         {
-            if (_deferred.HasValue)
-            {
-                if (evt.Owner != _deferred.Value.Owner) ResolveCounter(evt);
-                return;
-            }
+            var isAsked = _window != null && _window.IsOpen && _window.WaitingPlayer == evt.Owner;
+            if (_held.Count > 0 && !isAsked) return;
 
-            // Chain: let the other player answer with Claquement de doigts / Steelbook vide.
-            if (_window != null && _window.IsOpen && _window.WaitingPlayer == evt.Owner
-                && evt.ContreCard is IInGameCard played
-                && _window.OfferChain(new ContreTriggerInfo
+            if (isAsked && evt.ContreCard is IInGameCard played)
+            {
+                // Out of the hand while it waits: it can be neither discarded nor played a second time
+                var ownerCards = _zones.GetCards(evt.Owner);
+                ownerCards?.RemoveFromHand(played);
+                var answered = _window.CurrentTrigger;
+                if (_window.OfferChain(new ContreTriggerInfo
+                    {
+                        Kind = ContreTrigger.ContrePlayed,
+                        Actor = evt.Owner,
+                        PlayedCard = played,
+                        CardBeingPlayed = answered.Kind == ContreTrigger.CardPlayed ? answered.PlayedCard : answered.CardBeingPlayed
+                    }))
                 {
-                    Kind = ContreTrigger.ContrePlayed,
-                    Actor = evt.Owner,
-                    PlayedCard = played
-                }))
-            {
-                _deferred = evt;
-                return;
+                    var promised = evt.ChosenCards?.OfType<IInGameCard>().Where(card => ownerCards.RemoveFromHand(card)).ToList();
+                    _held.Push((evt, promised ?? new List<IInGameCard>()));
+                    return;
+                }
             }
 
-            Resolve(evt);
+            ResolveChain(evt);
         }
 
-        /// <summary>The counter player's Claquement / Steelbook cancels the held Contre card.</summary>
-        private void ResolveCounter(ContreCardPlayRequestedEvent evt)
+        /// <summary>
+        /// Resolves a card, then the ones that wait under it: an answer that acted has cancelled the card just under, which
+        /// does nothing, so the one that this card answered acts in turn.
+        /// </summary>
+        private void ResolveChain(ContreCardPlayRequestedEvent evt)
         {
-            var held = _deferred.Value;
-            _deferred = null;
-            var counter = evt.ContreCard as IInGameCard;
-            var heldCard = held.ContreCard as IInGameCard;
-            var counterCards = _zones.GetCards(evt.Owner);
-            var heldCards = _zones.GetCards(held.Owner);
-            var name = counter != null ? _resolver.Resolve(counter.Title) : ContreAbilityName.None;
+            var executed = Resolve(evt);
+            if (_held.Count == 0) return;
 
-            if (counter == null || heldCard == null || counterCards == null || heldCards == null
-                || (name != ContreAbilityName.ClaquementDeDoigts && name != ContreAbilityName.SteelbookVide))
+            var answered = TakeHeld();
+            if (executed)
             {
-                // Not a valid answer: the held card resolves as if unanswered.
-                Publish(counter, evt.Owner, name, false, "Not a valid answer to a Contre card.");
-                Resolve(held);
-                return;
+                var card = (IInGameCard)answered.ContreCard;
+                Publish(card, answered.Owner, _resolver.Resolve(card.Title), false, "Cancelled by a counter Contre card.", cancelled: true);
+                if (_held.Count == 0) return;
+                answered = TakeHeld();
             }
-
-            heldCards.RemoveFromHand(heldCard);
-            if (name == ContreAbilityName.SteelbookVide)
-            {
-                heldCards.AddToDeck(heldCard);
-                _board?.ShuffleDeck(held.Owner);
-            }
-            else
-            {
-                heldCards.AddToGraveyard(heldCard);
-            }
-            DiscardContreCard(counterCards, counter);
-
-            Publish(counter, evt.Owner, name, true, $"Cancelled {heldCard.Title}.");
-            Publish(heldCard, held.Owner, _resolver.Resolve(heldCard.Title), false, "Cancelled by a counter Contre card.", cancelled: true);
+            ResolveChain(answered);
         }
 
-        private void Resolve(ContreCardPlayRequestedEvent evt)
+        /// <summary>Whether the effect of the card was carried out.</summary>
+        private bool Resolve(ContreCardPlayRequestedEvent evt)
         {
             var card = evt.ContreCard as IInGameCard;
             if (card == null)
             {
                 Publish(null, evt.Owner, ContreAbilityName.None, false, "Contre card payload was not an IInGameCard.");
-                return;
+                return false;
             }
 
             var owner = evt.Owner;
@@ -150,7 +161,7 @@ namespace JDG.Application.Abilities.Contre
             if (ownerCards == null)
             {
                 Publish(card, owner, ContreAbilityName.None, false, "Owner card collection unavailable.");
-                return;
+                return false;
             }
 
             var abilityName = _resolver.Resolve(card.Title);
@@ -198,6 +209,7 @@ namespace JDG.Application.Abilities.Contre
             }
 
             Publish(card, owner, abilityName, executed, message);
+            return executed;
         }
 
         private static void DiscardContreCard(IPlayerCardCollectionMutable ownerCards, IInGameCard card)

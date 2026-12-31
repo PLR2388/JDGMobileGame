@@ -149,6 +149,31 @@ namespace JDG.PlayMode.Tests
             Assert.IsFalse(_panel.activeSelf);
         }
 
+        [TestCase(1, true)] // the effect takes the only target by itself
+        [TestCase(2, false)]
+        public void AContreThatAsksASecondQuestion_IsPlayedOnceItIsAnswered(int targets, bool isPlayedAtOnce)
+        {
+            var kenavo = Card(CardType.Contre);
+            var striker = Card(CardType.Invocation);
+            Build(true, CardOwner.Player2, kenavo);
+            var eligibility = Substitute.For<IContreEligibility>();
+            eligibility.ChoicesFor(kenavo, CardOwner.Player2, Arg.Any<ContreTriggerInfo>()).Returns(new List<IInGameCard> { striker });
+            eligibility.ChoiceCountFor(kenavo, CardOwner.Player2, Arg.Any<ContreTriggerInfo>()).Returns(1);
+            var next = new List<IInGameCard>();
+            for (var i = 0; i < targets; i++) next.Add(Card(CardType.Invocation));
+            eligibility.NextChoicesFor(kenavo, CardOwner.Player2, Arg.Any<ContreTriggerInfo>(), Arg.Any<IReadOnlyList<IInGameCard>>()).Returns(next);
+            _presenter.Construct(Substitute.For<ILocalizationService>(), _window, _zones, _bus, Substitute.For<IObjectResolver>(), eligibility);
+            _presenter.Show();
+            ContreCardPlayRequestedEvent? got = null;
+            _bus.Subscribe<ContreCardPlayRequestedEvent>(e => got = e);
+
+            Choose(kenavo);
+
+            Assert.AreEqual(isPlayedAtOnce, got.HasValue);
+            Assert.AreEqual(!isPlayedAtOnce, _panel.activeSelf, "the second question is on the panel");
+            if (isPlayedAtOnce) CollectionAssert.AreEqual(new[] { striker }, got.Value.ChosenCards);
+        }
+
         [Test]
         public void ChoosingNullCard_PublishesNothing()
         {

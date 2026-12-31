@@ -21,7 +21,8 @@ namespace JDG.Application.Abilities.Contre
     ///
     /// Simplifications (intentional, not bugs):
     ///  - Only one window can be open at a time. What happens under an open window (death, life lost, fight won) is
-    ///    offered when it closes, in order; what the gate offers then goes on without an answer.
+    ///    offered when it closes, in order; what the gate offers then goes on without an answer. The loss of the last
+    ///    life points does not wait: it is answered before the death that came with it.
     ///  - A window never survives a turn/phase boundary (defensive auto-close).
     /// </summary>
     public sealed class ContreReactionWindowService : IContreReactionWindowService, IDisposable
@@ -36,7 +37,7 @@ namespace JDG.Application.Abilities.Contre
         private readonly IDisposable _turnStartSub;
         private readonly System.Collections.Generic.List<IInGameCard> _eligible = new System.Collections.Generic.List<IInGameCard>();
         private readonly System.Collections.Generic.Stack<SavedState> _chain = new System.Collections.Generic.Stack<SavedState>();
-        private readonly System.Collections.Generic.Queue<ContreTriggerInfo> _kept = new System.Collections.Generic.Queue<ContreTriggerInfo>();
+        private readonly System.Collections.Generic.List<ContreTriggerInfo> _kept = new System.Collections.Generic.List<ContreTriggerInfo>();
         private readonly IDisposable _contreRequestedSub;
         private bool _isContreActing;
         private bool _disposed;
@@ -51,6 +52,7 @@ namespace JDG.Application.Abilities.Contre
         public bool IsOpen { get; private set; }
         public CardOwner? WaitingPlayer { get; private set; }
         public ContreTriggerInfo CurrentTrigger { get; private set; }
+        public bool IsLastChance { get; private set; }
         public System.Collections.Generic.IReadOnlyList<IInGameCard> EligibleCards => _eligible;
 
         /// <param name="accepts">
@@ -79,11 +81,14 @@ namespace JDG.Application.Abilities.Contre
         public bool Offer(ContreTriggerInfo trigger)
         {
             if (_disposed || trigger.Kind == ContreTrigger.None || !_accepts(trigger)) return false;
-            if (IsOpen)
+            // The duel would end before the open window (a death in the same fight) is answered
+            var goesFirst = trigger.IsLethal && !_isContreActing;
+            if (IsOpen && !goesFirst)
             {
                 // The gate does not wait for what it offers under an open window: only what already happened is kept
-                if (!_isContreActing && trigger.Kind is ContreTrigger.CardDied or ContreTrigger.PlayerDamaged or ContreTrigger.AttackResolved)
-                    _kept.Enqueue(trigger);
+                if (!_isContreActing && trigger.Kind is ContreTrigger.CardDied or ContreTrigger.PlayerDamaged
+                        or ContreTrigger.AttackResolved or ContreTrigger.SpecialSummon)
+                    _kept.Add(trigger);
                 return false;
             }
 
@@ -92,11 +97,15 @@ namespace JDG.Application.Abilities.Contre
             var waitingCards = _zones.GetCards(waiting);
             if (waitingCards == null) return false;
 
-            _eligible.Clear();
-            CollectEligible(waitingCards, waiting, trigger, _eligible);
-            if (_eligible.Count == 0) return false;
+            var found = new System.Collections.Generic.List<IInGameCard>();
+            CollectEligible(waitingCards, waiting, trigger, found);
+            if (found.Count == 0) return false;
 
+            if (IsOpen) _kept.Insert(0, CurrentTrigger);
+            _eligible.Clear();
+            _eligible.AddRange(found);
             IsOpen = true;
+            IsLastChance = trigger.IsLethal;
             WaitingPlayer = waiting;
             CurrentTrigger = trigger;
 
@@ -193,6 +202,7 @@ namespace JDG.Application.Abilities.Contre
 
             var waiting = WaitingPlayer;
             IsOpen = false;
+            IsLastChance = false;
             WaitingPlayer = null;
             CurrentTrigger = default;
             _eligible.Clear();
@@ -204,7 +214,12 @@ namespace JDG.Application.Abilities.Contre
             }
 
             // After the event: the return screen it shows must not cover the next window
-            while (!IsOpen && _kept.Count > 0) Offer(_kept.Dequeue());
+            while (!IsOpen && _kept.Count > 0)
+            {
+                var next = _kept[0];
+                _kept.RemoveAt(0);
+                Offer(next);
+            }
         }
 
         public void Dispose()

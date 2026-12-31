@@ -42,10 +42,16 @@ namespace Services
         {
             if (!(card is InGameCard c)) return;
 
+            var invocation = c as InGameInvocationCard;
+            if (invocation != null) invocation.AsksAtTurnEnd = true; // the player whose card it is does not hold the phone now
             var (a, b) = Sides();
             var hand = a.HandCards.Contains(c) ? a : b.HandCards.Contains(c) ? b : null;
             if (hand != null) EffectCardScreen.Discard(hand, c);
             else if (EffectCardScreen.BoardCards(a, b).Contains(c)) _effects.DestroyByEffect(a, b, c);
+
+            // Saved by its equipment: its next death is another one
+            if (invocation != null && (a.InvocationCards.Contains(invocation) || b.InvocationCards.Contains(invocation)))
+                invocation.AsksAtTurnEnd = false;
         }
 
         public void ReturnToHand(IInGameCard card)
@@ -67,13 +73,13 @@ namespace Services
             home.HandCards.Add(c);
         }
 
-        public ContreStrike Strike(IInGameInvocationCard striker, IInGameInvocationCard defender)
-        {
-            var difference = striker.Attack - defender.Defense;
-            _combat.Strike((InGameInvocationCard)striker, (InGameInvocationCard)defender);
-            // Read on the boards: an equipment may have saved a card, or a card taken the other one with it
-            return new ContreStrike(!IsOnBoard(striker), !IsOnBoard(defender), difference);
-        }
+        public IReadOnlyList<IInGameCard> AttackTargets(IInGameInvocationCard striker) =>
+            _combat.AttackTargets((InGameInvocationCard)striker);
+
+        public void Strike(IInGameInvocationCard striker, IInGameInvocationCard target) =>
+            _combat.Strike((InGameInvocationCard)striker, (InGameInvocationCard)target);
+
+        public void StrikeAllies(IInGameInvocationCard striker) => _combat.StrikeAllies((InGameInvocationCard)striker);
 
         public void TakeControl(IInGameInvocationCard invocation, CardOwner newHolder)
         {
@@ -94,9 +100,6 @@ namespace Services
 
         public void LockAttackForDuel(IInGameInvocationCard invocation) =>
             ((InGameInvocationCard)invocation).AttackLockedForDuel = true;
-
-        public bool IsAttackLockedForDuel(IInGameInvocationCard invocation) =>
-            ((InGameInvocationCard)invocation).AttackLockedForDuel;
 
         public void ForbidPlayThisTurn(IInGameCard card) => _forbidden.Add(card);
 
@@ -133,12 +136,6 @@ namespace Services
         {
             var (a, b) = Sides();
             return a.IsPlayerOne == (owner == CardOwner.Player1) ? a : b;
-        }
-
-        private bool IsOnBoard(IInGameInvocationCard card)
-        {
-            var (a, b) = Sides();
-            return a.InvocationCards.Contains(card) || b.InvocationCards.Contains(card);
         }
 
         public void Dispose()

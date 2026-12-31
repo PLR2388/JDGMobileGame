@@ -37,7 +37,8 @@ namespace JDG.Application.Abilities.Contre
         {
             if (contreCard == null) return false;
             var name = _resolver.Resolve(contreCard.Title);
-            if (ContreTriggerCatalog.TriggerFor(name) != trigger.Kind) return false;
+            if (!ContreTriggerCatalog.Answers(name, trigger.Kind)) return false;
+            if (_board?.IsPlayForbidden(contreCard) == true) return false; // sent back to the hand by Slime
             if (!_registry.TryGetAbility(name, out var ability)) return false;
 
             var ctx = ContextFor(contreCard, owner, trigger);
@@ -54,18 +55,25 @@ namespace JDG.Application.Abilities.Contre
         public int ChoiceCountFor(IInGameCard contreCard, CardOwner owner, ContreTriggerInfo trigger)
             => TryGetChoice(contreCard, owner, trigger, out var choice, out var ctx) ? Math.Max(1, choice.ChoiceCount(ctx)) : 1;
 
+        public IReadOnlyList<IInGameCard> NextChoicesFor(IInGameCard contreCard, CardOwner owner, ContreTriggerInfo trigger,
+            IReadOnlyList<IInGameCard> chosen)
+            => TryGetChoice(contreCard, owner, trigger, out var choice, out var ctx, chosen)
+                ? choice.NextChoices(ctx)
+                : Array.Empty<IInGameCard>();
+
         private bool TryGetChoice(IInGameCard contreCard, CardOwner owner, ContreTriggerInfo trigger,
-            out IContreChoiceAbility choice, out ContreAbilityContext ctx)
+            out IContreChoiceAbility choice, out ContreAbilityContext ctx, IReadOnlyList<IInGameCard> chosen = null)
         {
             choice = null;
             ctx = null;
             if (contreCard == null || !_registry.TryGetAbility(_resolver.Resolve(contreCard.Title), out var ability)) return false;
             choice = ability as IContreChoiceAbility;
-            if (choice != null) ctx = ContextFor(contreCard, owner, trigger);
+            if (choice != null) ctx = ContextFor(contreCard, owner, trigger, chosen);
             return ctx != null;
         }
 
-        private ContreAbilityContext ContextFor(IInGameCard contreCard, CardOwner owner, ContreTriggerInfo trigger)
+        private ContreAbilityContext ContextFor(IInGameCard contreCard, CardOwner owner, ContreTriggerInfo trigger,
+            IReadOnlyList<IInGameCard> chosen = null)
         {
             var ownerCards = _zones.GetCards(owner);
             var opponent = owner.Opponent();
@@ -73,7 +81,7 @@ namespace JDG.Application.Abilities.Contre
             if (ownerCards == null || opponentCards == null) return null;
 
             return new ContreAbilityContext(owner, opponent, ownerCards, opponentCards,
-                _playerService, _reaction, contreCard, trigger, board: _board);
+                _playerService, _reaction, contreCard, trigger, board: _board, chosenCards: chosen);
         }
     }
 }

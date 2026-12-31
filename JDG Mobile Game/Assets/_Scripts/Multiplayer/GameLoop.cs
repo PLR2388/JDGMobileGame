@@ -273,6 +273,7 @@ public class GameLoop : MonoBehaviour
 
     private void OnContreReactionWindowClosed(ContreReactionWindowClosedEvent evt)
     {
+        HandlePlayerDeath(); // the last chance may have been passed
         RefreshTurnFlow();
     }
 
@@ -850,6 +851,9 @@ public class GameLoop : MonoBehaviour
     /// </summary>
     private void HandlePlayerDeath()
     {
+        // The player who has just lost the last life points may still save themselves; the close of the window comes back here
+        if (_contreReactionWindowService.IsLastChance) return;
+
         // Check if one player die
         var playerStatus = _playerStatusProvider.GetCurrentPlayerStatus();
         var opponentPlayerStatus = _playerStatusProvider.GetOpponentPlayerStatus();

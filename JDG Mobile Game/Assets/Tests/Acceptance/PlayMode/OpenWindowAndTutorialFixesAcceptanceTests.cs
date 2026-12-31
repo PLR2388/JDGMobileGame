@@ -3798,6 +3798,7 @@ namespace JDG.Acceptance.PlayMode
             yield return PressNextPhaseUntil(() => PhaseAndPlayer().Item1 == "Choose");
             var card = Invoke(Resolve("JDG.Application.Services.ICardFactory"), "CreateInvocationCard",
                 Asset("Fantôme De Japonaise"), Owner("Player1"));
+            ToTheHand(card);
             var menu = Find("InGameMenuScript");
             Invoke(menu, "ClickHandCard");
             yield return null;
@@ -4241,9 +4242,16 @@ namespace JDG.Acceptance.PlayMode
                 type.GetProperty("CurrentPlayer").GetValue(state).ToString());
         }
 
+        private void ToTheHand(object card)
+        {
+            var cards = Invoke(Resolve("ICardCollectionService"), "GetCurrentPlayerCards");
+            ((IList)cards.GetType().GetField("HandCards").GetValue(cards)).Add(card);
+        }
+
         private object PlaceInvocation(string name, object owner)
         {
             var card = Invoke(Resolve("JDG.Application.Services.ICardFactory"), "CreateInvocationCard", Asset(name), owner);
+            ToTheHand(card);
             var canvas = OverlayCanvas();
             var placement = FindType("ICardPlacementService");
             Assert.IsTrue((bool)placement.GetMethod("PlaceInvocationCard")

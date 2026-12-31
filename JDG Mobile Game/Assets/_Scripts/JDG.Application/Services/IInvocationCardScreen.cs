@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using JDG.Application.Cards;
 using JDG.Domain;
 
@@ -30,6 +31,9 @@ namespace JDG.Application.Services
 
         /// <summary>The card that takes the attack aimed at <paramref name="target"/>; it may ask the defending player. <paramref name="onChosen"/> is called once, with that card.</summary>
         void ChooseDefender(IInGameInvocationCard attacker, IInGameInvocationCard target, IPlayerCardCollection defenderSide, object canvas, Action<IInGameInvocationCard> onChosen);
+
+        /// <summary>The cards that can take the attack aimed at <paramref name="target"/> in its place. Empty when none can.</summary>
+        IReadOnlyList<IInGameInvocationCard> Protectors(IInGameInvocationCard target, IPlayerCardCollection defenderSide);
 
         /// <summary>False when the card cannot be destroyed by the other one.</summary>
         bool CanBeDestroyedBy(IInGameInvocationCard card, IInGameInvocationCard other);

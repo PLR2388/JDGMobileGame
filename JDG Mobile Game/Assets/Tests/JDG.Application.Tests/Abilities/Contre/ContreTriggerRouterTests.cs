@@ -102,11 +102,24 @@ namespace JDG.Application.Tests.Abilities.Contre
         }
 
         [Test]
-        public void LossThatEndsTheGame_NotOffered()
+        public void LossOfTheLastLifePoints_OfferedAsLethal()
         {
             Turn(CardOwner.Player1, Phase.Attack);
-            _bus.Publish(new PlayerDamagedEvent { PlayerId = CardOwner.Player2, Damage = 30f, HealthDamage = 30f, IsDefeated = true });
-            _window.DidNotReceive().Offer(Arg.Any<ContreTriggerInfo>());
+            _bus.Publish(new PlayerDamagedEvent { PlayerId = CardOwner.Player2, Damage = 5f, HealthDamage = 2f, IsDefeated = true });
+            Assert.AreEqual(ContreTrigger.PlayerDamaged, _last.Kind);
+            Assert.IsTrue(_last.IsLethal);
+            Assert.AreEqual(2f, _last.Damage);
+        }
+
+        [Test]
+        public void SpecialSummon_OfThePlayerWhoPlays_Offered()
+        {
+            Turn(CardOwner.Player1, Phase.Choose);
+            var summoned = new object();
+            _bus.Publish(new InvocationSpecialSummonedEvent { Owner = CardOwner.Player1, Invocation = summoned });
+            Assert.AreEqual(ContreTrigger.SpecialSummon, _last.Kind);
+            Assert.AreEqual(CardOwner.Player1, _last.Actor);
+            Assert.AreSame(summoned, _last.Target);
         }
 
         [Test]

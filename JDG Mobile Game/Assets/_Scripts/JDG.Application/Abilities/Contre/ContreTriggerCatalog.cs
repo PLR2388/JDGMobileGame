@@ -40,5 +40,11 @@ namespace JDG.Application.Abilities.Contre
 
         public static ContreTrigger TriggerFor(ContreAbilityName ability)
             => Map.TryGetValue(ability, out var t) ? t : ContreTrigger.None;
+
+        /// <summary>Whether the card may be offered for this trigger: its own, or the second one that its text gives it.</summary>
+        public static bool Answers(ContreAbilityName ability, ContreTrigger trigger)
+            => TriggerFor(ability) == trigger
+               || (trigger == ContreTrigger.ContrePlayed && ability is ContreAbilityName.Slime or ContreAbilityName.InjonctionDuTribunal)
+               || (trigger == ContreTrigger.SpecialSummon && ability == ContreAbilityName.LeCancer);
     }
 }

@@ -34,6 +34,16 @@ namespace JDG.Application.Tests.Abilities.Contre
         public void TriggerFor_ReturnsExpectedTrigger(ContreAbilityName ability, ContreTrigger expected)
             => Assert.AreEqual(expected, ContreTriggerCatalog.TriggerFor(ability));
 
+        [TestCase(ContreAbilityName.Slime, ContreTrigger.ContrePlayed, true)]
+        [TestCase(ContreAbilityName.InjonctionDuTribunal, ContreTrigger.ContrePlayed, true)]
+        [TestCase(ContreAbilityName.LeCancer, ContreTrigger.SpecialSummon, true)]
+        [TestCase(ContreAbilityName.Slime, ContreTrigger.CardPlayed, true)]
+        [TestCase(ContreAbilityName.Slime, ContreTrigger.SpecialSummon, false)]
+        [TestCase(ContreAbilityName.ClochetteDe10Grammes, ContreTrigger.SpecialSummon, false)]
+        [TestCase(ContreAbilityName.LeCancer, ContreTrigger.ContrePlayed, false)]
+        public void Answers_ItsOwnTriggerAndTheSecondOneOfItsText(ContreAbilityName ability, ContreTrigger trigger, bool expected)
+            => Assert.AreEqual(expected, ContreTriggerCatalog.Answers(ability, trigger));
+
         [Test]
         public void TriggerFor_None_ReturnsNone()
             => Assert.AreEqual(ContreTrigger.None, ContreTriggerCatalog.TriggerFor(ContreAbilityName.None));

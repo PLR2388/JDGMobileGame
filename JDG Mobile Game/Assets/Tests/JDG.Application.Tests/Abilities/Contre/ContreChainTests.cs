@@ -11,7 +11,7 @@ namespace JDG.Application.Tests.Abilities.Contre
 {
     /// <summary>
     /// Chain: P1 attacks, P2 reacts with a Contre, P1 may answer with Claquement de doigts /
-    /// Steelbook vide which cancels P2's Contre before it resolves.
+    /// Steelbook vide which cancels P2's Contre before it resolves, P2 may answer in turn, and so on.
     /// </summary>
     [TestFixture]
     public class ContreChainTests
@@ -97,7 +97,8 @@ namespace JDG.Application.Tests.Abilities.Contre
             var segpa = OpenAttackWindowAndPlaySegpa(Contre("Claquement de doigts"));
 
             Assert.IsFalse(_pending.Cancelled, "Contre must not resolve yet");
-            Assert.Contains(segpa, _p2.Hand);
+            Assert.IsFalse(_p2.Hand.Contains(segpa), "played: it can be neither discarded nor played again");
+            Assert.IsFalse(_p2.Graveyard.Contains(segpa));
             Assert.IsTrue(_window.IsOpen);
             Assert.AreEqual(P1, _window.WaitingPlayer);
             Assert.AreEqual(ContreTrigger.ContrePlayed, _window.CurrentTrigger.Kind);
@@ -145,6 +146,75 @@ namespace JDG.Application.Tests.Abilities.Contre
             Assert.Contains(segpa, _p2.Graveyard);
             Assert.IsFalse(_window.IsOpen);
             Assert.AreEqual(1, _closed, "single close for the whole chain");
+        }
+
+        // P2 plays Segpa, then each player in turn answers the last card played
+        private System.Collections.Generic.List<IInGameCard> PlayChain(int answers)
+        {
+            var played = new System.Collections.Generic.List<IInGameCard>();
+            for (var i = 0; i < answers; i++) played.Add(Contre("Claquement de doigts"));
+            for (var i = 1; i < answers; i += 2) _p2.Hand.Add(played[i]);
+            for (var i = 2; i < answers; i += 2) _p1.Hand.Add(played[i]);
+            played.Insert(0, OpenAttackWindowAndPlaySegpa(played[0]));
+            for (var i = 1; i <= answers; i++)
+                _bus.Publish(new ContreCardPlayRequestedEvent { ContreCard = played[i], Owner = i % 2 == 1 ? P1 : P2 });
+            return played;
+        }
+
+        [TestCase(1, false)]
+        [TestCase(2, true)]
+        [TestCase(3, false)]
+        [TestCase(4, true)]
+        public void Answers_ResolveFromTheLastOneBack_ACancelledCardDoesNothing(int answers, bool segpaActs)
+        {
+            var played = PlayChain(answers);
+
+            Assert.AreEqual(segpaActs, _pending.Cancelled);
+            Assert.IsFalse(_window.IsOpen);
+            Assert.AreEqual(1, _closed, "single close for the whole chain");
+            played.Reverse();
+            CollectionAssert.AreEqual(played, _resolved.ConvertAll(e => e.ContreCard));
+            for (var i = 0; i < _resolved.Count; i++)
+            {
+                Assert.AreEqual(i % 2 == 0, _resolved[i].Executed);
+                Assert.AreEqual(i % 2 == 1, _resolved[i].Cancelled);
+            }
+        }
+
+        [Test]
+        public void TheAnswerIsNotAnswered_ItActs()
+        {
+            var claquement = Contre("Claquement de doigts");
+            var steelbook = Contre("Steelbook vide");
+            _p2.Hand.Add(steelbook);
+            var segpa = OpenAttackWindowAndPlaySegpa(claquement);
+            _bus.Publish(new ContreCardPlayRequestedEvent { ContreCard = claquement, Owner = P1 });
+            Assert.AreEqual(P2, _window.WaitingPlayer);
+
+            _window.Close(); // P2 passes
+
+            Assert.IsFalse(_pending.Cancelled);
+            Assert.Contains(segpa, _p2.Graveyard);
+            Assert.Contains(steelbook, _p2.Hand);
+            Assert.IsFalse(_window.IsOpen);
+            Assert.AreEqual(1, _closed);
+        }
+
+        [Test]
+        public void ThePhaseChangesUnderTheChain_TheCardsPlayedGoBackToTheHands()
+        {
+            var claquement = Contre("Claquement de doigts");
+            _p2.Hand.Add(Contre("Steelbook vide"));
+            var segpa = OpenAttackWindowAndPlaySegpa(claquement);
+            _bus.Publish(new ContreCardPlayRequestedEvent { ContreCard = claquement, Owner = P1 });
+
+            _bus.Publish(new PhaseChangedEvent { OldPhase = Phase.Attack, NewPhase = Phase.End });
+
+            Assert.IsFalse(_window.IsOpen);
+            Assert.AreEqual(2, _p2.Hand.Count);
+            Assert.Contains(segpa, _p2.Hand);
+            CollectionAssert.AreEqual(new[] { claquement }, _p1.Hand);
+            Assert.AreEqual(0, _resolved.Count);
         }
 
         [Test]

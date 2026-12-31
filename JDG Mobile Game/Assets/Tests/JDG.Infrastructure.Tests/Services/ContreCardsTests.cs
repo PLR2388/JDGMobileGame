@@ -39,6 +39,11 @@ namespace JDG.Infrastructure.Tests.Services
         private const string Seals = "Sceaux magiques";      // three shields, with no invocation on the board of its owner
         private const string Scar = "Cicatrice maudite";     // the invocations of the opponent cannot attack in the turn they are invoked
         private const string Cassette = "Cassette VHS";      // 0.25 attack for each card in the hand
+        private const string Chaussette = "Jean-Louis La Chaussette"; // 1/1, no invocation can attack or destroy it
+        private const string Sandrine = "Sandrine le porte-manteau extraterrestre"; // 1/1, takes with her the invocation that destroys her
+        private const string Tentacules = "Tentacules";      // 2.5/4, the opposing invocations can only attack this one
+        private const string Dresseur = "Dresseur de Bidulmon"; // 2/2
+        private const string Turbo = "Turbo Cradozaure";     // leaves in the place of the invocation that wears it
 
         private const BindingFlags Private = BindingFlags.Instance | BindingFlags.NonPublic;
 
@@ -50,6 +55,7 @@ namespace JDG.Infrastructure.Tests.Services
         private ContreTriggerRouter _router;
         private AttackReactionGate _gate;
         private ContreBoardAdapter _board;
+        private ContreEligibility _eligibility;
         private readonly List<ContreCardResolvedEvent> _resolved = new List<ContreCardResolvedEvent>();
         private readonly List<IDisposable> _subscriptions = new List<IDisposable>();
         private int _opened;
@@ -76,9 +82,9 @@ namespace JDG.Infrastructure.Tests.Services
             ContreAbilityRegistrar.RegisterAll(registry);
             var resolver = new ContreAbilityResolver();
             _tracker = new ContreReactionTracker(_bus);
-            var eligibility = new ContreEligibility(zones, players, registry, resolver, _tracker, _board);
+            _eligibility = new ContreEligibility(zones, players, registry, resolver, _tracker, _board);
             var pending = new ContrePendingAction();
-            _window = new ContreReactionWindowService(_bus, zones, eligibility: eligibility);
+            _window = new ContreReactionWindowService(_bus, zones, eligibility: _eligibility);
             _resolution = new ContreCardResolutionService(_bus, zones, players, registry, resolver, _tracker, pending, _window, _board);
             _gate = new AttackReactionGate(_bus, _window, pending);
             _router = new ContreTriggerRouter(_bus, _window);
@@ -199,19 +205,79 @@ namespace JDG.Infrastructure.Tests.Services
         }
 
         [Test]
-        public void ReversDuDroit_CancelsTheAttackAndTheAttackingPlayerLosesTwiceItsAttack()
+        public void ReversDuDroit_CancelsTheAttackAndTheAttackerReceivesTwiceItsAttack([Values] bool isDirect)
         {
-            StartTurnThree(Of(Seb), Of("Revers du droit"));
+            StartTurnThree(Of(Seb), Of("Revers du droit", Karim));
             Board(1, Seb);
+            Board(2, Karim);
 
-            var outcome = DeclareAttack(Seb, null);
+            var outcome = DeclareAttack(Seb, isDirect ? null : Karim);
             var card = Play("Revers du droit");
 
             Resolved(card);
             Assert.IsTrue(outcome().Cancelled);
-            Assert.AreEqual(24f, _game.Life(1)); // open question 7: the player loses the life
-            CollectionAssert.AreEqual(Of(Seb), _game.Invocations(1));
+            CollectionAssert.Contains(_game.YellowBin(1), Seb);
+            Assert.AreEqual(27f, _game.Life(1)); // 6 against 3
+            Assert.AreEqual(30f, _game.Life(2));
+            CollectionAssert.AreEqual(Of(Karim), _game.Invocations(2));
             CollectionAssert.Contains(_game.YellowBin(2), "Revers du droit");
+        }
+
+        [Test]
+        public void ReversDuDroit_TheDefenceOfTheAttackerHoldsAgainstTwiceItsAttack_ItStays()
+        {
+            StartTurnThree(Of(JeuPourri), Of("Revers du droit"));
+            Board(1, JeuPourri);
+
+            var outcome = DeclareAttack(JeuPourri, null);
+            var card = Play("Revers du droit"); // 3 against 3.5
+
+            Resolved(card);
+            Assert.IsTrue(outcome().Cancelled);
+            CollectionAssert.AreEqual(Of(JeuPourri), _game.Invocations(1));
+            Assert.AreEqual(30f, _game.Life(1));
+        }
+
+        [Test]
+        public void ReversDuDroit_TwiceTheAttackEqualsTheDefence_TheAttackerIsDestroyedWithoutLifeLost()
+        {
+            StartTurnThree(Of(JeuPourri), Of("Revers du droit"));
+            Board(1, JeuPourri);
+            OnBoard(1, JeuPourri).Defense = 3f;
+
+            DeclareAttack(JeuPourri, null);
+            Resolved(Play("Revers du droit"));
+
+            CollectionAssert.Contains(_game.YellowBin(1), JeuPourri);
+            Assert.AreEqual(30f, _game.Life(1));
+        }
+
+        [Test]
+        public void ReversDuDroit_DestroysAnInvocationThatNoInvocationCanDestroy()
+        {
+            StartTurnThree(Of(Chaussette), Of("Revers du droit"));
+            Board(1, Chaussette);
+
+            DeclareAttack(Chaussette, null);
+            Resolved(Play("Revers du droit"));
+
+            CollectionAssert.Contains(_game.YellowBin(1), Chaussette);
+            Assert.AreEqual(29f, _game.Life(1)); // 2 against 1
+        }
+
+        [Test]
+        public void ReversDuDroit_TurboCradozaureLeavesInThePlaceOfTheAttacker_NoLifeLost()
+        {
+            StartTurnThree(Of(Seb, Turbo), Of("Revers du droit"));
+            Board(1, Seb);
+            Assert.IsTrue(_game.Equip(Turbo, 1, Seb), "equip");
+
+            DeclareAttack(Seb, null);
+            Resolved(Play("Revers du droit"));
+
+            CollectionAssert.AreEqual(Of(Seb), _game.Invocations(1));
+            CollectionAssert.Contains(_game.YellowBin(1), Turbo);
+            Assert.AreEqual(30f, _game.Life(1));
         }
 
         [Test]
@@ -231,6 +297,43 @@ namespace JDG.Infrastructure.Tests.Services
             CollectionAssert.Contains(_game.YellowBin(2), Voisin);
             CollectionAssert.Contains(_game.YellowBin(2), etouffe);
             CollectionAssert.Contains(_game.Hand(2), Karim);
+        }
+
+        [Test]
+        public void EtouffeSousLesJeuxDeMerde_TheContreChosenAsDiscardIsSetAsideWhileItWaits([Values] bool isCancelled)
+        {
+            const string etouffe = "Étouffé sous les jeux de merde";
+            const string claquement = "Claquement de doigts";
+            StartTurnThree(Of(Seb, claquement), Of(etouffe, claquement, Karim));
+            Board(1, Seb);
+
+            DeclareAttack(Seb, null);
+            Play(etouffe, InHand(2, claquement));
+            CollectionAssert.DoesNotContain(_game.Hand(2), claquement, "promised: it cannot be played");
+            if (isCancelled) Play(claquement);
+            else _window.Close(); // "Passer"
+
+            Assert.IsFalse(_window.IsOpen);
+            Assert.AreEqual(isCancelled, _game.Hand(2).Contains(claquement), "it comes back when Étouffé does not act");
+            Assert.AreEqual(!isCancelled, _game.YellowBin(2).Contains(claquement));
+            Assert.AreEqual(!isCancelled, _game.YellowBin(1).Contains(Seb));
+            CollectionAssert.Contains(_game.Hand(2), Karim, "never chosen");
+        }
+
+        [Test]
+        public void EtouffeSousLesJeuxDeMerde_TheChosenDiscardIsGone_NoOtherCardIsDiscarded()
+        {
+            const string etouffe = "Étouffé sous les jeux de merde";
+            StartTurnThree(Of(Seb), Of(etouffe, Voisin, Karim));
+            Board(1, Seb);
+            var chosen = InHand(2, Voisin);
+            Bury(2, Voisin);
+
+            DeclareAttack(Seb, null);
+            Play(etouffe, chosen);
+
+            CollectionAssert.IsSubsetOf(Of(etouffe, Karim), _game.Hand(2));
+            CollectionAssert.AreEqual(Of(Seb), _game.Invocations(1));
         }
 
         [Test]
@@ -271,7 +374,7 @@ namespace JDG.Infrastructure.Tests.Services
             _game.EndTurn();
             _game.EndTurn();
 
-            CollectionAssert.Contains(_game.Hand(1), Seb); // open question 8
+            CollectionAssert.Contains(_game.Hand(1), Seb); // open question 3
             Assert.AreEqual(4, _game.Invocations(1).Length);
             CollectionAssert.DoesNotContain(_game.Invocations(2), Seb);
         }
@@ -312,19 +415,115 @@ namespace JDG.Infrastructure.Tests.Services
         }
 
         [Test]
-        public void Kenavo_AnInvocationForbiddenToAttackMayStrike()
+        public void NotOffered_KenavoWhenACardForbidsTheOnlyInvocationToAttack()
         {
             StartTurnThree(Of(Seb), Of("Kenavo !", Papy));
             Board(1, Seb);
             Board(2, Papy);
-            OnBoard(2, Papy).BlockAttack();
+            OnBoard(2, Papy).BlockAttack(); // Cicatrice maudite, Starlight Unicorn
+
+            DeclareAttack(Seb, Papy);
+
+            Assert.IsFalse(_window.IsOpen);
+        }
+
+        [Test]
+        public void NotOffered_KenavoWhenTheAttackPhaseOfItsPlayerIsSkipped()
+        {
+            StartTurnThree(Of(Seb), Of("Kenavo !", Papy));
+            Board(1, Seb);
+            Board(2, Papy);
+            _game.Resolve<IPlayerService>().EnableBlockAttack(CardOwner.Player2); // Maniabilité pourrie
+
+            DeclareAttack(Seb, Papy);
+
+            Assert.IsFalse(_window.IsOpen);
+        }
+
+        [Test]
+        public void Kenavo_AnInvocationWithNoAttackLeftMayStrike()
+        {
+            StartTurnThree(Of(Seb), Of("Kenavo !", Papy));
+            Board(1, Seb);
+            Board(2, Papy);
+            OnBoard(2, Papy).SetRemainedAttackThisTurn(0);
 
             var outcome = DeclareAttack(Seb, Papy);
-            var card = Play("Kenavo !", OnBoard(2, Papy));
+            Resolved(Play("Kenavo !"));
+
+            Assert.IsTrue(outcome().Cancelled);
+        }
+
+        [Test]
+        public void Kenavo_AnotherInvocationIsAttacked_TheSuspendedAttackGoesOn()
+        {
+            StartTurnThree(Of(Seb, Voisin), Of("Kenavo !", Karim, Papy));
+            Board(1, Seb, Voisin);
+            Board(2, Karim, Papy);
+
+            var outcome = DeclareAttack(Seb, Karim);
+            var card = Play("Kenavo !", OnBoard(2, Papy), OnBoard(1, Voisin));
 
             Resolved(card);
-            Assert.IsTrue(outcome().Cancelled); // open question 9
+            CollectionAssert.Contains(_game.YellowBin(1), Voisin);
+            CollectionAssert.AreEqual(Of(Seb), _game.Invocations(1));
+            Assert.AreEqual(28f, _game.Life(1)); // 4 against 2
+            Assert.IsFalse(outcome().Cancelled);
         }
+
+        [Test]
+        public void Kenavo_TheTargetsAreThoseOfAnAttackOfTheStriker()
+        {
+            StartTurnThree(Of(Seb, Chaussette, Voisin, Tentacules), Of("Kenavo !", Papy));
+            Board(1, Seb, Chaussette, Voisin);
+            Board(2, Papy);
+            DeclareAttack(Seb, Papy);
+
+            CollectionAssert.AreEqual(Of(Seb, Voisin), KenavoTargets(Papy), "Jean-Louis cannot be attacked");
+            OnBoard(2, Papy).CanDirectAttack = true;
+            CollectionAssert.AreEqual(new[] { Seb, Voisin, Cards(1).Player.Title }, KenavoTargets(Papy));
+            OnBoard(2, Papy).CanDirectAttack = false;
+            Board(1, Tentacules);
+            CollectionAssert.AreEqual(Of(Tentacules), KenavoTargets(Papy), "Tentacules forces the target");
+        }
+
+        [Test]
+        public void Kenavo_AStrikerThatMayAttackThePlayer_TheLifeOrAShieldIsLost_TheSuspendedAttackGoesOn([Values] bool shielded)
+        {
+            StartTurnThree(Of(Seb), Of("Kenavo !", Papy));
+            Board(1, Seb);
+            Board(2, Papy);
+            OnBoard(2, Papy).CanDirectAttack = true;
+            var players = _game.Resolve<IPlayerService>();
+            if (shielded) players.SetShieldCount(CardOwner.Player1, 1);
+
+            var outcome = DeclareAttack(Seb, Papy);
+            Resolved(Play("Kenavo !", OnBoard(2, Papy), Cards(1).Player));
+
+            Assert.AreEqual(shielded ? 30f : 26f, _game.Life(1));
+            Assert.AreEqual(0, players.GetPlayerState(CardOwner.Player1).ShieldCount);
+            CollectionAssert.AreEqual(Of(Papy), _game.Invocations(2));
+            Assert.IsFalse(outcome().Cancelled);
+        }
+
+        [Test]
+        public void Kenavo_PatateIsAttacked_AnInvocationWithMoreDefenceTakesTheAttack()
+        {
+            StartTurnThree(Of(Seb, "Patate"), Of("Kenavo !", Papy));
+            Board(1, Seb, "Patate");
+            Board(2, Papy);
+
+            var outcome = DeclareAttack("Patate", Papy);
+            Resolved(Play("Kenavo !", OnBoard(2, Papy), OnBoard(1, "Patate")));
+
+            CollectionAssert.Contains(_game.YellowBin(1), Seb);
+            CollectionAssert.AreEqual(Of("Patate"), _game.Invocations(1));
+            Assert.IsFalse(outcome().Cancelled, "the invocation that launched the attack is still there");
+        }
+
+        private string[] KenavoTargets(string striker) => _eligibility.NextChoicesFor(
+            InHand(2, "Kenavo !"), CardOwner.Player2, _window.CurrentTrigger, new IInGameCard[] { OnBoard(2, striker) })
+            .Select(target => target.Title).ToArray();
 
         [Test]
         public void Kenavo_AnInvocationLockedForTheDuelCannotBeChosen()
@@ -392,6 +591,90 @@ namespace JDG.Infrastructure.Tests.Services
         }
 
         [Test]
+        public void LeCancer_TheInvocationThatAnEffectCardSpecialSummonsGoesToItsOwnersBin()
+        {
+            _game.Start(Of(Feather, Karim), Of("Le cancer"));
+            Bury(1, Karim);
+
+            PutDown(Feather);
+            Assert.AreEqual(ContreTrigger.SpecialSummon, _window.CurrentTrigger.Kind);
+            var card = Play("Le cancer");
+
+            Resolved(card);
+            Assert.AreEqual(1, _opened);
+            CollectionAssert.IsEmpty(_game.Invocations(1));
+            CollectionAssert.Contains(_game.YellowBin(1), Karim);
+            CollectionAssert.AreEqual(Of(Feather), _game.EffectCards(1), "only the invocation leaves");
+            CollectionAssert.Contains(_game.YellowBin(2), "Le cancer");
+        }
+
+        [Test]
+        public void LeCancer_TheInvocationThatAnotherOneBringsFromThePileGoesToTheBin()
+        {
+            _game.Start(Of("Fourchette", Dresseur), Of("Le cancer"));
+            ToThePile(1, Dresseur);
+
+            PutDown("Fourchette");
+            Assert.AreEqual(ContreTrigger.CardPlayed, _window.CurrentTrigger.Kind);
+            _window.Close(); // "Passer" on Fourchette itself
+            Assert.AreEqual(ContreTrigger.SpecialSummon, _window.CurrentTrigger.Kind);
+            Resolved(Play("Le cancer"));
+
+            CollectionAssert.AreEqual(Of("Fourchette"), _game.Invocations(1));
+            CollectionAssert.Contains(_game.YellowBin(1), Dresseur);
+        }
+
+        [Test]
+        public void LeCancer_TheInvocationThatSheikPointBringsBackGoesToTheBin()
+        {
+            _game.Start(Of("Sheik Point", Karim), Of("Le cancer"));
+            Board(1, "Sheik Point");
+            Bury(1, Karim);
+
+            Assert.IsTrue(_game.UseAction("Sheik Point"), "action");
+            Resolved(Play("Le cancer"));
+
+            CollectionAssert.IsEmpty(_game.Invocations(1));
+            CollectionAssert.IsSubsetOf(Of("Sheik Point", Karim), _game.YellowBin(1));
+        }
+
+        [TestCase("Clochette de 10 grammes")]
+        [TestCase("Crotte de nez")]
+        [TestCase("Slime")]
+        [TestCase("Injonction du tribunal")]
+        [TestCase("Sauvegarde effacée")]
+        public void NotOffered_TheOtherCardsForASpecialSummonByAnotherCard(string contre)
+        {
+            _game.Start(Of(Feather, Voisin), Of(contre, Karim)); // Le voisin: an ability; Karim: a card to discard
+            Bury(1, Voisin);
+
+            PutDown(Feather);
+            if (_window.CurrentTrigger.Kind == ContreTrigger.CardPlayed) _window.Close(); // Slime may answer Plume de phénix itself
+
+            CollectionAssert.AreEqual(Of(Voisin), _game.Invocations(1));
+            Assert.IsFalse(_window.IsOpen);
+        }
+
+        [Test]
+        public void LeCancer_PapyGrenier_LaMortIsAskedOnlyWhenTheTurnIsOver()
+        {
+            _game.Start(Of(Papy, "La Mort"), Of("Le cancer"));
+            ToThePile(1, "La Mort");
+
+            PutDown(Papy);
+            Resolved(Play("Le cancer"));
+
+            CollectionAssert.Contains(_game.YellowBin(1), Papy);
+            CollectionAssert.IsEmpty(_game.Shown, "nothing is asked under the screens of the reaction");
+            CollectionAssert.DoesNotContain(_game.Hand(1), "La Mort");
+
+            _game.EndTurn();
+
+            CollectionAssert.Contains(_game.Hand(1), "La Mort");
+            Assert.AreEqual(1, _game.Shown.Count(line => line.Contains("La Mort")), "asked once");
+        }
+
+        [Test]
         public void ClochetteDe10Grammes_TheInvocationWithAnAbilityBeingPlayedGoesToTheBin()
         {
             _game.Start(Of(Voisin), Of("Clochette de 10 grammes"));
@@ -415,6 +698,52 @@ namespace JDG.Infrastructure.Tests.Services
 
             Assert.IsFalse(_window.IsOpen);
             CollectionAssert.AreEqual(Of(plain), _game.Invocations(1));
+        }
+
+        // A condition to invoke the card or to keep it on the board is not a bonus effect
+        [TestCase("Benzaie")]
+        [TestCase("Canardman")]
+        [TestCase("Enfant De Juron")]
+        [TestCase("Georges Tuséki")]
+        [TestCase("Henry Potdebeurre")]
+        [TestCase("Jean-Claude")]
+        [TestCase("Jean-Guy")]
+        [TestCase("L'homme-banane")]
+        [TestCase("Moïse, le plus grand de tous les Hébreux")]
+        [TestCase("Patron D'Infogrames")]
+        [TestCase("Professeur Humblebundledore")]
+        [TestCase("Sailor Justice")]
+        [TestCase("Vieux Sage")]
+        public void NotOffered_ClochetteForAnInvocationThatHasOnlyConditions(string title)
+        {
+            DeclareOnly(title);
+            Assert.IsFalse(_window.IsOpen);
+        }
+
+        // An effect that acts when the card arrives or while it is on the board, a drawback included
+        [TestCase("Alpha Man")]
+        [TestCase("Alpha V De Gelganech")]
+        [TestCase("Dictateur Sympa")]
+        [TestCase("Koaloutre-Ornithambas Lapinzord nain de Californie")]
+        [TestCase("La Mort")]
+        [TestCase("La Petite Fille")]
+        [TestCase("Lolhitler")]
+        [TestCase("Starlight Unicorn")]
+        [TestCase(Tentacules)]
+        [TestCase("Mecha-Granolax")] // the effect cards of the opponent do nothing to it
+        [TestCase("Bébé Terreur-Nocturne")]
+        [TestCase(Papy)]
+        public void Offered_ClochetteForAnInvocationWithAnEffectBesideItsConditions(string title)
+        {
+            DeclareOnly(title);
+            Assert.IsTrue(_window.IsOpen);
+        }
+
+        // The card is announced as when it is put down, without what its conditions ask for
+        private void DeclareOnly(string title)
+        {
+            _game.Start(Of(title), Of("Clochette de 10 grammes"));
+            _gate.DeclareCardPlayed(new ContreTriggerInfo { Actor = CardOwner.Player1, PlayedCard = InHand(1, title) }, _ => { });
         }
 
         [Test]
@@ -505,21 +834,82 @@ namespace JDG.Infrastructure.Tests.Services
         // ---- after a fight, a death, a loss of life ---------------------------------------------------------------
 
         [Test]
-        public void DanseDeLaVictoire_TheWinnerFightsItsAlliesInOrderUntilItDies_NobodyLosesLife()
+        public void DanseDeLaVictoire_TheWinnerDestroysItsAllies_TheirPlayerLosesEachDifference()
+        {
+            StartTurnThree(Of(Papy, Karim, Voisin), Of("Danse de la victoire", Remi));
+            Board(1, Papy, Karim, Voisin);
+            Board(2, Remi);
+
+            Attack(Papy, Remi);
+            var card = Play("Danse de la victoire");
+
+            Resolved(card);
+            CollectionAssert.AreEquivalent(Of(Karim, Voisin), _game.YellowBin(1));
+            CollectionAssert.AreEqual(Of(Papy), _game.Invocations(1));
+            Assert.AreEqual(26.5f, _game.Life(1)); // 4 against 2.5 and 2
+            CollectionAssert.Contains(_game.YellowBin(2), "Danse de la victoire");
+        }
+
+        [Test]
+        public void DanseDeLaVictoire_EveryFightIsResolvedEvenIfTheWinnerDiesInOne()
         {
             StartTurnThree(Of(Seb, Karim, JeuPourri, Voisin), Of("Danse de la victoire", Remi));
             Board(1, Seb, Karim, JeuPourri, Voisin);
             Board(2, Remi);
 
-            Attack(Seb, Remi); // 3 against 2
-            var life = _game.Life(1);
-            var card = Play("Danse de la victoire");
+            Attack(Seb, Remi);
+            Resolved(Play("Danse de la victoire"));
 
-            Resolved(card);
-            CollectionAssert.AreEquivalent(Of(Seb, Karim), _game.YellowBin(1));
-            CollectionAssert.AreEquivalent(Of(JeuPourri, Voisin), _game.Invocations(1));
-            Assert.AreEqual(life, _game.Life(1)); // open question 1
-            CollectionAssert.Contains(_game.YellowBin(2), "Danse de la victoire");
+            CollectionAssert.AreEquivalent(Of(Seb, Karim, Voisin), _game.YellowBin(1));
+            CollectionAssert.AreEqual(Of(JeuPourri), _game.Invocations(1));
+            Assert.AreEqual(28f, _game.Life(1)); // 3 against 2.5, 3.5 and 2: 0.5 + 0.5 + 1
+        }
+
+        [Test]
+        public void DanseDeLaVictoire_EqualStars_BothAreDestroyedWithoutLifeLost()
+        {
+            StartTurnThree(Of(Seb, Jdg), Of("Danse de la victoire", Remi));
+            Board(1, Seb, Jdg);
+            Board(2, Remi);
+
+            Attack(Seb, Remi);
+            Resolved(Play("Danse de la victoire"));
+
+            CollectionAssert.AreEquivalent(Of(Seb, Jdg), _game.YellowBin(1));
+            Assert.AreEqual(30f, _game.Life(1));
+        }
+
+        [Test]
+        public void DanseDeLaVictoire_TurboCradozaureSavesTheWinnerFromAllTheFightsItLoses()
+        {
+            StartTurnThree(Of(Seb, JeuPourri, Tentacules, Turbo), Of("Danse de la victoire", Remi));
+            Board(1, Seb, JeuPourri, Tentacules);
+            Board(2, Remi);
+            Assert.IsTrue(_game.Equip(Turbo, 1, Seb), "equip");
+
+            Attack(Seb, Remi);
+            Resolved(Play("Danse de la victoire"));
+
+            CollectionAssert.AreEquivalent(Of(Seb, JeuPourri, Tentacules), _game.Invocations(1));
+            CollectionAssert.AreEqual(Of(Turbo), _game.YellowBin(1));
+            Assert.AreEqual(30f, _game.Life(1));
+        }
+
+        [Test]
+        public void DanseDeLaVictoire_SandrineTakesOnlyTheAlliesThatDestroyedHer()
+        {
+            StartTurnThree(Of(Sandrine, Chaussette, Karim, JeuPourri), Of("Danse de la victoire", Remi));
+            Board(1, Sandrine, Chaussette, Karim, JeuPourri);
+            Board(2, Remi);
+            var sandrine = OnBoard(1, Sandrine);
+            sandrine.OwnStars = sandrine.Attack = sandrine.Defense = 3f;
+
+            Attack(Sandrine, Remi);
+            Resolved(Play("Danse de la victoire"));
+
+            CollectionAssert.AreEquivalent(Of(Sandrine, Karim, JeuPourri), _game.YellowBin(1));
+            CollectionAssert.AreEqual(Of(Chaussette), _game.Invocations(1), "beaten, but no invocation can destroy it");
+            Assert.AreEqual(29f, _game.Life(1)); // 3 against 2.5 and 3.5
         }
 
         [Test]
@@ -726,9 +1116,103 @@ namespace JDG.Infrastructure.Tests.Services
 
             Resolved(card);
             Assert.AreEqual(30f, _game.Life(2));
-            CollectionAssert.Contains(_game.Invocations(1), Karim); // open question 5
+            CollectionAssert.Contains(_game.Invocations(1), Karim); // open question 2
             Assert.IsNull(_game.EquipmentOf(1, Karim));
             CollectionAssert.Contains(_game.YellowBin(1), "Turbo Cradozaure");
+        }
+
+        // ---- the last life points ---------------------------------------------------------------------------------
+
+        [Test]
+        public void SauvegardeEffacee_OnTheLastLifePoints_TheDamageIsCancelled()
+        {
+            StartTurnThree(Of(Seb), Of("Sauvegarde effacée"));
+            Board(1, Seb);
+            SetLife(2f);
+
+            Fight(Seb, null);
+            Assert.AreEqual(0f, _game.Life(2));
+            Assert.IsTrue(_window.IsLastChance);
+            Resolved(Play("Sauvegarde effacée"));
+
+            Assert.AreEqual(2f, _game.Life(2), "the life of before the attack, not more");
+            Assert.IsFalse(_window.IsLastChance);
+        }
+
+        [Test]
+        public void NotOffered_CependantOnTheLastLifePoints([Values(3f, 2f)] float life)
+        {
+            StartTurnThree(Of(Seb), Of("Cependant !"));
+            Board(1, Seb);
+            SetLife(life);
+
+            Fight(Seb, null);
+
+            Assert.AreEqual(0f, _game.Life(2));
+            Assert.AreEqual(0, _opened, "no reaction screen at all");
+            Assert.IsFalse(_window.IsLastChance, "nothing holds the end of the duel");
+        }
+
+        [Test]
+        public void LastLifePointsInAFight_TheCardThatSavesIsAskedBeforeTheDeathIsAnswered()
+        {
+            StartTurnThree(Of(Seb), Of("Repop", "Cependant !", "Sauvegarde effacée", Karim));
+            Board(1, Seb);
+            Board(2, Karim);
+            SetLife(0.5f);
+
+            Fight(Seb, Karim); // 3 against 2.5
+            Assert.IsTrue(_window.IsLastChance);
+            CollectionAssert.AreEqual(Of("Sauvegarde effacée"), _window.EligibleCards.Select(each => each.Title));
+            Play("Sauvegarde effacée");
+
+            Assert.AreEqual(0.5f, _game.Life(2));
+            Assert.IsFalse(_window.IsLastChance);
+            Assert.AreEqual(ContreTrigger.CardDied, _window.CurrentTrigger.Kind, "the duel goes on: Repop is offered");
+        }
+
+        [Test]
+        public void LastLifePoints_NoCardThatSaves_NoWindowHoldsTheEndOfTheDuel([Values] bool isDirect)
+        {
+            StartTurnThree(Of(Seb), Of("Écran de fin nul", "Repop", Karim));
+            Board(1, Seb);
+            if (!isDirect) Board(2, Karim);
+            SetLife(0.5f);
+
+            Fight(Seb, isDirect ? null : Karim);
+
+            Assert.AreEqual(0f, _game.Life(2));
+            Assert.IsFalse(_window.IsLastChance);
+            if (isDirect) Assert.IsFalse(_window.IsOpen);
+        }
+
+        [Test]
+        public void LastLifePoints_TheEndOfTheDuelWaitsForTheAnswerToTheCardThatSaves()
+        {
+            StartTurnThree(Of(Seb, "Claquement de doigts"), Of("Sauvegarde effacée"));
+            Board(1, Seb);
+            SetLife(2f);
+            Fight(Seb, null);
+
+            Play("Sauvegarde effacée");
+            Assert.AreEqual(CardOwner.Player1, _window.WaitingPlayer);
+            Assert.IsTrue(_window.IsLastChance);
+            Resolved(Play("Claquement de doigts"));
+
+            Assert.AreEqual(0f, _game.Life(2));
+            Assert.IsFalse(_window.IsLastChance);
+        }
+
+        private void SetLife(float life) => _game.Resolve<IPlayerService>().SetHealth(CardOwner.Player2, life);
+
+        // CardRuleGame.Attack ends the duel at 0 life by itself, where GameLoop waits for the window
+        private void Fight(string attacker, string target)
+        {
+            if (_game.Phase == "Choose") _game.NextPhase();
+            var combat = _game.Resolve<CombatService>();
+            combat.Attacker = OnBoard(1, attacker);
+            combat.Opponent = target == null ? (IInGameInvocationCard)Cards(2).Player : OnBoard(2, target);
+            combat.HandleAttack();
         }
 
         // ---- end of turn ------------------------------------------------------------------------------------------
@@ -772,6 +1256,8 @@ namespace JDG.Infrastructure.Tests.Services
             var outcome = DeclareAttack(Seb, null);
             var segpa = Play("Classe de Segpa");
             var claquement = Play("Claquement de doigts");
+            Assert.AreEqual(CardOwner.Player2, _window.WaitingPlayer, "Steelbook vide may answer in turn");
+            _window.Close(); // "Passer"
 
             Resolved(claquement);
             Assert.IsFalse(_resolved.Single(e => ReferenceEquals(e.ContreCard, segpa)).Executed);
@@ -779,8 +1265,109 @@ namespace JDG.Infrastructure.Tests.Services
             Assert.IsFalse(outcome().EndAttackPhase);
             CollectionAssert.Contains(_game.YellowBin(2), "Classe de Segpa");
             CollectionAssert.Contains(_game.YellowBin(1), "Claquement de doigts");
-            Assert.IsFalse(_window.IsOpen, "the chain cannot be answered again");
             CollectionAssert.Contains(_game.Hand(2), "Steelbook vide");
+        }
+
+        [Test]
+        public void ClaquementDeDoigts_OnClaquementDeDoigts_TheFirstContreActs()
+        {
+            StartTurnThree(Of(Seb, "Claquement de doigts"), Of("Classe de Segpa", "Claquement de doigts"));
+            Board(1, Seb);
+
+            var outcome = DeclareAttack(Seb, null);
+            var segpa = Play("Classe de Segpa");
+            var cancelled = Play("Claquement de doigts");
+            var last = Play("Claquement de doigts");
+
+            Resolved(last);
+            Assert.IsTrue(_resolved.Single(e => ReferenceEquals(e.ContreCard, cancelled)).Cancelled);
+            Resolved(segpa);
+            Assert.IsTrue(outcome().Cancelled);
+            CollectionAssert.IsSubsetOf(Of("Classe de Segpa", "Claquement de doigts"), _game.YellowBin(2));
+            CollectionAssert.Contains(_game.YellowBin(1), "Claquement de doigts");
+        }
+
+        [Test]
+        public void Slime_OnAContre_ItGoesBackToTheHandAndCannotBePlayedBeforeTheNextTurn()
+        {
+            StartTurnThree(Of(Seb, "Slime"), Of("Classe de Segpa"));
+            Board(1, Seb);
+
+            var outcome = DeclareAttack(Seb, null);
+            var segpa = Play("Classe de Segpa");
+            Resolved(Play("Slime"));
+
+            Assert.IsTrue(_resolved.Single(e => ReferenceEquals(e.ContreCard, segpa)).Cancelled);
+            Assert.IsFalse(outcome().Cancelled, "the attack goes on");
+            CollectionAssert.Contains(_game.Hand(2), "Classe de Segpa");
+            CollectionAssert.Contains(_game.YellowBin(1), "Slime");
+
+            DeclareAttack(Seb, null);
+            Assert.IsFalse(_window.IsOpen, "not again in this turn");
+            _game.EndTurn();
+            _game.EndTurn();
+            DeclareAttack(Seb, null);
+            Assert.IsTrue(_window.IsOpen, "from the next turn");
+        }
+
+        [Test]
+        public void InjonctionDuTribunal_OnAShinyContre_DiscardsTheChosenCardAndTheContreGoesToTheBin()
+        {
+            StartTurnThree(Of(Seb, "Injonction du tribunal", Karim, Voisin), Of("Sauvegarde effacée"));
+            Board(1, Seb);
+            Attack(Seb, "Player");
+            var discard = InHand(1, Voisin);
+
+            Play("Sauvegarde effacée");
+            Resolved(Play("Injonction du tribunal", discard));
+
+            Assert.AreEqual(27f, _game.Life(2), "the damage stays");
+            CollectionAssert.Contains(_game.YellowBin(2), "Sauvegarde effacée");
+            CollectionAssert.IsSubsetOf(Of("Injonction du tribunal", Voisin), _game.YellowBin(1));
+            CollectionAssert.Contains(_game.Hand(1), Karim);
+        }
+
+        [Test]
+        public void InjonctionDuTribunal_TheCardBeingPutDownCannotBeTheDiscard()
+        {
+            _game.Start(Of(Karim, "Injonction du tribunal", Voisin), Of("Slime"));
+
+            PutDown(Karim);
+            Play("Slime");
+            var choices = _eligibility.ChoicesFor(InHand(1, "Injonction du tribunal"), CardOwner.Player1, _window.CurrentTrigger);
+            CollectionAssert.DoesNotContain(choices, InHand(1, Karim));
+            CollectionAssert.Contains(choices, InHand(1, Voisin));
+            Resolved(Play("Injonction du tribunal", InHand(1, Voisin)));
+
+            CollectionAssert.AreEqual(Of(Karim), _game.Invocations(1));
+            CollectionAssert.DoesNotContain(_game.YellowBin(1), Karim);
+            CollectionAssert.Contains(_game.YellowBin(1), Voisin);
+        }
+
+        [Test]
+        public void ACardThatHasLeftTheHandDuringTheReaction_IsNotPutDown()
+        {
+            _game.Start(Of(Karim), Of("Slime"));
+            PutDown(Karim);
+            Assert.IsTrue(_window.IsOpen);
+
+            Bury(1, Karim);
+            _window.Close(); // "Passer"
+
+            CollectionAssert.IsEmpty(_game.Invocations(1));
+            CollectionAssert.AreEqual(Of(Karim), _game.YellowBin(1));
+        }
+
+        [Test]
+        public void NotOffered_InjonctionOnAContreThatIsNotShiny()
+        {
+            StartTurnThree(Of(Seb, "Injonction du tribunal", Karim), Of("Classe de Segpa"));
+            Board(1, Seb);
+
+            var outcome = DeclareAttack(Seb, null);
+            Resolved(Play("Classe de Segpa"));
+
+            Assert.IsTrue(outcome().Cancelled);
         }
 
         [Test]
@@ -794,6 +1381,7 @@ namespace JDG.Infrastructure.Tests.Services
             var outcome = DeclareAttack(Seb, null);
             var segpa = Play("Classe de Segpa");
             var steelbook = Play("Steelbook vide");
+            _window.Close(); // "Passer": Claquement de doigts could answer
 
             Resolved(steelbook);
             Assert.IsFalse(outcome().Cancelled, "the game goes on");
@@ -801,7 +1389,6 @@ namespace JDG.Infrastructure.Tests.Services
             CollectionAssert.DoesNotContain(_game.Hand(2), "Classe de Segpa");
             CollectionAssert.Contains(_game.YellowBin(1), "Steelbook vide");
             CollectionAssert.AreNotEqual(unshuffled, _game.Pile(2).Where(title => title != "Classe de Segpa").ToArray(), "deck shuffled");
-            Assert.IsFalse(_window.IsOpen, "the chain cannot be answered again");
             CollectionAssert.Contains(_game.Hand(2), "Claquement de doigts");
         }
 
@@ -824,21 +1411,6 @@ namespace JDG.Infrastructure.Tests.Services
             CollectionAssert.Contains(Cards(2).HandCards, card);
             CollectionAssert.DoesNotContain(_game.YellowBin(2), "Repop");
             Assert.IsFalse(_window.IsOpen);
-        }
-
-        [Test]
-        public void SpecialSummonByAnotherCard_OpensNoWindow() // open question 2
-        {
-            _game.Start(Of(Feather, Karim), Of("Le cancer"));
-            var cards = Cards(1);
-            var buried = InHand(1, Karim);
-            cards.HandCards.Remove(buried);
-            cards.YellowCards.Add(buried);
-
-            PutDown(Feather);
-
-            CollectionAssert.AreEqual(Of(Karim), _game.Invocations(1));
-            Assert.AreEqual(0, _opened);
         }
 
         [Test]
@@ -920,6 +1492,10 @@ namespace JDG.Infrastructure.Tests.Services
         {
             foreach (var title in titles) Cards(player).InvocationCards.Add((InGameInvocationCard)Take(player, title));
         }
+
+        private void Bury(int player, string title) => Cards(player).YellowCards.Add(Take(player, title));
+
+        private void ToThePile(int player, string title) => Cards(player).Deck.Add(Take(player, title));
 
         private InGameInvocationCard OnBoard(int player, string title) => Cards(player).InvocationCards.First(card => card.Title == title);
 

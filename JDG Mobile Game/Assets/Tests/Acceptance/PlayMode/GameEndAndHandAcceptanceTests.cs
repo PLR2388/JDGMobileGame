@@ -520,8 +520,11 @@ namespace JDG.Acceptance.PlayMode
         {
             var eventType = FindType("JDG.Domain.Events.EffectCardPlayRequestedEvent");
             var request = Activator.CreateInstance(eventType);
-            eventType.GetField("EffectCard").SetValue(request, Invoke(Resolve("JDG.Application.Services.ICardFactory"),
-                "CreateEffectCard", Asset(name), Owner(owner)));
+            var card = Invoke(Resolve("JDG.Application.Services.ICardFactory"), "CreateEffectCard", Asset(name), Owner(owner));
+            // A card is played from the hand of the player whose turn it is
+            var mine = Invoke(Resolve("ICardCollectionService"), "GetCurrentPlayerCards");
+            ((IList)mine.GetType().GetField("HandCards").GetValue(mine)).Add(card);
+            eventType.GetField("EffectCard").SetValue(request, card);
             eventType.GetField("Owner").SetValue(request, Owner(owner));
             FindType("JDG.Application.IEventBus").GetMethods().First(method => method.Name == "Publish")
                 .MakeGenericMethod(eventType).Invoke(Resolve("JDG.Application.IEventBus"), new[] { request });

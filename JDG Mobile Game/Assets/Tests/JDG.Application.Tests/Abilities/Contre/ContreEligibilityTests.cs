@@ -245,27 +245,52 @@ namespace JDG.Application.Tests.Abilities.Contre
         // CHAIN TRIGGERS (ContrePlayed)
         // ============================================
 
-        [Test]
-        public void IsEligible_ClaquementDeDoigts_RequiresOpponentContreInHand()
+        private static ContreTriggerInfo Answered(IInGameCard contre)
+            => new ContreTriggerInfo { Kind = ContreTrigger.ContrePlayed, Actor = Foe, PlayedCard = contre };
+
+        [TestCase("Claquement de doigts")]
+        [TestCase("Steelbook vide")]
+        [TestCase("Slime")]
+        public void IsEligible_AnAnswerToAContre_RequiresTheContreBeingPlayed(string title)
         {
-            var card = ContreCard("Claquement de doigts");
+            var card = ContreCard(title);
+            _foe.Hand.Add(ContreCard("Still in the hand"));
 
-            // Opponent has no Contre -> not eligible
-            Assert.IsFalse(_eligibility.IsEligible(card, Me, Trigger(ContreTrigger.ContrePlayed)));
-
-            // Opponent has Contre -> eligible
-            var opponentContre = ContreCard("Some Contre");
-            _foe.Hand.Add(opponentContre);
-            Assert.IsTrue(_eligibility.IsEligible(card, Me, Trigger(ContreTrigger.ContrePlayed)));
+            Assert.IsFalse(_eligibility.IsEligible(card, Me, Trigger(ContreTrigger.ContrePlayed, Foe)));
+            Assert.IsTrue(_eligibility.IsEligible(card, Me, Answered(ContreCard("Some Contre"))));
         }
 
         [Test]
-        public void IsEligible_SteelbookVide_RequiresOpponentContreInHand()
+        public void IsEligible_InjonctionDuTribunal_AnswersAShinyContreOnly()
         {
-            var card = ContreCard("Steelbook vide");
+            var card = ContreCard("Injonction du tribunal");
+            _mine.Hand.Add(Substitute.For<IInGameCard>()); // a card to discard
+            var contre = ContreCard("Some Contre");
 
-            _foe.Hand.Add(ContreCard("Other Contre"));
-            Assert.IsTrue(_eligibility.IsEligible(card, Me, Trigger(ContreTrigger.ContrePlayed)));
+            Assert.IsFalse(_eligibility.IsEligible(card, Me, Answered(contre)));
+
+            contre.Collector.Returns(true);
+            Assert.IsTrue(_eligibility.IsEligible(card, Me, Answered(contre)));
+        }
+
+        [TestCase("Le cancer")]
+        [TestCase("Crotte de nez")]
+        [TestCase("Classe de Segpa")]
+        public void IsEligible_False_ForACardThatDoesNotAnswerAContre(string title)
+            => Assert.IsFalse(_eligibility.IsEligible(ContreCard(title), Me, Answered(ContreCard("Some Contre"))));
+
+        [Test]
+        public void IsEligible_False_ForAContreThatSlimeSentBackInThisTurn()
+        {
+            var board = Substitute.For<IContreBoard>();
+            var eligibility = new ContreEligibility(
+                _zones, _playerService, _registry, new ContreAbilityResolver(), _reaction, board);
+            var card = ContreCard("Claquement de doigts");
+            Assert.IsTrue(eligibility.IsEligible(card, Me, Answered(ContreCard("Some Contre"))));
+
+            board.IsPlayForbidden(card).Returns(true);
+
+            Assert.IsFalse(eligibility.IsEligible(card, Me, Answered(ContreCard("Some Contre"))));
         }
 
         // ============================================
@@ -312,6 +337,16 @@ namespace JDG.Application.Tests.Abilities.Contre
 
             Assert.IsFalse(_eligibility.IsEligible(card, Me, Lost(0f)));
             Assert.IsTrue(_eligibility.IsEligible(card, Me, Lost(1f)));
+        }
+
+        [Test]
+        public void IsEligible_TheLastLifePointsLost_OnlySauvegardeEffacee()
+        {
+            var lethal = Lost(3f);
+            lethal.IsLethal = true;
+
+            Assert.IsFalse(_eligibility.IsEligible(ContreCard("Cependant !"), Me, lethal));
+            Assert.IsTrue(_eligibility.IsEligible(ContreCard("Sauvegarde effacée"), Me, lethal));
         }
 
         // ============================================
@@ -379,10 +414,24 @@ namespace JDG.Application.Tests.Abilities.Contre
         }
 
         [Test]
+        public void IsEligible_LeCancer_AnswersASpecialSummonWhileTheInvocationIsOnItsBoard()
+        {
+            var card = ContreCard("Le cancer");
+            var summoned = Invocation();
+            var trigger = new ContreTriggerInfo { Kind = ContreTrigger.SpecialSummon, Actor = Foe, Target = summoned };
+
+            Assert.IsFalse(_eligibility.IsEligible(card, Me, trigger));
+
+            _foe.Field.Add(summoned);
+            Assert.IsTrue(_eligibility.IsEligible(card, Me, trigger));
+        }
+
+        [Test]
         public void IsEligible_ClochetteDe10Grammes_RequiresAnInvocationWithAnAbilityBeingPlayed()
         {
             var card = ContreCard("Clochette de 10 grammes");
             var played = Invocation();
+            played.IsAffectedByEffectCard.Returns(true); // else the immunity of Mecha-Granolax, a bonus effect
             played.Abilities.Returns(new System.Collections.Generic.List<object>());
 
             Assert.IsFalse(_eligibility.IsEligible(card, Me, BeingPlayed(played)));

@@ -333,10 +333,7 @@ namespace JDG.Application.Tests.Abilities.Contre
             // Window closes (Steelbook resolved, no more chain)
             Assert.IsFalse(_window.IsOpen);
 
-            // P2's turn to respond to Steelbook? No - Steelbook is a counter-counter,
-            // chain ends here. But wait - the chain should allow P2 to counter Steelbook...
-            // Actually, only Claquement/Steelbook can counter. P2 has no more cards.
-            // Window closes, Segpa was countered so it doesn't resolve.
+            // P2 could answer Steelbook in turn, but has no more cards: Segpa was countered so it doesn't resolve.
 
             Assert.IsTrue(callbackCalled);
         }

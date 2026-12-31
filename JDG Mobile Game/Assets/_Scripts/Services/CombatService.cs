@@ -166,33 +166,29 @@ public class CombatService : ICombatService
     }
 
     /// <summary>
-    /// A fight made by a card effect (Kenavo !, Danse de la victoire). Same rules and same life lost as an attack;
-    /// the two cards of the declared attack stay as they are. No attack of the striker is spent, and nobody takes the
-    /// place of the defender.
+    /// The attack a Contre card makes before the declared one (Kenavo !), on one of the <see cref="AttackTargets"/>. Same
+    /// rules and same life lost as an attack; the two cards of the declared attack stay as they are, and no attack of the
+    /// striker is spent.
     /// </summary>
-    public void Strike(InGameInvocationCard striker, InGameInvocationCard defender)
+    public void Strike(InGameInvocationCard striker, InGameInvocationCard target)
     {
-        var current = _cardCollectionService.GetCurrentPlayerCards();
-        var other = _cardCollectionService.GetOpponentPlayerCards();
-        var currentStatus = _playerStatusProvider.GetCurrentPlayerStatus();
-        var otherStatus = _playerStatusProvider.GetOpponentPlayerStatus();
-        var (attacker, opponent) = (_attacker, _opponent);
-
-        var side = current.InvocationCards.Contains(striker) ? current : other;
-        if (side.InvocationCards.Contains(defender))
+        var (side, other, status, otherStatus) = SidesOf(striker);
+        if (target.Title == CardNameMappings.CardNameMap[CardNames.Player])
         {
-            StrikeAlly(striker, defender, side, ReferenceEquals(side, current) ? other : current);
+            if (otherStatus.NumberShield > 0) otherStatus.DecrementShield();
+            else LoseDifference(other, otherStatus, striker.Attack);
             return;
         }
 
+        // shortcut: when several cards may protect the target (Patate), the one with the most defense does; ask its
+        // player if that ever matters, the phone being in the hands of the other one
+        var protector = _invocationCardScreen?.Protectors(target, other).OrderByDescending(each => each.Defense).FirstOrDefault();
+        var (attacker, opponent) = (_attacker, _opponent);
         _attacker = striker;
-        _opponent = defender;
+        _opponent = (InGameInvocationCard)protector ?? target;
         try
         {
-            if (ReferenceEquals(side, current))
-                HandleAttackOverInvocation(current, other, currentStatus, otherStatus);
-            else
-                HandleAttackOverInvocation(other, current, otherStatus, currentStatus);
+            HandleAttackOverInvocation(side, other, status, otherStatus);
         }
         finally
         {
@@ -202,20 +198,60 @@ public class CombatService : ICombatService
     }
 
     /// <summary>
-    /// A fight between two invocations of the same board: the deaths of an attack, but nobody loses life.
+    /// Danse de la victoire: the invocation attacks all the others of its board at the same time. The fights are worked out
+    /// on the board as it is, then carried out; the player of that board loses the life of each one.
     /// </summary>
-    private void StrikeAlly(InGameInvocationCard striker, InGameInvocationCard defender, PlayerCards side, PlayerCards otherSide)
+    public void StrikeAllies(InGameInvocationCard striker)
     {
-        var difference = defender.Defense - striker.Attack;
-        var defenderDies = difference <= 0 && Spare(defender, striker, side, otherSide) == Spared.No;
-        var strikerDies = difference >= 0 && Spare(striker, defender, side, otherSide) == Spared.No;
+        var (side, other, status, _) = SidesOf(striker);
+        var fights = side.InvocationCards.Where(ally => !ReferenceEquals(ally, striker))
+            .Select(ally => (Ally: ally, Difference: striker.Attack - ally.Defense)).ToList();
 
-        if (defenderDies) HandleCardDeath(defender, side, otherSide);
-        if (strikerDies) HandleCardDeath(striker, side, otherSide);
+        foreach (var (ally, difference) in fights.Where(fight => fight.Difference >= 0f))
+        {
+            if (Spare(ally, striker, side, other) == Spared.No && HandleCardDeath(ally, side, other) && difference > 0f)
+                LoseDifference(side, status, difference);
+        }
+
+        var lost = fights.Where(fight => fight.Difference <= 0f).ToList();
+        if (lost.Count > 0)
+        {
+            // Once for all the fights: they are simultaneous, Turbo Cradozaure saves from them together
+            var spared = Spare(striker, lost[0].Ally, side, other);
+            if (spared == Spared.Held || (spared == Spared.No && HandleCardDeath(striker, side, other)))
+            {
+                foreach (var (_, difference) in lost.Where(fight => fight.Difference < 0f))
+                    LoseDifference(side, status, -difference);
+            }
+        }
 
         // shortcut: an invocation of the other player held on this side and taken by Sandrine goes to the bin of this
         // side, not of its owner; give AfterAttack the owners' sides if that ever shows
-        _invocationCardScreen?.AfterAttack(striker, defender, side, side);
+        // An ally that was beaten and spared has destroyed nobody: Sandrine does not take it with her
+        foreach (var (ally, _) in fights.Where(fight => fight.Difference <= 0f || !side.InvocationCards.Contains(fight.Ally)))
+            _invocationCardScreen?.AfterAttack(striker, ally, side, side);
+    }
+
+    /// <summary>The board an invocation is on, the other one, and the players of the two.</summary>
+    private (PlayerCards Side, PlayerCards Other, PlayerStatus Status, PlayerStatus OtherStatus) SidesOf(InGameInvocationCard card)
+    {
+        var current = _cardCollectionService.GetCurrentPlayerCards();
+        var other = _cardCollectionService.GetOpponentPlayerCards();
+        var currentStatus = _playerStatusProvider.GetCurrentPlayerStatus();
+        var otherStatus = _playerStatusProvider.GetOpponentPlayerStatus();
+        return current.InvocationCards.Contains(card)
+            ? (current, other, currentStatus, otherStatus)
+            : (other, current, otherStatus, currentStatus);
+    }
+
+    /// <summary>
+    /// What the invocation, of either board, could aim at in an attack of its own turn, whatever the attacks it has made.
+    /// Nothing when a card forbids it to attack.
+    /// </summary>
+    public IReadOnlyList<IInGameCard> AttackTargets(InGameInvocationCard striker)
+    {
+        var (side, other, status, _) = SidesOf(striker);
+        return striker.IsForbiddenToAttack || status.BlockAttack ? new List<IInGameCard>() : TargetsOf(striker, side, other);
     }
 
     public IReadOnlyList<IInGameCard> BuildValidTargets()
@@ -225,9 +261,11 @@ public class CombatService : ICombatService
             return new List<IInGameCard>();
         }
 
-        var opponentCards = _cardCollectionService.GetOpponentPlayerCards();
-        var currentPlayerCards = _cardCollectionService.GetCurrentPlayerCards();
+        return TargetsOf(_attacker, _cardCollectionService.GetCurrentPlayerCards(), _cardCollectionService.GetOpponentPlayerCards());
+    }
 
+    private IReadOnlyList<IInGameCard> TargetsOf(InGameInvocationCard attacker, PlayerCards attackerCards, PlayerCards opponentCards)
+    {
         var validTargets = FilterValidOpponentCards(opponentCards.InvocationCards);
 
         if (HasAggroCard(validTargets))
@@ -248,7 +286,7 @@ public class CombatService : ICombatService
             }
             else
             {
-                bool shouldAddPlayer = ShouldAddPlayerToTarget(currentPlayerCards.EffectCards, opponentHasNoInvocation);
+                bool shouldAddPlayer = ShouldAddPlayerToTarget(attackerCards.EffectCards, opponentHasNoInvocation);
                 if (shouldAddPlayer)
                 {
                     validTargets.Add(opponentCards.Player);
@@ -257,8 +295,7 @@ public class CombatService : ICombatService
         }
 
         // Phase 137: Add null check for Player entity
-        bool canDirectAttack = AttackerCanDirectAttack();
-        if (opponentCards.Player != null && canDirectAttack && !validTargets.Contains(opponentCards.Player))
+        if (opponentCards.Player != null && attacker.CanDirectAttack && !validTargets.Contains(opponentCards.Player))
         {
             validTargets.Add(opponentCards.Player);
         }
@@ -531,13 +568,14 @@ public class CombatService : ICombatService
     /// </summary>
     private void LoseDifference(PlayerCards side, PlayerStatus status, float amount)
     {
+        var before = status.GetCurrentHealth();
         status.ChangePv(-amount);
         var health = status.GetCurrentHealth();
         _eventBus?.Publish(new PlayerDamagedEvent
         {
             PlayerId = side.IsPlayerOne ? JDG.Domain.CardOwner.Player1 : JDG.Domain.CardOwner.Player2,
             Damage = amount,
-            HealthDamage = amount,
+            HealthDamage = before - health, // the life stops at 0
             CurrentHealth = health,
             IsDefeated = health <= 0f
         });
@@ -645,10 +683,5 @@ public class CombatService : ICombatService
     {
         return opponentHasNoInvocation ||
                effectCards.Any(card => card.ModernEffectAbilities.Any(ability => ability is EnableDirectAttackEffectAbility));
-    }
-
-    private bool AttackerCanDirectAttack()
-    {
-        return _attacker.CanDirectAttack;
     }
 }

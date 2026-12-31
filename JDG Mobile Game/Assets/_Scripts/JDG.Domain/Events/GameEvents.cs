@@ -802,7 +802,9 @@ namespace JDG.Domain.Events
         /// <summary>A Contre card was played (chain: the other player may counter it).</summary>
         ContrePlayed,
         /// <summary>The active player is about to end the turn.</summary>
-        EndOfTurn
+        EndOfTurn,
+        /// <summary>Another card put an invocation (<see cref="ContreTriggerInfo.Target"/>) on a board.</summary>
+        SpecialSummon
     }
 
     /// <summary>Payload describing why a Contre window is offered. Cards are passed as object (domain is Unity/Application free).</summary>
@@ -816,8 +818,20 @@ namespace JDG.Domain.Events
         public object Target;
         public bool IsDirect;
         public object PlayedCard;
+        /// <summary>When Contre cards answer each other over a card being played: that card, still in the hand of its player.</summary>
+        public object CardBeingPlayed;
         public float Damage;
         public bool TargetDestroyed;
+        /// <summary>The life just lost was the last: the duel ends when the window closes, unless the answer gives some back.</summary>
+        public bool IsLethal;
+    }
+
+    /// <summary>Published when another card (effect card, ability of an invocation) has put an invocation on the board of its player.</summary>
+    public struct InvocationSpecialSummonedEvent
+    {
+        /// <summary>Runtime type: IInGameInvocationCard.</summary>
+        public object Invocation;
+        public CardOwner Owner;
     }
 
     /// <summary>Published once the attack target is chosen, before damage.</summary>

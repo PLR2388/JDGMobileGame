@@ -1,9 +1,9 @@
 using System.Collections.Generic;
 using System.Linq;
-using JDG.Application.Abilities.Implementations;
 using JDG.Application.Cards;
 using JDG.Domain;
 using JDG.Domain.Enums;
+using JDG.Domain.Events;
 
 namespace JDG.Application.Abilities.Contre
 {
@@ -80,7 +80,8 @@ namespace JDG.Application.Abilities.Contre
         public ContreAbilityName Name => ContreAbilityName.Cependant;
         public string Description => "Gain twice the life points you just lost.";
 
-        public bool CanActivate(ContreAbilityContext c) => c.Trigger.Damage > 0f;
+        // Not on the last life points: only Sauvegarde effacée, which cancels the damage, can save the duel
+        public bool CanActivate(ContreAbilityContext c) => c.Trigger.Damage > 0f && !c.Trigger.IsLethal;
 
         public ContreAbilityResult Execute(ContreAbilityContext c)
         {
@@ -98,16 +99,9 @@ namespace JDG.Application.Abilities.Contre
         public ContreAbilityName Name => ContreAbilityName.ClaquementDeDoigts;
         public string Description => "Cancel an opponent Contre card and send it to the graveyard.";
 
-        public bool CanActivate(ContreAbilityContext c) => ContreOps.FirstHandContre(c.OpponentCards) != null;
+        public bool CanActivate(ContreAbilityContext c) => ContreOps.AnsweredContre(c) != null;
 
-        public ContreAbilityResult Execute(ContreAbilityContext c)
-        {
-            var contre = ContreOps.FirstHandContre(c.OpponentCards);
-            if (contre == null) return ContreAbilityResult.Failure("Opponent has no Contre card to cancel.");
-            c.OpponentCards.RemoveFromHand(contre);
-            c.OpponentCards.AddToGraveyard(contre);
-            return ContreAbilityResult.Success($"Cancelled {contre.Title}.");
-        }
+        public ContreAbilityResult Execute(ContreAbilityContext c) => ContreOps.DestroyPlayedCard(c);
     }
 
     /// <summary>"Classe de Segpa" - Cancel the attack and end the opponent's attack phase.</summary>
@@ -134,9 +128,38 @@ namespace JDG.Application.Abilities.Contre
         public ContreAbilityName Name => ContreAbilityName.ClochetteDe10Grammes;
         public string Description => "Send the invocation with a bonus effect being played to the graveyard.";
 
-        // A card without effect holds the ability that does nothing
+        // The ability that does nothing, and what the texts call conditions: the sacrifice to invoke the card and the card
+        // it needs to stay ("ne peut être invoquée et subsister que si...")
+        private static readonly HashSet<AbilityName> NotABonus = new HashSet<AbilityName>
+        {
+            AbilityName.Default,
+            AbilityName.SacrificeArchibaldVonGrenier,
+            AbilityName.SacrificeBenzaieJeune,
+            AbilityName.SacrificeJoueurDuGrenier,
+            AbilityName.SacrificeSebDuGrenier,
+            AbilityName.SacrificeGranolax,
+            AbilityName.SacrificeClicheRaciste,
+            AbilityName.Sacrifice3Atk3Def,
+            AbilityName.SacrificeDeveloper3Atk3Def,
+            AbilityName.SacrificeHardCorner3Atk3Def,
+            AbilityName.SacrificeWizard,
+            AbilityName.Sacrifice2Japan,
+            AbilityName.Sacrifice2Incarnation,
+            AbilityName.CantLiveWithoutBenzaieOrBenzaieJeune,
+            AbilityName.CantLiveWithoutJDG,
+            AbilityName.CantLiveWithoutGranolaxOrMechaGranolax,
+            AbilityName.CantLiveWithoutComics,
+            AbilityName.CantLiveWithoutHuman,
+            AbilityName.CantLiveWithoutJapon
+        };
+
         public bool CanActivate(ContreAbilityContext c)
-            => ContreOps.PlayedCard(c) is IInGameInvocationCard played && played.Abilities?.Any(each => !(each is DefaultAbility)) == true;
+            => ContreOps.PlayedCard(c) is IInGameInvocationCard played && HasBonusEffect(played);
+
+        // Mecha-Granolax: no ability names its immunity to the effect cards
+        private static bool HasBonusEffect(IInGameInvocationCard card)
+            => !card.IsAffectedByEffectCard
+               || card.Abilities?.Any(each => !(each is IAbility ability && NotABonus.Contains(ability.Name))) == true;
 
         public ContreAbilityResult Execute(ContreAbilityContext c) => ContreOps.DestroyPlayedCard(c);
     }
@@ -177,16 +200,8 @@ namespace JDG.Application.Abilities.Contre
             var winner = ContreOps.Winner(c);
             if (winner == null) return ContreAbilityResult.Failure("The attacker is not on its board any more.");
 
-            var attacks = 0;
-            foreach (var ally in c.OpponentCards.InvocationCards.Where(i => !ReferenceEquals(i, winner)).ToList())
-            {
-                if (!c.OpponentCards.InvocationCards.Contains(ally)) continue; // gone with another one
-                attacks++;
-                if (c.Board.Strike(winner, ally).StrikerDied) break;
-            }
-            return attacks > 0
-                ? ContreAbilityResult.Success($"{winner.Title} attacked {attacks} of its allies.")
-                : ContreAbilityResult.Failure("No allied invocation to attack.");
+            c.Board.StrikeAllies(winner);
+            return ContreAbilityResult.Success($"{winner.Title} attacked its allies.");
         }
     }
 
@@ -219,12 +234,11 @@ namespace JDG.Application.Abilities.Contre
         public IReadOnlyList<IInGameCard> Choices(ContreAbilityContext c) => ContreOps.DiscardChoices(c);
 
         public bool CanActivate(ContreAbilityContext c)
-            => ContreOps.PlayedCard(c)?.Collector == true && Choices(c).Count > 0;
+            => ContreOps.PlayedCard(c)?.Collector == true && ContreOps.DiscardCandidate(c) != null;
 
         public ContreAbilityResult Execute(ContreAbilityContext c)
         {
-            var choices = Choices(c);
-            var discard = ContreOps.ChosenOr(c, choices, choices.FirstOrDefault());
+            var discard = ContreOps.DiscardCandidate(c);
             if (discard == null) return ContreAbilityResult.Failure("No card in hand to discard.");
 
             c.Board.SendToYellowBin(discard);
@@ -239,7 +253,10 @@ namespace JDG.Application.Abilities.Contre
         public string Description => "Attack first with your invocation; destroy the attacker if you can, cancelling its attack.";
 
         public IReadOnlyList<IInGameCard> Choices(ContreAbilityContext c)
-            => c.OwnerCards.InvocationCards.Where(i => !c.Board.IsAttackLockedForDuel(i)).ToList();
+            => c.OwnerCards.InvocationCards.Where(i => c.Board.AttackTargets(i).Count > 0).ToList();
+
+        public IReadOnlyList<IInGameCard> NextChoices(ContreAbilityContext c)
+            => Striker(c) is { } striker ? c.Board.AttackTargets(striker) : System.Array.Empty<IInGameCard>();
 
         public bool CanActivate(ContreAbilityContext c)
             => Choices(c).Count > 0 && ContreOps.AttackerInPlay(c) != null
@@ -248,30 +265,51 @@ namespace JDG.Application.Abilities.Contre
         public ContreAbilityResult Execute(ContreAbilityContext c)
         {
             var attacker = ContreOps.AttackerInPlay(c);
+            var striker = Striker(c);
+            if (attacker == null || striker == null) return ContreAbilityResult.Failure("Missing invocation for the exchange.");
+
+            var targets = c.Board.AttackTargets(striker);
+            var target = (IInGameInvocationCard)ContreOps.ChosenOr(c, targets,
+                targets.FirstOrDefault(i => ReferenceEquals(i, attacker)) ?? targets[0]);
+            c.Board.Strike(striker, target);
+            if (c.OpponentCards.InvocationCards.Contains(attacker)) // the suspended attack goes on
+                return ContreAbilityResult.Success($"{striker.Title} attacked {target.Title}; the attack of {attacker.Title} goes on.");
+
+            ContreOps.CancelAttack(c);
+            return ContreAbilityResult.Success($"{striker.Title} attacked {target.Title}; {attacker.Title} is destroyed, attack cancelled.");
+        }
+
+        private IInGameInvocationCard Striker(ContreAbilityContext c)
+        {
             var choices = Choices(c);
             var automatic = choices.FirstOrDefault(i => ReferenceEquals(i, ContreOps.TargetInPlay(c)))
                 ?? choices.Cast<IInGameInvocationCard>().OrderByDescending(i => i.Attack).FirstOrDefault();
-            if (attacker == null || !(ContreOps.ChosenOr(c, choices, automatic) is IInGameInvocationCard striker))
-                return ContreAbilityResult.Failure("Missing invocation for the exchange.");
-
-            var strike = c.Board.Strike(striker, attacker);
-            if (!strike.DefenderDied) // the suspended attack goes on
-                return ContreAbilityResult.Success($"{striker.Title} could not destroy {attacker.Title} ({strike.Difference}); the attack goes on.");
-
-            ContreOps.CancelAttack(c);
-            return ContreAbilityResult.Success($"{striker.Title} destroyed {attacker.Title} ({strike.Difference}); attack cancelled.");
+            return ContreOps.ChosenOr(c, choices, automatic) as IInGameInvocationCard;
         }
     }
 
-    /// <summary>"Le cancer" - The invocation that the opponent plays goes to the yellow bin.</summary>
+    /// <summary>"Le cancer" - The invocation that the opponent plays, or special summons with another card, goes to the yellow bin.</summary>
     public sealed class LeCancerAbility : IContreAbility
     {
         public ContreAbilityName Name => ContreAbilityName.LeCancer;
         public string Description => "Send the invocation being played to the graveyard.";
 
-        public bool CanActivate(ContreAbilityContext c) => ContreOps.PlayedCard(c) is IInGameInvocationCard;
+        public bool CanActivate(ContreAbilityContext c)
+            => ContreOps.PlayedCard(c) is IInGameInvocationCard || SpecialSummoned(c) != null;
 
-        public ContreAbilityResult Execute(ContreAbilityContext c) => ContreOps.DestroyPlayedCard(c);
+        public ContreAbilityResult Execute(ContreAbilityContext c)
+        {
+            var summoned = SpecialSummoned(c);
+            if (summoned == null) return ContreOps.DestroyPlayedCard(c);
+            c.Board.SendToYellowBin(summoned);
+            return ContreAbilityResult.Success($"Sent {summoned.Title} to the yellow bin.");
+        }
+
+        // Another card has already put it on the board: there is no action to cancel
+        private static IInGameInvocationCard SpecialSummoned(ContreAbilityContext c)
+            => c.Trigger.Kind == ContreTrigger.SpecialSummon
+                ? c.OpponentCards.InvocationCards.FirstOrDefault(i => ReferenceEquals(i, c.Trigger.Target))
+                : null;
     }
 
     /// <summary>"Le triple dwa" - Special summon up to three of your invocations sent to the yellow bin during this turn.</summary>
@@ -337,23 +375,28 @@ namespace JDG.Application.Abilities.Contre
             => ContreOps.GraveyardInvocations(c.OwnerCards).FirstOrDefault(i => ReferenceEquals(i, c.Trigger.Target));
     }
 
-    /// <summary>"Revers du droit" - Cancel the attack and reflect double the attacker's ATK to the opponent.</summary>
+    /// <summary>"Revers du droit" - Cancel the attack; the attacker receives an attack of twice its own ATK.</summary>
     public sealed class ReversDuDroitAbility : IContreAbility
     {
         public ContreAbilityName Name => ContreAbilityName.ReversDuDroit;
-        public string Description => "Cancel the attack and deal double the attacker's ATK to the opponent.";
+        public string Description => "Cancel the attack and send twice its power back to the attacking invocation.";
 
-        public bool CanActivate(ContreAbilityContext c)
-            => ContreOps.IsDeclaredAttack(c) || c.OpponentCards.InvocationCards.Count > 0 || c.Reaction.DamageTakenThisTurn(c.Owner) > 0f;
+        public bool CanActivate(ContreAbilityContext c) => ContreOps.AttackerInPlay(c) != null;
 
         public ContreAbilityResult Execute(ContreAbilityContext c)
         {
-            var attacker = ContreOps.AttackerOf(c);
-            var atk = attacker?.Attack ?? c.Reaction.DamageTakenThisTurn(c.Owner);
-            if (attacker == null && atk <= 0f) return ContreAbilityResult.Failure("No attack to reflect.");
-            ContreOps.CancelAttack(c); // an attack of 0 star is cancelled too
-            if (atk > 0f) c.PlayerService.ChangeHealth(c.Opponent, -2f * atk);
-            return ContreAbilityResult.Success($"Reflected {2f * atk} damage (2 x {atk}).");
+            var attacker = ContreOps.AttackerInPlay(c);
+            if (attacker == null) return ContreAbilityResult.Failure("No attack to reflect.");
+
+            ContreOps.CancelAttack(c);
+            var difference = 2f * attacker.Attack - attacker.Defense; // before the yellow bin, which gives the base stars back
+            if (difference < 0f) return ContreAbilityResult.Success($"{attacker.Title} resisted its own attack ({difference}).");
+
+            // The effect of a Contre card: it also destroys an invocation that no other invocation can destroy
+            c.Board.SendToYellowBin(attacker);
+            var destroyed = !c.OpponentCards.InvocationCards.Contains(attacker); // else its equipment left in its place
+            if (destroyed && difference > 0f) c.PlayerService.ChangeHealth(c.Opponent, -difference);
+            return ContreAbilityResult.Success($"Sent its attack back to {attacker.Title} ({difference}).");
         }
     }
 
@@ -424,8 +467,9 @@ namespace JDG.Application.Abilities.Contre
             var played = ContreOps.PlayedCard(c);
             if (played == null) return ContreAbilityResult.Failure("No card is being played.");
 
-            c.Board.ForbidPlayThisTurn(played); // it has not left the hand
-            c.Pending?.Cancel();
+            c.Board.ForbidPlayThisTurn(played);
+            if (ContreOps.AnsweredContre(c) != null) c.OpponentCards.AddToHand(played);
+            else c.Pending?.Cancel(); // it has not left the hand
             return ContreAbilityResult.Success($"{played.Title} stays in the hand.");
         }
     }
@@ -436,13 +480,12 @@ namespace JDG.Application.Abilities.Contre
         public ContreAbilityName Name => ContreAbilityName.SteelbookVide;
         public string Description => "Cancel an opponent Contre card and return it to their deck.";
 
-        public bool CanActivate(ContreAbilityContext c) => ContreOps.FirstHandContre(c.OpponentCards) != null;
+        public bool CanActivate(ContreAbilityContext c) => ContreOps.AnsweredContre(c) != null;
 
         public ContreAbilityResult Execute(ContreAbilityContext c)
         {
-            var contre = ContreOps.FirstHandContre(c.OpponentCards);
-            if (contre == null) return ContreAbilityResult.Failure("Opponent has no Contre card to cancel.");
-            c.OpponentCards.RemoveFromHand(contre);
+            var contre = ContreOps.AnsweredContre(c);
+            if (contre == null) return ContreAbilityResult.Failure("There is no Contre card to cancel.");
             c.OpponentCards.AddToDeck(contre);
             c.Board.ShuffleDeck(c.Opponent);
             return ContreAbilityResult.Success($"Returned {contre.Title} to the deck.");
@@ -479,7 +522,7 @@ namespace JDG.Application.Abilities.Contre
 
         public ContreAbilityResult Execute(ContreAbilityContext c)
         {
-            var discard = ContreOps.ChosenOr(c, Choices(c), ContreOps.DiscardCandidate(c));
+            var discard = ContreOps.DiscardCandidate(c);
             var attacker = ContreOps.AttackerInPlay(c);
             if (discard == null || attacker == null) return ContreAbilityResult.Failure("Missing discard or target.");
 

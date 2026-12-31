@@ -291,6 +291,12 @@ namespace JDG.Infrastructure.Cards
         /// </summary>
         public bool AttackLockedForDuel { get; set; }
 
+        /// <summary>
+        /// A Contre card sent the card to the yellow bin: what its text asks « le tour fini » (Papy Grenier) waits for the
+        /// end of the turn.
+        /// </summary>
+        public bool AsksAtTurnEnd { get; set; }
+
         public bool IsAffectedByEffectCard { get; set; } = true;
 
         public int RemainedAttackThisTurn => remainedAttackThisTurn;
@@ -318,9 +324,14 @@ namespace JDG.Infrastructure.Cards
         /// <returns>true if can attack; otherwise, false.</returns>
         public bool CanAttack()
         {
-            if (AttackLockedForDuel || EquipmentCard?.PreventsAttack == true) return false;
-            return remainedAttackThisTurn > 0 && !blockAttackNextTurn;
+            return remainedAttackThisTurn > 0 && !IsForbiddenToAttack;
         }
+
+        /// <summary>
+        /// A card forbids the attack, whatever the attacks left.
+        /// </summary>
+        public bool IsForbiddenToAttack =>
+            AttackLockedForDuel || EquipmentCard?.PreventsAttack == true || blockAttackNextTurn;
 
         /// <summary>
         /// Checks if the card has an available action.

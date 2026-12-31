@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using JDG.Application;
 using JDG.Application.Abilities;
 using JDG.Application.Cards;
 using JDG.Application.Services;
@@ -72,13 +73,17 @@ public class EffectCardScreen : IEffectCardScreen
     /// <summary>F65: works the stars of an invocation out again, in one fixed order.</summary>
     private readonly Services.StarOrder _starOrder;
 
+    private readonly IEventBus _eventBus;
+
     public EffectCardScreen(
         IPlayerService players,
         IDialogService dialogs,
         ILocalizationService text,
         IAbilityExecutor abilities,
-        Services.StarOrder starOrder)
+        Services.StarOrder starOrder,
+        IEventBus eventBus)
     {
+        _eventBus = eventBus ?? throw new ArgumentNullException(nameof(eventBus));
         _players = players;
         _dialogs = dialogs;
         _text = text;
@@ -263,7 +268,7 @@ public class EffectCardScreen : IEffectCardScreen
                     {
                         if (!(chosen is InGameInvocationCard invocation) || p.InvocationCards.Count >= MaxInvocations) return;
                         p.YellowCards.Remove(invocation);
-                        p.InvocationCards.Add(invocation);
+                        Services.InvocationCardScreen.SpecialSummon(p, invocation, _eventBus);
                     });
                 break;
 

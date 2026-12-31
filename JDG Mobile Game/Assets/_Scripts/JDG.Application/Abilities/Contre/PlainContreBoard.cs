@@ -26,16 +26,31 @@ namespace JDG.Application.Abilities.Contre
 
         public void ReturnToHand(IInGameCard card) => TakeAway(card)?.AddToHand(card);
 
-        public ContreStrike Strike(IInGameInvocationCard striker, IInGameInvocationCard defender)
+        public IReadOnlyList<IInGameCard> AttackTargets(IInGameInvocationCard striker) =>
+            _sides.First(side => !side.InvocationCards.Contains(striker)).InvocationCards;
+
+        public void Strike(IInGameInvocationCard striker, IInGameInvocationCard target)
         {
-            var difference = striker.Attack - defender.Defense;
+            var difference = striker.Attack - target.Defense;
             var strikerSide = SideOf(striker);
-            var defenderSide = SideOf(defender);
+            var targetSide = SideOf(target);
             if (difference <= 0f) SendToYellowBin(striker);
-            if (difference >= 0f) SendToYellowBin(defender);
-            if (difference != 0f && !ReferenceEquals(strikerSide, defenderSide))
-                _playerService.ChangeHealth((difference < 0f ? strikerSide : defenderSide).Owner, -Math.Abs(difference));
-            return new ContreStrike(difference <= 0f, difference >= 0f, difference);
+            if (difference >= 0f) SendToYellowBin(target);
+            if (difference != 0f)
+                _playerService.ChangeHealth((difference < 0f ? strikerSide : targetSide).Owner, -Math.Abs(difference));
+        }
+
+        public void StrikeAllies(IInGameInvocationCard striker)
+        {
+            var side = SideOf(striker);
+            var fights = side.InvocationCards.Where(ally => !ReferenceEquals(ally, striker))
+                .Select(ally => (Ally: ally, Difference: striker.Attack - ally.Defense)).ToList();
+            foreach (var (ally, difference) in fights)
+            {
+                if (difference >= 0f) SendToYellowBin(ally);
+                if (difference != 0f) _playerService.ChangeHealth(side.Owner, -Math.Abs(difference));
+            }
+            if (fights.Any(fight => fight.Difference <= 0f)) SendToYellowBin(striker);
         }
 
         public void TakeControl(IInGameInvocationCard invocation, CardOwner newHolder)
@@ -48,8 +63,6 @@ namespace JDG.Application.Abilities.Contre
         }
 
         public void LockAttackForDuel(IInGameInvocationCard invocation) => invocation.BlockAttack();
-
-        public bool IsAttackLockedForDuel(IInGameInvocationCard invocation) => false;
 
         public void ForbidPlayThisTurn(IInGameCard card) { }
 

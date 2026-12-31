@@ -8,11 +8,11 @@ Updated 2026-12-30, branch `agent/v2.2`. The first part says how the game works 
 
 ## The flow
 
-1. Something happens. Three things wait for the answer before they go on, through `AttackReactionGate`: a declared attack, a card about to be played, the end of the turn. Three others are offered once they happened, through `ContreTriggerRouter`: a fight whose defender was destroyed, the death of an invocation, life lost.
+1. Something happens. Three things wait for the answer before they go on, through `AttackReactionGate`: a declared attack, a card about to be played, the end of the turn. Four others are offered once they happened, through `ContreTriggerRouter`: a fight whose defender was destroyed, the death of an invocation, life lost, an invocation put on the board by another card (special summon).
 2. `ContreEligibility` keeps the Contre cards of the hand whose trigger matches (`ContreTriggerCatalog`) and that have something to act on. No such card: no window, the game goes on at once.
-3. An opaque screen asks to pass the phone and says what is answered (attack, card played, death, life lost, invocation destroyed, Contre, end of turn): "Voir mes cartes" or "Passer".
-4. The picker shows the cards that can be played. When the card leaves a choice, a second step shows the cards to choose from; "Retour" goes back.
-5. The other player may answer the Contre card with Claquement de doigts or Steelbook vide.
+3. An opaque screen asks to pass the phone and says what is answered (attack, card played, special summon, death, life lost, last life points lost, invocation destroyed, Contre, end of turn): "Voir mes cartes" or "Passer".
+4. The picker shows the cards that can be played. When the card leaves a choice, a second step shows the cards to choose from; "Retour" goes back. Kenavo ! has a third step, the card attacked, when there is more than one.
+5. The other player may answer the Contre card with Claquement de doigts, Steelbook vide, Slime or Injonction du tribunal (a shiny card only). That answer can be answered in turn, to any depth, the players alternating (settled by the owner on 2026-12-30). The cards resolve from the last one played back to the first; a cancelled card does nothing. A played card leaves the hand while it waits, and so does the card of the hand chosen for it (the discard of Étouffé or Injonction, the invocation of Assist' !): they can be neither discarded nor played. The chosen card comes back to the hand when the Contre card does not act.
 6. What happened under the window (death, life lost, fight won) is offered in its turn, on the same screen.
 7. The return screen gives the phone back ("Continuer"), and what was waiting goes on, or stops.
 
@@ -36,22 +36,24 @@ The invocation, effect, equipment and field components announce the card through
 - **One rule for the board touch and the next-phase button:** `GameLoop.RefreshTurnFlow` turns both off while a window is open, the overlay is up, the target selector is open or the defender chooses a protector (Patate). Nothing else in `GameLoop` toggles them.
 - **Android Back does nothing under the overlay:** the pause menu would open behind it.
 - **Touch comes back with "Continuer":** `ContreReactionPromptPresenter` publishes `ContreHandoffEndedEvent` when it hides the overlay.
-- **Who is offered a reaction:** `ContreTriggerRouter` offers only to the player who is not playing, only in the Choose and Attack phases, and not when the loss ends the game.
+- **Who is offered a reaction:** `ContreTriggerRouter` offers only to the player who is not playing, and only in the Choose and Attack phases.
 
 | Path | What happens |
 |---|---|
 | Attack declared, reaction, not cancelled | window, return screen, then the damage, if the attacker is still on its board and the target (or the redirect target) on the other one; else the attack is spent without damage |
 | Attack cancelled by Classe de Segpa | attack spent, then `NextRound`: Attack to End, with the end-of-turn offer |
 | Life lost in a fight between invocations | `PlayerDamagedEvent` once per loss, as for a direct hit |
+| Last life points lost by the player who is not playing, Sauvegarde effacée in their hand | the window opens before the duel ends, and before the death of the same fight is offered (`IsLastChance`; `GameLoop.HandlePlayerDeath` waits for it and for the answers to the card). Life above 0 at the close: the duel goes on, and what waited is offered. Else the duel ends at once |
+| Last life points lost, without Sauvegarde effacée | no window, even with Cependant ! in the hand; the duel ends at once |
 | Life taken by Bolossage gratuit, Musique de Mega Drive or Torture Ninja | `PlayerDamagedEvent` once, for the life really lost; the window opens while the card is put down, and the card is on its board when the other player answers |
 | Card killed in a fight | window for its owner if they are not playing; the fight finishes under the overlay, and what it brings (life lost, attack resolved) is offered when the window closes |
 | The duel ends under a reaction screen | the screen leaves at once, the result is seen |
 | Contre with no valid target | card kept in hand, window closed, warning on the board after "Continuer" |
-| Contre answered by a Contre | overlay for the other player before the picker goes; passing resolves the held card; a cancelled card shows no "no effect" warning (since 2026-12-28) |
-| Phase or turn change during a window or a chain | window closed, the triggers that waited are dropped, held card stays in hand; a declared attack is dropped, the turn passes once |
+| Contre answered by a Contre | overlay for the other player before the picker goes; passing resolves the cards that wait, the last one first; a cancelled card shows no "no effect" warning (since 2026-12-28) |
+| Phase or turn change during a window or a chain | window closed, the triggers that waited are dropped, the cards that wait go back to the hands; a declared attack is dropped, the turn passes once |
 | Turn passes when the window closes | the return screen names the player whose turn starts |
 | Contre that takes the last life points | the game ends, in an attack or not; a card that was being played stays in the hand (since 2026-12-28: `CardPlacementService.CanPlace` refuses a card once a player has no life left) |
-| Effect card that takes the last life points (Bolossage gratuit, Musique de Mega Drive, Torture Ninja) | no window; the game ends once the card is on its board (`GameLoop` listens to `CardPlayedEvent`) |
+| Effect card that takes the last life points (Bolossage gratuit, Musique de Mega Drive, Torture Ninja) | as any loss of the last life points; without a card that saves, the game ends once the card is on its board (`GameLoop` listens to `CardPlayedEvent`) |
 | Last life points paid in a choice window (7.5 to destroy a field card) | the game ends at the next card played or the next press on the next-phase button |
 
 ## The 22 cards
@@ -64,24 +66,28 @@ Every card was checked by comparing its text with the code, and since 2026-12-28
 | Assist' ! | attack declared | the attacked invocation goes back to its owner's hand, the chosen one comes on the board and takes the attack | one invocation of the hand | reading, test |
 | Classe de Segpa | attack declared | attack cancelled, attack phase over | no | reading, test |
 | Hitbox buguée | attack declared | attack cancelled, the opponent loses the ATK of the attacker | no | reading, test |
-| Revers du droit | attack declared | attack cancelled, the opponent loses twice the ATK of the attacker | no | reading, test |
+| Revers du droit | attack declared | attack cancelled; the attacker receives an attack of twice its own ATK: destroyed when that is at least its DEF, and its player then loses the difference. It works on an invocation that no invocation can attack or destroy (Jean-Louis La Chaussette, Hypno-boobs): it is the effect of a Contre card. Turbo Cradozaure saves as usual (settled by the owner on 2026-12-30) | no | reading, test |
 | Étouffé sous les jeux de merde | attack declared | a hand card is discarded, the attacker is destroyed, attack cancelled | the discard | reading, test |
 | Salut métalleux | attack declared | attack cancelled; with a free slot the attacker changes side until the end of the next turn of its new holder, who can attack with it | no | reading, test |
-| Kenavo ! | attack declared | one invocation, not one locked by Écran de fin nul, fights the attacker first, life lost as in an attack; the attack is cancelled only if the attacker dies | the fighter | reading, test |
-| Le cancer | card played (invocation) | the invocation being played goes to its owner's yellow bin | no | reading, test |
-| Clochette de 10 grammes | card played (invocation that has an ability) | the invocation being played goes to its owner's yellow bin | no | reading, test |
+| Kenavo ! | attack declared | one invocation makes a normal attack first. It must be allowed to attack: any block counts (Cicatrice maudite, Starlight Unicorn, Écran de fin nul, Maniabilité pourrie), not the attacks already made. Its targets are those of a normal attack, the player included where the rules allow it. The suspended attack is cancelled only if its attacker leaves the board (settled by the owner on 2026-12-30) | the fighter, then the target | reading, test |
+| Le cancer | card played (invocation); special summon by another card in the opponent's own turn (settled by the owner on 2026-12-30) | the invocation being played, or just put on the board, goes to its owner's yellow bin | no | reading, test |
+| Clochette de 10 grammes | card played (invocation with a bonus effect: one that acts when the card arrives or while it is on the board, even a drawback; a condition to invoke the card or to keep it on the board is not one, settled by the owner on 2026-12-30) | the invocation being played goes to its owner's yellow bin | no | reading, test |
 | Crotte de nez | card played (any, once an invocation was summoned this turn or is being played) | the opponent loses 3 life per invocation played this turn, the one being played included; the card is played all the same | no | reading, test |
 | Mauvaise traduction | card played (effect) | the effect card does not act and goes to the yellow bin | no | reading, test |
-| Slime | card played (any) | the card does not act, stays in the hand, and cannot be played before the next turn: "Poser la carte" shows a warning | no | reading, test |
-| Injonction du tribunal | card played (shiny, any type) | a hand card is discarded, the shiny card does not act and goes to the yellow bin | the discard | reading, test |
-| Danse de la victoire | attack resolved, defender destroyed, attacker still on its board | that attacker fights each other invocation of its board, in board order, until it dies; nobody loses life | no | reading, test |
+| Slime | card played (any); Contre played | the card does not act, stays in the hand (a Contre card goes back to it), and cannot be played before the next turn: "Poser la carte" shows a warning, a Contre card is not offered | no | reading, test |
+| Injonction du tribunal | card played (shiny, any type); shiny Contre played | a hand card is discarded, the shiny card does not act and goes to the yellow bin | the discard, never the card its player is putting down | reading, test |
+| Danse de la victoire | attack resolved, defender destroyed, attacker still on its board | that attacker attacks every other invocation of its board at the same time, with the ATK it has then: every fight is resolved even if it dies in one, and the player of that board loses the difference of each, as in a normal attack (settled by the owner on 2026-12-30) | no | reading, test |
 | Écran de fin nul | attack resolved, defender destroyed, attacker still on its board | that attacker never attacks again in the duel, even after it left the board | no | reading, test |
 | Repop | card died | the invocation that just died comes back on the board, if it is still in the yellow bin and a slot is free | no | reading, test |
-| Cependant ! | life lost | twice the life just lost is added | no | reading, test |
-| Sauvegarde effacée | life lost | the life just lost is given back; every card the opponent played this turn and still on a board goes to its owner's yellow bin, equipment first | no | reading, test |
+| Cependant ! | life lost, when some is left: it cannot be played on a hit that brings its player to 0 or below (changed by the owner on 2026-12-30) | twice the life just lost is added | no | reading, test |
+| Sauvegarde effacée | life lost, the last life points included: the only card that can save the duel (changed by the owner on 2026-12-30) | the life just lost is given back; every card the opponent played this turn and still on a board goes to its owner's yellow bin, equipment first | no | reading, test |
 | Claquement de doigts | Contre played | the answered Contre does not act and goes to the yellow bin | no | reading, test |
 | Steelbook vide | Contre played | the answered Contre does not act and goes back to its owner's deck, which is shuffled | no | reading, test |
 | Le triple dwa | end of the opponent's turn | up to three of your invocations sent to the yellow bin this turn, and still in it, come back on the free slots | which ones, only when there are more than can come back | reading, test |
+
+The life just lost is what the player really had: with 2 left, a hit of 5 costs 2.
+
+Papy Grenier sent to the yellow bin by a Contre card still gives La Mort: the question is asked when the turn is over, as his text says ("Le tour fini"), not under the reaction screens (settled by the owner on 2026-12-30). Killed in a fight, he asks at once, as before.
 
 Cards move through `IContreBoard` (`ContreBoardAdapter` in the game), with the rules of the other cards: equipment off first, effects undone, the bin or the hand of the owner. A Turbo Cradozaure already in place saves an invocation from being destroyed. The deck is shown by title, so its order stays secret.
 
@@ -89,25 +95,22 @@ Cards move through `IContreBoard` (`ContreBoardAdapter` in the game), with the r
 
 - **One window at a time.** What happened while a window was open is offered when it closes, played or passed, if a card can then answer it. When a fight kills a card and costs life, the order is: card died, life lost, attack resolved. An effect that kills several invocations gives one window per death while a Repop is in the hand.
 - **What a Contre card does is never offered:** the invocation discarded for Étouffé sous les jeux de merde or Injonction du tribunal, and the death and the life lost in the strike of Kenavo !, open no window. The texts of Repop, Cependant ! and Sauvegarde effacée ask for an act of the opponent.
-- **Special summons.** An invocation put on the board by another card opens no "card played" window, and does not count for Crotte de nez or Sauvegarde effacée.
-- **The chain has depth 1.** Claquement de doigts and Steelbook vide cannot be answered.
-- **Only the player who is not playing reacts**, in the Choose and Attack phases and at the end of the turn. Le triple dwa cannot be played at the end of your own turn.
+- **Special summons.** An invocation put on the board by another card (Plume de phénix, Sheik Point, Le voisin, Cliché Raciste, Fourchette, Poignée de porte) is offered to Le cancer only, and does not count for Crotte de nez or Sauvegarde effacée. A change of side (Salut métalleux, an effect card that takes control) is not a summon.
+- **Kenavo ! on Patate.** With several invocations able to protect her, the one with the most DEF takes the attack: her player, who does not hold the phone, is not asked.
+- **Only the player who is not playing reacts**, in the Choose and Attack phases and at the end of the turn. Le triple dwa cannot be played at the end of your own turn. A player who loses the last life points in their own turn (Hitbox buguée, Crotte de nez, Danse de la victoire...) is not offered Sauvegarde effacée.
 - **Life paid for an effect card** (`EffectCardScreen`) is a cost of the player who plays it, not damage: it offers neither Cependant ! nor Sauvegarde effacée.
-- **Danse de la victoire with Sandrine.** If the fight involves Sandrine and an invocation taken from the other player, the card Sandrine takes with her goes to the bin of the side it is on, not of its owner.
+- **Danse de la victoire with Sandrine.** When she is the victorious one, she takes with her only the allies that destroyed her. If the fight involves Sandrine and an invocation taken from the other player, the card Sandrine takes with her goes to the bin of the side it is on, not of its owner.
 
 ## Open rule questions
 
 The rule sheet and the card texts do not settle these. The current behaviour is the one written here.
 
-1. **Danse de la victoire:** do the fights between allies cost life? Today, no.
-2. **Le cancer:** its text names special summons too. Should a special summon made by another card open a window? Today, no.
-3. **Le triple dwa:** may it be played at the end of your own turn? Today, no.
-4. **Clochette de 10 grammes:** does an ability that is only a drawback count as a "bonus effect"? Today, any ability counts.
-5. **Sauvegarde effacée:** does a Turbo Cradozaure put down on an earlier turn save its invocation? Today, yes.
-6. **Cependant ! and Sauvegarde effacée:** may they save a player who reaches 0? Today, the game ends.
-7. **Revers du droit:** does "lui est renvoyée" mean the invocation instead of the player? Today, the player loses the life.
-8. **Salut métalleux:** where does the invocation go when its owner's board is full at the end of the control? Today, the owner's hand.
-9. **Kenavo !:** may an invocation that a card forbids to attack (Cicatrice maudite, Starlight Unicorn) strike? Today, yes, except one locked for the duel by Écran de fin nul.
+1. **Le triple dwa:** may it be played at the end of your own turn? Today, no.
+2. **Sauvegarde effacée:** does a Turbo Cradozaure put down on an earlier turn save its invocation? Today, yes.
+3. **Salut métalleux:** where does the invocation go when its owner's board is full at the end of the control? Today, the owner's hand.
+4. **Le cancer:** may you play it in your own turn, on an invocation the opponent summons with a Contre card (Repop, Canard-signal, Assist' !, Le triple dwa)? Today, no.
+5. **Cependant ! and Sauvegarde effacée:** may a player use them in their own turn, on the life a Contre card of the opponent takes? Today, no; Sauvegarde effacée does not save the duel then either.
+6. **Danse de la victoire:** when the invocation is beaten by several of its allies, does its player lose each difference? Today, yes.
 
 ## Edge cases
 
@@ -143,11 +146,11 @@ Layout, in canvas units (2340 wide, scaled by the width, inside the safe area; c
 
 ## Automated tests (2026-12-28)
 
-Run on the merge of `agent/v2.1.3` into `agent/v2.2`, in batch mode (`jdg-unity-tests`). Whole suites: EditMode 2081 tests, 2073 passed, 0 failed, 8 skipped; PlayMode 391 of 391.
+Run on the merge of `agent/v2.1.3` into `agent/v2.2`, in batch mode (`jdg-unity-tests`). Whole suites: EditMode 2081 tests, 2073 passed, 0 failed, 8 skipped; PlayMode 391 of 391. These counts are from before the rulings of 2026-12-30, which changed and added tests.
 
 | Tests | What they play |
 |---|---|
-| `ContreCardsTests` (EditMode, 34) | each of the 22 cards on its trigger, in a headless game with the real services and `ContreBoardAdapter`; the chain; a window closed by a change of phase or of turn; a Contre left without a target |
+| `ContreCardsTests` (EditMode) | each of the 22 cards on its trigger, in a headless game with the real services and `ContreBoardAdapter`; the chain; the last life points; a window closed by a change of phase or of turn; a Contre left without a target |
 | `ContreAbilityTests`, `ContreEligibilityTests`, `ContreIntegrationTests`, `ContreTriggerRouterTests` (EditMode) | the 28 tests that still described the game of October, rewritten for the rules above |
 | `ContreReactionAcceptanceTests` (PlayMode, 19) | `Game.unity` through the overlay, the picker and the return screen: an attack declared (Classe de Segpa, "Passer", Canard-signal with "Retour"), life lost (Cependant !), life taken by an effect card and the last life taken by one, a card that died (Repop), the turn ending under a window, the end of a turn (Le triple dwa), Slime and Mauvaise traduction on a card being played, Claquement de doigts on Revers du droit with and without Patate, what is off under the overlay, two duels in a row |
 

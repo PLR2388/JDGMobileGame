@@ -53,6 +53,7 @@ namespace Cards.ContreCards
         private Button _secondary;
         private TextMeshProUGUI _secondaryLabel;
         private CardOwner? _activePlayer;
+        private bool _isDuelOver;
         private float _nextPressAllowedAt;
 
         /// <summary>True while the opaque handoff overlay covers the screen.</summary>
@@ -113,7 +114,8 @@ namespace Cards.ContreCards
         {
             var active = _activePlayer ?? evt.WaitingPlayer.Opponent();
             _activePlayer = null;
-            ShowReturnScreen(active);
+            // GameLoop may have ended the duel on this same close, before this presenter got it
+            if (!_isDuelOver) ShowReturnScreen(active);
             cardPicker?.Hide();
         }
 
@@ -132,7 +134,9 @@ namespace Cards.ContreCards
         /// </summary>
         private void OnPhaseChanged(PhaseChangedEvent evt)
         {
-            if (evt.NewPhase == Phase.GameOver && IsOverlayVisible) HideOverlay();
+            if (evt.NewPhase != Phase.GameOver) return;
+            _isDuelOver = true;
+            if (IsOverlayVisible) HideOverlay();
         }
 
         private void OnPickerCancelled()
@@ -148,7 +152,7 @@ namespace Cards.ContreCards
         {
             EnsureOverlay();
             IsReactScreen = true;
-            var reason = ReasonKey(_reactionWindowService.CurrentTrigger.Kind);
+            var reason = ReasonKey(_reactionWindowService.CurrentTrigger);
             _message.SetText(string.Format(Loc("CONTRE_HANDOFF_REACT"), PlayerNumber(waiting))
                              + (reason == null ? "" : "\n" + Loc(reason)));
             Bind(_primary, _primaryLabel, Loc("CONTRE_HANDOFF_SEE"), OnSeeCardsClicked);
@@ -168,15 +172,16 @@ namespace Cards.ContreCards
         }
 
         /// <summary>What is answered: two windows in a row must not look like one that did not take the tap.</summary>
-        private static string ReasonKey(ContreTrigger kind) => kind switch
+        private static string ReasonKey(ContreTriggerInfo trigger) => trigger.Kind switch
         {
             ContreTrigger.AttackDeclared => "CONTRE_REASON_ATTACK_DECLARED",
             ContreTrigger.CardPlayed => "CONTRE_REASON_CARD_PLAYED",
             ContreTrigger.CardDied => "CONTRE_REASON_CARD_DIED",
-            ContreTrigger.PlayerDamaged => "CONTRE_REASON_PLAYER_DAMAGED",
+            ContreTrigger.PlayerDamaged => trigger.IsLethal ? "CONTRE_REASON_LAST_LIFE" : "CONTRE_REASON_PLAYER_DAMAGED",
             ContreTrigger.AttackResolved => "CONTRE_REASON_ATTACK_RESOLVED",
             ContreTrigger.ContrePlayed => "CONTRE_REASON_CONTRE_PLAYED",
             ContreTrigger.EndOfTurn => "CONTRE_REASON_END_OF_TURN",
+            ContreTrigger.SpecialSummon => "CONTRE_REASON_SPECIAL_SUMMON",
             _ => null
         };
 

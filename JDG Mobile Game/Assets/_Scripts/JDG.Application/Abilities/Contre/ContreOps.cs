@@ -1,7 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
 using JDG.Application.Cards;
-using JDG.Domain.Enums;
 using JDG.Domain.Events;
 
 namespace JDG.Application.Abilities.Contre
@@ -41,9 +40,9 @@ namespace JDG.Application.Abilities.Contre
         public static bool HasFieldRoom(IPlayerCardCollection cards)
             => cards.InvocationCards.Count < MaxFieldInvocations;
 
-        /// <summary>Whether a collection holds a Contre card in hand.</summary>
-        public static IInGameCard FirstHandContre(IPlayerCardCollection cards)
-            => cards.HandCards.FirstOrDefault(c => c.Type == CardType.Contre);
+        /// <summary>The Contre card this one answers, or null. It has left the hand of the opponent and has not acted.</summary>
+        public static IInGameCard AnsweredContre(ContreAbilityContext c)
+            => c.Trigger.Kind == ContreTrigger.ContrePlayed ? c.Trigger.PlayedCard as IInGameCard : null;
 
         /// <summary>True when the card is played in answer to a declared (not yet resolved) attack.</summary>
         public static bool IsDeclaredAttack(ContreAbilityContext c) => c.Trigger.Kind == ContreTrigger.AttackDeclared;
@@ -84,14 +83,20 @@ namespace JDG.Application.Abilities.Contre
         public static bool IsChosen(ContreAbilityContext c, IInGameCard card)
             => c.ChosenCards.Any(chosen => ReferenceEquals(chosen, card));
 
-        /// <summary>The card the opponent is playing, still in their hand, or null.</summary>
+        /// <summary>The card the opponent is playing, or null: still in their hand, or the Contre card this one answers.</summary>
         public static IInGameCard PlayedCard(ContreAbilityContext c)
-            => c.Trigger.Kind == ContreTrigger.CardPlayed ? c.Trigger.PlayedCard as IInGameCard : null;
+            => c.Trigger.Kind == ContreTrigger.CardPlayed ? c.Trigger.PlayedCard as IInGameCard : AnsweredContre(c);
 
         /// <summary>The card being played goes to the yellow bin of its owner and does not act.</summary>
         public static ContreAbilityResult DestroyPlayedCard(ContreAbilityContext c)
         {
             var played = PlayedCard(c);
+            if (played != null && ReferenceEquals(played, AnsweredContre(c)))
+            {
+                c.OpponentCards.AddToGraveyard(played); // the pending action is the one that Contre card answered: not cancelled
+                return ContreAbilityResult.Success($"Cancelled {played.Title}.");
+            }
+
             if (played == null) return ContreAbilityResult.Failure("No card is being played.");
             c.Board.SendToYellowBin(played);
             c.Pending?.Cancel();
@@ -124,11 +129,12 @@ namespace JDG.Application.Abilities.Contre
             SpecialSummon(cards, invocation);
         }
 
-        /// <summary>The cards of the hand without the Contre card being played.</summary>
+        /// <summary>The cards of the hand without the Contre card being played, nor the card its player is putting down.</summary>
         public static List<IInGameCard> DiscardChoices(ContreAbilityContext c)
-            => c.OwnerCards.HandCards.Where(h => !ReferenceEquals(h, c.ContreCard)).ToList();
+            => c.OwnerCards.HandCards.Where(h => !ReferenceEquals(h, c.ContreCard) && !ReferenceEquals(h, c.Trigger.CardBeingPlayed)).ToList();
 
-        /// <summary>First hand card that is not the Contre card being played.</summary>
-        public static IInGameCard DiscardCandidate(ContreAbilityContext c) => DiscardChoices(c).FirstOrDefault();
+        /// <summary>The card to discard: the chosen one, or null when it has left the hand. The first one when none was chosen.</summary>
+        public static IInGameCard DiscardCandidate(ContreAbilityContext c)
+            => DiscardChoices(c).FirstOrDefault(h => c.ChosenCards.Count == 0 || IsChosen(c, h));
     }
 }

@@ -224,6 +224,7 @@ namespace JDG.Acceptance.PlayMode
             if (_game != null)
             {
                 var own = Obtain("Field", LeJapon, true, failures);
+                if (own != null) ListOf(_game.PlayerOne, "HandCards").Add(own);
                 var placed = own != null && Call(_game.PlacementType, _game.Placement, "PlaceFieldCard", own) is true;
                 if (!placed) failures.Add($"{LeJapon}: not placed");
 
@@ -456,8 +457,11 @@ namespace JDG.Acceptance.PlayMode
             if (property != null && !ReferenceEquals(property.GetValue(display), card)) property.SetValue(display, card);
         }
 
-        private bool PlaceInvocation(object card) =>
-            Call(_game.PlacementType, _game.Placement, "PlaceInvocationCard", card, _game.Canvas) is true;
+        private bool PlaceInvocation(object card)
+        {
+            ListOf(_game.PlayerOne, "HandCards").Add(card);
+            return Call(_game.PlacementType, _game.Placement, "PlaceInvocationCard", card, _game.Canvas) is true;
+        }
 
         /// <summary>Moves cards between the hand and the deck of a side until the hand holds n cards.</summary>
         private static void SetHand(object side, int count)
