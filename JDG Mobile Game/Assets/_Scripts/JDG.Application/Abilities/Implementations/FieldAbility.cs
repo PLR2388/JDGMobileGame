@@ -261,7 +261,7 @@ namespace JDG.Application.Abilities.Implementations
     }
 
     /// <summary>
-    /// Field ability that changes a specific card's family by name.
+    /// Field ability that replaces the family of a specific card, by name, while it stands on that field.
     /// Migrated from ChangeInvocationFamilyAbility (card-specific version).
     /// </summary>
     public class ChangeByNameFieldAbility : IAbility, IPassiveAbility
@@ -273,6 +273,8 @@ namespace JDG.Application.Abilities.Implementations
         public AbilityName Name { get; }
         public string Description { get; }
         public AbilityTrigger Trigger => AbilityTrigger.Continuous;
+        public string CardName => _cardName;
+        public CardFamily NewFamily => _newFamily;
 
         public ChangeByNameFieldAbility(
             string cardName,
@@ -283,7 +285,7 @@ namespace JDG.Application.Abilities.Implementations
             _cardName = cardName;
             _newFamily = newFamily;
             _playerRepository = playerRepository;
-            Description = $"{cardName} gains {newFamily} family";
+            Description = $"{cardName} is of the {newFamily} family";
         }
 
         public bool CanActivate(AbilityContext context)
@@ -302,13 +304,7 @@ namespace JDG.Application.Abilities.Implementations
             if (targetCard == null)
                 return AbilityResult.Failure($"{_cardName} not found on field");
 
-            // Add the new family to existing families
-            var families = targetCard.Families.ToList();
-            if (!families.Contains(_newFamily))
-            {
-                families.Add(_newFamily);
-                targetCard.SetFamilies(families);
-            }
+            targetCard.SetFamilies(new[] { _newFamily });
 
             _playerRepository.SavePlayer(player);
             return AbilityResult.Success($"{_cardName} now has {_newFamily} family");

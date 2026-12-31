@@ -32,6 +32,11 @@ namespace JDG.Infrastructure.Cards
         public IReadOnlyList<EffectAbilityName> EffectAbilityNames => baseEffectCard.EffectAbilities;
 
         /// <summary>
+        /// Fatalité: the invocation that attacked the player thanks to this card, the only one that may. Null until then.
+        /// </summary>
+        public IInGameInvocationCard DirectAttacker { get; set; }
+
+        /// <summary>
         /// Initializes a new instance of the <see cref="InGameEffectCard"/> class.
         /// Phase 48: Added abilityProvider parameter for DI.
         /// Phase 61: Made abilityProvider required (removed fallback to legacy singleton).

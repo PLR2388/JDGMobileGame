@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Linq;
 using Cards.ContreCards;
 using JDG.Application;
 using JDG.Application.Abilities.Contre;
@@ -98,6 +99,17 @@ namespace Cards.EffectCards
             }
         }
 
+        /// <summary>The condition and the cost of the effects carried out on the screen can be met now.</summary>
+        private bool CanBeUsed(InGameEffectCard effectCard)
+        {
+            if (_effectCardScreen == null || _cardCollectionProvider == null) return true;
+
+            var owner = _cardCollectionProvider.GetCurrentPlayerCardCollection();
+            var opponent = _cardCollectionProvider.GetOpponentPlayerCardCollection();
+            return effectCard.EffectAbilityNames.All(name =>
+                !_effectCardScreen.Handles(name) || _effectCardScreen.CanUse(name, owner, opponent));
+        }
+
         private void ApplyScreenEffects(InGameEffectCard effectCard)
         {
             if (_effectCardScreen == null || _cardCollectionProvider == null) return;
@@ -121,6 +133,13 @@ namespace Cards.EffectCards
         /// <param name="effectCard">The effect card the user put on the field.</param>
         private void PutEffectCard(InGameEffectCard effectCard)
         {
+            // The answers of both players may have taken what the card needs since the menu offered it: it stays in the hand
+            if (!CanBeUsed(effectCard))
+            {
+                miniCardMenu.SetActive(false);
+                return;
+            }
+
             bool success = _cardPlacementService.PlaceEffectCard(effectCard, canvas);
 
             if (success)

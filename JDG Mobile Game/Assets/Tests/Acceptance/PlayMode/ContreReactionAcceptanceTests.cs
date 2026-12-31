@@ -772,6 +772,62 @@ namespace JDG.Acceptance.PlayMode
             Assert.IsTrue(CanPressNext(), "the turn goes on");
         }
 
+        // ------------------------------------------------------------------------------------------------------------
+        // A card that can no longer act, an attack that is spent
+        // ------------------------------------------------------------------------------------------------------------
+
+        [UnityTest, Timeout(240000)]
+        public IEnumerator test_17_Feuille_WhoseDiscardWasTheClaquement_StaysInTheHand_NoWindow_TheTurnGoesOn()
+        {
+            yield return EnterGame();
+            var invocation = Board(Vanilla, true);
+            Hold(Traduction, false);
+            var hand = List(_one, "HandCards");
+            while (hand.Count > 0) hand.RemoveAt(hand.Count - 1);
+            Hold(Claquement, true);
+            var feuille = ToHand("Feuille", true, "Effect");
+
+            yield return PutDown(feuille);
+            CheckReactScreen(2);
+            yield return SeeCards();
+            yield return Tap(Traduction);
+            CheckReactScreen(1);
+            yield return SeeCards();
+            yield return Tap(Claquement);
+            yield return Continue();
+            yield return Frames(5);
+
+            Assert.IsFalse(AnyWindow(), "a window asks to discard a card of an empty hand");
+            CollectionAssert.AreEqual(new[] { feuille }, hand);
+            Assert.AreEqual(0, List(_one, "EffectCards").Count);
+            Assert.IsTrue(List(_one, "InvocationCards").Contains(invocation));
+            Assert.IsTrue(CanPressNext(), "the turn goes on");
+        }
+
+        [UnityTest, Timeout(240000)]
+        public IEnumerator test_18_Fatalite_TheDirectAttackCancelledByHitbox_IsTheOnlyOne()
+        {
+            yield return EnterGame();
+            yield return PlayerTwoAttackPhase();
+            SetLife(_lifeOne, 4f);
+            Board(Patate, true); // no direct attack without Fatalité
+            Hold(Hitbox, true);
+            List(_two, "EffectCards").Add(NewCard("Fatalité", false, "Effect"));
+            var first = Board(Vanilla, false, 1f);
+            var second = Board(BonFlic, false, 1f);
+
+            yield return DeclareAttack(first, null);
+            CheckReactScreen(1);
+            yield return SeeCards();
+            yield return Tap(Hitbox);
+            yield return Continue();
+            Assert.AreEqual(4f, Life(_lifeOne), "the attack was cancelled");
+
+            _combat.GetType().GetProperty("Attacker").SetValue(_combat, second);
+            var targets = ((IEnumerable)Invoke(_combat, "BuildValidTargets")).Cast<object>().Select(TitleOf).ToArray();
+            CollectionAssert.AreEqual(new[] { Patate }, targets, "Fatalité lets one invocation attack the player");
+        }
+
         private IEnumerator LastLifeTakenByHitbox()
         {
             yield return PlayerTwoAttackPhase();

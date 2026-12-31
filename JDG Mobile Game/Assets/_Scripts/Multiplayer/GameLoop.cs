@@ -778,6 +778,7 @@ public class GameLoop : MonoBehaviour
 
         var phase = _gameStateService.CurrentPhase;
 
+        _combatService.DeclareAttack();
         _attackReactionGate.Declare(info, outcome =>
         {
             // The window was closed by the end of the phase, of the turn or of the game: there is no attack any more

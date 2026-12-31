@@ -30,6 +30,12 @@ namespace JDG.Application.Services
         float ComputeDamageAttack();
 
         /// <summary>
+        /// The attack of the current attacker on the current opponent is declared: a direct attack that only Fatalité
+        /// allows uses it, even when a Contre card then cancels the attack.
+        /// </summary>
+        void DeclareAttack();
+
+        /// <summary>
         /// Executes the attack from the current attacker to the current opponent.
         /// </summary>
         void HandleAttack();

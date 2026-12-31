@@ -107,17 +107,17 @@ public class EffectCardScreen : IEffectCardScreen
             case DomainEffectAbilityName.DestroyFieldFor7HalfCost:
                 return p.FieldCard != null || o.FieldCard != null;
             case DomainEffectAbilityName.DestroyOneCardByRemovingOneHandCard:
-                return OtherHandCards(p, name) > 0 && AnyCardOnBoard(p, o);
+                return OtherHandCards(p, name) > 0 && DestroyableCards(p, o).Any();
             case DomainEffectAbilityName.DestroyEquipmentCard:
                 return Equipments(p, o).Any();
             case DomainEffectAbilityName.DestroyAllCardsUnderManyConditions:
                 return p.Deck.Count > 0 && p.InvocationCards.Count > 0 && OtherHandCards(p, name) > 0;
             case DomainEffectAbilityName.GetHPFor1Sacrifice3ATKDEFCondition:
-                return Sacrificable(p, 3f).Any();
+                return Sacrificable(p, 3f, name).Any();
             case DomainEffectAbilityName.Get7HalfHPFor1Sacrifice:
                 return p.InvocationCards.Count > 0;
             case DomainEffectAbilityName.GetBackAllHPBySacrifice5AtkDef:
-                return Sacrificable(p, 5f).Any();
+                return Sacrificable(p, 5f, name).Any();
             case DomainEffectAbilityName.ChangeFieldCardFromDeck:
                 return p.Deck.OfType<InGameFieldCard>().Any();
             case DomainEffectAbilityName.GetCardFromYellowDeck:
@@ -129,9 +129,9 @@ public class EffectCardScreen : IEffectCardScreen
             case DomainEffectAbilityName.LookOpponentHandCardsAndChangeIt:
                 return o.HandCards.Count > 0;
             case DomainEffectAbilityName.Control1OpponentInvocationCard:
-                return o.InvocationCards.Count > 0 && p.InvocationCards.Count < MaxInvocations;
+                return Affected(o).Any() && p.InvocationCards.Count < MaxInvocations;
             case DomainEffectAbilityName.SwitchAtkDef:
-                return p.InvocationCards.Count + o.InvocationCards.Count > 0;
+                return p.InvocationCards.Concat(Affected(o)).Any();
             case DomainEffectAbilityName.DoubleAttackPerTurn:
                 return p.InvocationCards.Count > 0;
             case DomainEffectAbilityName.ManiabilitePourrieSkipAttackForOpponent:
@@ -141,7 +141,7 @@ public class EffectCardScreen : IEffectCardScreen
                 // F67: there must be a field card to cancel
                 return p.FieldCard != null || o.FieldCard != null;
             case DomainEffectAbilityName.DivideDEFOpponentBy2:
-                return o.InvocationCards.Count > 0;
+                return Affected(o).Any();
             case DomainEffectAbilityName.ApplyFamilyFieldToInvocations:
                 return p.FieldCard != null && p.InvocationCards.Count > 0;
             case DomainEffectAbilityName.Add3ShieldsForUser:
@@ -154,22 +154,39 @@ public class EffectCardScreen : IEffectCardScreen
     }
 
     /// <summary>The hand without the card being put down (the one that carries this effect).</summary>
-    private static int OtherHandCards(PlayerCards p, DomainEffectAbilityName name)
-    {
-        var self = p.HandCards.Any(card => card is InGameEffectCard effect && effect.EffectAbilityNames.Contains(name));
-        return p.HandCards.Count - (self ? 1 : 0);
-    }
+    private static int OtherHandCards(PlayerCards p, DomainEffectAbilityName name) =>
+        p.HandCards.Count - (IsInHand(p, name) ? 1 : 0);
 
-    private static bool AnyCardOnBoard(PlayerCards p, PlayerCards o) =>
-        p.InvocationCards.Count > 0 || o.InvocationCards.Count > 0
-        || p.EffectCards.Count > 0 || o.EffectCards.Count > 0
-        || p.FieldCard != null || o.FieldCard != null;
+    /// <summary>The card that carries this effect is still in the hand: it is not put down yet.</summary>
+    private static bool IsInHand(PlayerCards p, DomainEffectAbilityName name) =>
+        p.HandCards.Any(card => card is InGameEffectCard effect && Names(effect, name));
+
+    /// <summary>
+    /// The invocations of the other player that an effect card can act on: not Mecha-Granolax, « insensible aux cartes
+    /// EFFET jouées par l'adversaire ».
+    /// </summary>
+    private static IEnumerable<InGameInvocationCard> Affected(PlayerCards opponent) =>
+        opponent.InvocationCards.Where(invocation => invocation.IsAffectedByEffectCard || invocation.CancelEffect);
+
+    /// <summary>The cards of both boards that an effect card of <paramref name="p"/> can destroy.</summary>
+    private static IEnumerable<InGameCard> DestroyableCards(PlayerCards p, PlayerCards o) =>
+        BoardCards(p, o).Except(o.InvocationCards.Except(Affected(o)));
 
     private static IEnumerable<InGameEquipmentCard> Equipments(PlayerCards p, PlayerCards o) =>
         p.InvocationCards.Concat(o.InvocationCards).Select(invocation => invocation.EquipmentCard).Where(each => each != null);
 
-    private static IEnumerable<InGameInvocationCard> Sacrificable(PlayerCards p, float atLeast) =>
-        p.InvocationCards.Where(invocation => invocation.GetCurrentAttack() >= atLeast || invocation.GetCurrentDefense() >= atLeast);
+    /// <summary>The invocations with enough stars once the card that carries this effect has left the hand.</summary>
+    private static IEnumerable<InGameInvocationCard> Sacrificable(PlayerCards p, float atLeast, DomainEffectAbilityName name)
+    {
+        var inHand = IsInHand(p, name);
+        return p.InvocationCards.Where(invocation =>
+        {
+            var (attack, defense) = inHand
+                ? Services.StarOrder.WithOneCardLessInHand(invocation)
+                : (invocation.Attack, invocation.Defense);
+            return attack >= atLeast || defense >= atLeast;
+        });
+    }
 
     #endregion
 
@@ -184,8 +201,7 @@ public class EffectCardScreen : IEffectCardScreen
         switch (name)
         {
             case DomainEffectAbilityName.DestroyOpponentInvocationCard:
-                if (o.InvocationCards.Count == 0) break;
-                Choose(canvas, LocalizationKeys.CARDS_SELECTOR_TITLE_CHOICE_DESTROY_CARD, o.InvocationCards,
+                Choose(canvas, LocalizationKeys.CARDS_SELECTOR_TITLE_CHOICE_DESTROY_CARD, Affected(o),
                     chosen => DestroyByEffect(p, o, chosen));
                 break;
 
@@ -204,7 +220,7 @@ public class EffectCardScreen : IEffectCardScreen
                     discarded =>
                     {
                         Discard(p, discarded);
-                        var board = BoardCards(p, o).Where(each => !ReferenceEquals(each, self)).ToList();
+                        var board = DestroyableCards(p, o).Where(each => !ReferenceEquals(each, self)).ToList();
                         Choose(canvas, LocalizationKeys.CARDS_SELECTOR_TITLE_CHOICE_DESTROY_CARD, board,
                             chosen => DestroyByEffect(p, o, chosen));
                     });
@@ -220,7 +236,7 @@ public class EffectCardScreen : IEffectCardScreen
                 break;
 
             case DomainEffectAbilityName.GetHPFor1Sacrifice3ATKDEFCondition:
-                Sacrifice(p, o, Sacrificable(p, 3f).ToList(), canvas, () => ChangeLife(p, 15f));
+                Sacrifice(p, o, Sacrificable(p, 3f, name).ToList(), canvas, () => ChangeLife(p, 15f));
                 break;
 
             case DomainEffectAbilityName.Get7HalfHPFor1Sacrifice:
@@ -228,7 +244,7 @@ public class EffectCardScreen : IEffectCardScreen
                 break;
 
             case DomainEffectAbilityName.GetBackAllHPBySacrifice5AtkDef:
-                Sacrifice(p, o, Sacrificable(p, 5f).ToList(), canvas, () => SetLife(p, MaxLife));
+                Sacrifice(p, o, Sacrificable(p, 5f, name).ToList(), canvas, () => SetLife(p, MaxLife));
                 break;
 
             case DomainEffectAbilityName.ChangeFieldCardFromDeck:
@@ -291,7 +307,7 @@ public class EffectCardScreen : IEffectCardScreen
                 break;
 
             case DomainEffectAbilityName.Control1OpponentInvocationCard:
-                Choose(canvas, LocalizationKeys.CARDS_SELECTOR_TITLE_CHOICE_CONTROLLED_INVOCATION, o.InvocationCards,
+                Choose(canvas, LocalizationKeys.CARDS_SELECTOR_TITLE_CHOICE_CONTROLLED_INVOCATION, Affected(o),
                     chosen =>
                     {
                         if (!(chosen is InGameInvocationCard invocation) || p.InvocationCards.Count >= MaxInvocations) return;
@@ -302,7 +318,7 @@ public class EffectCardScreen : IEffectCardScreen
 
             case DomainEffectAbilityName.SwitchAtkDef:
             {
-                var swapped = p.InvocationCards.Concat(o.InvocationCards).ToList();
+                var swapped = p.InvocationCards.Concat(Affected(o)).ToList();
                 AddStep(swapped, self, EffectStarStep.SwapAttackAndDefense);
                 AddUndo(self, () => RemoveStep(swapped, self, p, o));
                 break;
@@ -343,7 +359,9 @@ public class EffectCardScreen : IEffectCardScreen
                 break;
 
             case DomainEffectAbilityName.DirectAttackIfUnder5HP:
-                break; // CombatService lets the player be attacked while the card is in EffectCards
+                // CombatService lets one invocation attack the player while the card is in EffectCards
+                if (self != null) self.DirectAttacker = null; // played again, it is for another invocation
+                break;
 
             case DomainEffectAbilityName.LimitHandCardTo5:
                 // the owner first, the opponent once the window of the owner ends
@@ -352,7 +370,7 @@ public class EffectCardScreen : IEffectCardScreen
 
             case DomainEffectAbilityName.DivideDEFOpponentBy2:
             {
-                var halved = o.InvocationCards.ToList();
+                var halved = Affected(o).ToList();
                 AddStep(halved, self, EffectStarStep.HalveDefense);
                 AddUndo(self, () => RemoveStep(halved, self, p, o));
                 break;
@@ -364,10 +382,7 @@ public class EffectCardScreen : IEffectCardScreen
                 break;
 
             case DomainEffectAbilityName.ApplyFamilyFieldToInvocations:
-                if (p.FieldCard == null) break;
-                foreach (var invocation in p.InvocationCards)
-                    invocation.Families = EffectCardRules.WithFieldFamily(invocation, p.FieldCard.Family);
-                _abilities?.ExecuteOnFieldCardChanged(p.FieldCard, p.FieldCard, p, o);
+                RefreshFieldFamilies(p, o);
                 break;
         }
     }
@@ -453,15 +468,15 @@ public class EffectCardScreen : IEffectCardScreen
         if (!p.EffectCards.Remove(card)) return;
         p.YellowCards.Add(card);
 
-        GiveFamiliesBack(p, o);
+        RefreshFieldFamilies(p, o);
     }
 
-    /// <summary>The invocations of a side get their own families back and lose the bonus they no longer qualify for.</summary>
-    private void GiveFamiliesBack(PlayerCards p, PlayerCards o)
+    /// <summary>
+    /// Convocation au lycée came or left: the families of the invocations of its side are worked out again, and the
+    /// bonus of the field card with them. Without a field card they have their own ones already.
+    /// </summary>
+    private void RefreshFieldFamilies(PlayerCards p, PlayerCards o)
     {
-        foreach (var invocation in p.InvocationCards)
-            invocation.Families = invocation.BaseInvocationCard.BaseInvocationCardStats.Families;
-
         if (p.FieldCard != null) _abilities?.ExecuteOnFieldCardChanged(p.FieldCard, p.FieldCard, p, o);
     }
 
@@ -492,7 +507,7 @@ public class EffectCardScreen : IEffectCardScreen
                 Discard(p, discarded);
                 var everything = new List<InGameCard>();
                 everything.AddRange(p.InvocationCards);
-                everything.AddRange(o.InvocationCards);
+                everything.AddRange(Affected(o));
                 everything.AddRange(new InGameCard[] { p.FieldCard, o.FieldCard }.Where(each => each != null));
                 everything.AddRange(p.EffectCards.Where(each => !ReferenceEquals(each, self)));
                 everything.AddRange(o.EffectCards.Where(each => !ReferenceEquals(each, self)));
@@ -545,8 +560,7 @@ public class EffectCardScreen : IEffectCardScreen
             NumberCardSelection = 0, // only to look at the cards
             OnOkSingle = _ =>
             {
-                // Their only card may have been the Contre card played in reaction to this one
-                if (p.HandCards.Count == 0 || o.HandCards.Count == 0) return;
+                if (p.HandCards.Count == 0) return;
                 _dialogs.ShowMessageBox(canvas, new MessageBoxOptions
                 {
                     Title = Text(LocalizationKeys.QUESTION_TITLE),
@@ -716,7 +730,7 @@ public class EffectCardScreen : IEffectCardScreen
             BonusBackAfterCancel(gone, a, b);
             // F67: the card says « tant que cette carte y subsiste »; once it is in the bin the families go back
             if (effectSide != null && Names(gone, DomainEffectAbilityName.ApplyFamilyFieldToInvocations))
-                GiveFamiliesBack(effectSide, effectOther);
+                RefreshFieldFamilies(effectSide, effectOther);
         }
     }
 
@@ -768,7 +782,13 @@ public class EffectCardScreen : IEffectCardScreen
 
     private static void ChangeSide(InGameInvocationCard invocation, PlayerCards from, PlayerCards to)
     {
+        // Leaving a board clears what the card is by itself; it keeps it on the other one, where only what depends on
+        // the board (field card, other invocations, hand) is worked out again
+        var (ownStars, attackDivisor, defenseDivisor) = (invocation.OwnStars, invocation.AttackDivisor, invocation.DefenseDivisor);
+        var steps = invocation.EffectSteps.ToList();
         from.InvocationCards.Remove(invocation);
+        (invocation.OwnStars, invocation.AttackDivisor, invocation.DefenseDivisor) = (ownStars, attackDivisor, defenseDivisor);
+        invocation.EffectSteps.AddRange(steps);
         to.InvocationCards.Add(invocation);
         invocation.UnblockAttack(); // after the board: changing side is not a summon (Cicatrice maudite)
         invocation.ResetNewTurn();
@@ -835,13 +855,16 @@ public class EffectCardScreen : IEffectCardScreen
     private void Choose(object canvas, LocalizationKeys title, IEnumerable<InGameCard> cards, System.Action<InGameCard> chosen) =>
         Choose(canvas, Text(title), cards, chosen);
 
-    /// <summary>A choice window of one card, OK only.</summary>
+    /// <summary>A choice window of one card, OK only. Without a card to choose there is no window: nothing could close it.</summary>
     private void Choose(object canvas, string title, IEnumerable<InGameCard> cards, System.Action<InGameCard> chosen)
     {
+        var offered = cards.Cast<object>().ToList();
+        if (offered.Count == 0) return;
+
         _dialogs.ShowCardSelector(canvas, new CardSelectorOptions
         {
             Title = title,
-            Cards = cards.Cast<object>().ToList(),
+            Cards = offered,
             ShowOkButton = true,
             NumberCardSelection = 1,
             OnOkSingle = card =>

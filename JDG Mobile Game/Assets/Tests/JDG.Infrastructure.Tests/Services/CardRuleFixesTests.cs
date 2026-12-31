@@ -69,7 +69,7 @@ namespace JDG.Infrastructure.Tests.Services
         {
             var card = Card(3f, 2f, CardFamily.Comics);
 
-            CollectionAssert.AreEqual(new[] { CardFamily.Comics, CardFamily.Japan }, EffectCardRules.WithFieldFamily(card, CardFamily.Japan));
+            CollectionAssert.AreEqual(new[] { CardFamily.Comics, CardFamily.Japan }, EffectCardRules.WithFieldFamily(card.Families, CardFamily.Japan));
         }
 
         [Test]
@@ -77,7 +77,7 @@ namespace JDG.Infrastructure.Tests.Services
         {
             var card = Card(3f, 2f, CardFamily.Comics, CardFamily.Japan);
 
-            CollectionAssert.AreEqual(new[] { CardFamily.Comics, CardFamily.Japan }, EffectCardRules.WithFieldFamily(card, CardFamily.Comics));
+            CollectionAssert.AreEqual(new[] { CardFamily.Comics, CardFamily.Japan }, EffectCardRules.WithFieldFamily(card.Families, CardFamily.Comics));
         }
 
         [Test]
@@ -85,7 +85,7 @@ namespace JDG.Infrastructure.Tests.Services
         {
             var card = Card(3f, 2f);
 
-            CollectionAssert.AreEqual(new[] { CardFamily.Japan }, EffectCardRules.WithFieldFamily(card, CardFamily.Japan));
+            CollectionAssert.AreEqual(new[] { CardFamily.Japan }, EffectCardRules.WithFieldFamily(card.Families, CardFamily.Japan));
         }
     }
 }

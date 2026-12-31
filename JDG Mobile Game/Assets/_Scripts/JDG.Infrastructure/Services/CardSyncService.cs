@@ -1,7 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
 using JDG.Application.Cards;
-using JDG.Application.Repositories;
 using JDG.Application.Services;
 using JDG.Domain.Entities;
 using JDG.Domain.Enums;
@@ -15,7 +14,6 @@ namespace JDG.Infrastructure.Services
     ///
     /// Phase 141: Fixes the equipment ability sync issue where domain Card modifications
     /// were lost because ConvertToCard() created a disconnected temporary Card.
-    /// Phase 143: Added bulk sync for modern abilities that modify cards via IPlayerRepository.
     /// Phase 166: Simplified - uses domain enums directly (legacy enum conversion removed).
     ///
     /// This service maintains a mapping between domain Cards and their originating
@@ -23,18 +21,11 @@ namespace JDG.Infrastructure.Services
     /// </summary>
     public class CardSyncService : ICardSyncService
     {
-        private readonly IPlayerRepository _playerRepository;
-
         /// <summary>
         /// Maps domain Card.Id to the originating InGameInvocationCard.
         /// </summary>
         private readonly Dictionary<CardId, InGameInvocationCard> _cardMappings =
             new Dictionary<CardId, InGameInvocationCard>();
-
-        public CardSyncService(IPlayerRepository playerRepository)
-        {
-            _playerRepository = playerRepository;
-        }
 
         /// <summary>
         /// Creates a domain Card linked to an InGameInvocationCard for ability execution.
@@ -143,74 +134,6 @@ namespace JDG.Infrastructure.Services
             if (domainCard != null)
             {
                 _cardMappings.Remove(domainCard.Id);
-            }
-        }
-
-        /// <summary>
-        /// Syncs all field cards from the player repository back to InGameInvocationCards.
-        /// Phase 143: Matches cards by Title since CardId differs between domain and presentation.
-        /// Phase 166: Simplified - Families are already domain CardFamily[], assign directly.
-        /// </summary>
-        public void SyncAllFieldCards(PlayerId playerId, IPlayerCardCollection playerCards)
-        {
-            if (playerCards == null)
-            {
-                UnityEngine.Debug.LogWarning("[CardSyncService] SyncAllFieldCards skipped: playerCards is null");
-                return;
-            }
-            if (_playerRepository == null)
-            {
-                UnityEngine.Debug.LogWarning("[CardSyncService] SyncAllFieldCards skipped: _playerRepository is null");
-                return;
-            }
-
-            var player = _playerRepository.GetPlayer(playerId);
-            if (player == null)
-            {
-                UnityEngine.Debug.LogWarning($"[CardSyncService] SyncAllFieldCards skipped: player not found for {playerId}");
-                return;
-            }
-
-            foreach (var inGameCard in playerCards.InvocationCards)
-            {
-                if (inGameCard is not InGameInvocationCard concreteCard)
-                    continue;
-
-                var domainCard = player.Field.FirstOrDefault(c => c.Title == concreteCard.Title);
-                if (domainCard == null)
-                    continue;
-
-                if (domainCard.Stats.HasValue)
-                {
-                    concreteCard.Attack = domainCard.Stats.Value.Attack;
-                    concreteCard.Defense = domainCard.Stats.Value.Defense;
-                }
-
-                if (concreteCard.CancelEffect != domainCard.CancelEffect)
-                {
-                    concreteCard.CancelEffect = domainCard.CancelEffect;
-                }
-
-                concreteCard.CanDirectAttack = domainCard.CanDirectAttack;
-                concreteCard.CantBeAttack = domainCard.CantBeAttacked;
-
-                // Phase 166: Families are already domain CardFamily[], assign directly
-                if (domainCard.Families != null && domainCard.Families.Count > 0)
-                {
-                    concreteCard.Families = domainCard.Families.ToArray();
-                }
-
-                concreteCard.TimesRevived = domainCard.TimesRevived;
-                concreteCard.BonusAttacks = domainCard.BonusAttacks;
-
-                if (domainCard.AttackBlocked)
-                {
-                    concreteCard.BlockAttack();
-                }
-                else
-                {
-                    concreteCard.UnblockAttack();
-                }
             }
         }
     }

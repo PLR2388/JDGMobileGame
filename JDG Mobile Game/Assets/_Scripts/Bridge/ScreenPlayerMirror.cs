@@ -183,7 +183,7 @@ namespace JDG.Bridge
 
         /// <summary>
         /// The domain card of a screen card, created once. Its owner and, for an invocation, its current state
-        /// are refreshed at every read, so that CardSyncService.SyncAllFieldCards writes back the same values.
+        /// are refreshed at every read.
         /// </summary>
         private DomainCard Link(InGameCard screen, CardOwner owner)
         {

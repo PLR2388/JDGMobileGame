@@ -1824,6 +1824,153 @@ namespace JDG.Infrastructure.Tests.Services
             CollectionAssert.Contains(_game.YellowBin(1), Voisin);
         }
 
+        // ---- found on 2026-12-31: a card that can no longer act, and what a change of side keeps -------------------
+
+        private void AssertStars(int player, string title, float attack, float defence, string when = null) =>
+            Assert.AreEqual((attack, defence), (_game.AttackOf(player, title), _game.DefenseOf(player, title)), title + " of player " + player + " " + when);
+
+        [TestCase("Feuille")]
+        [TestCase("Croisement des effluves")]
+        public void AnEffectCardWhoseCostCanNoLongerBePaid_IsNotPlayedAndCostsNothing(string effect)
+        {
+            const string Claquement = "Claquement de doigts";
+            _game.Start(Of(effect, Claquement, Jdg), Of("Mauvaise traduction"));
+            Board(1, Jdg);
+            foreach (var title in _game.Hand(1).Except(Of(effect, Claquement)).ToList()) ToThePile(1, title);
+            var pile = _game.Pile(1);
+
+            PutDown(effect);
+            Play("Mauvaise traduction");
+            Play(Claquement);
+
+            CollectionAssert.IsEmpty(_game.Shown.Where(line => line.EndsWith(": []")), "nothing can be chosen in this window: it cannot be closed");
+            CollectionAssert.AreEqual(Of(effect), _game.Hand(1));
+            CollectionAssert.IsEmpty(_game.EffectCards(1));
+            CollectionAssert.AreEqual(Of(Jdg), _game.Invocations(1));
+            CollectionAssert.AreEqual(pile, _game.Pile(1));
+        }
+
+        [Test]
+        public void AnEffectCardOnTheHandOfTheOpponent_WhoseLastCardWasTheContre_IsNotPlayed()
+        {
+            const string Passage = "Passage secret dans le mur du voisin";
+            _game.Start(Of(Passage, "Claquement de doigts"), Of("Mauvaise traduction"));
+            foreach (var title in _game.Hand(2).Where(each => each != "Mauvaise traduction").ToList()) ToThePile(2, title);
+
+            PutDown(Passage);
+            Play("Mauvaise traduction");
+            Play("Claquement de doigts");
+
+            CollectionAssert.IsEmpty(_game.Shown);
+            CollectionAssert.Contains(_game.Hand(1), Passage);
+            CollectionAssert.IsEmpty(_game.EffectCards(1));
+        }
+
+        [Test]
+        public void AnInvocationThatChangesSide_LeavesTheTwinOfItsNewBoardAsItWas()
+        {
+            StartTurnThree(Of(Seb, "Hypno-boobs", Karim), Of(Seb, "Salut métalleux"));
+            Board(1, Seb, Karim);
+            Assert.IsTrue(_game.Equip("Hypno-boobs", 1, Seb));
+            Board(2, Seb);
+
+            DeclareAttack(Karim, Seb);
+            Play("Salut métalleux");
+
+            CollectionAssert.AreEquivalent(Of(Seb, Karim), _game.Invocations(2));
+            Assert.IsTrue(OnBoard(1, Seb).CantBeAttack, "the one that wears Hypno-boobs");
+            Assert.IsFalse(OnBoard(2, Seb).CantBeAttack, "the bare one");
+        }
+
+        [Test]
+        public void TheStarsDaffyEarned_StayWithHimOnTheOtherBoardAndBackHome()
+        {
+            StartTurnThree(Of("Le Hard Corner", Seb, "Daffy"), Of(Karim, "Salut métalleux"));
+            PutDown("Le Hard Corner");
+            Board(1, Seb);
+            PutDown("Daffy"); // "Oui": Seb Du Grenier is sacrificed
+            Board(2, Karim);
+            AssertStars(1, "Daffy", 6f, 4f, "under Le Hard Corner");
+
+            DeclareAttack("Daffy", Karim);
+            Play("Salut métalleux");
+
+            AssertStars(2, "Daffy", 4.5f, 4.5f, "taken: no field card there");
+            _game.EndTurn();
+            _game.EndTurn();
+            AssertStars(1, "Daffy", 6f, 4f, "back home");
+        }
+
+        [Test]
+        public void AHalvedAttackAndTheStepOfAnEffectCard_StayWithTheInvocationThatChangesSide()
+        {
+            StartTurnThree(Of("Mauvais doublage", Remi), Of(Karim, "Salut métalleux"));
+            Board(1, Remi);
+            Board(2, Karim);
+            OnBoard(1, Remi).AttackDivisor = 2f; // as Koaloutre-Ornithambas once it has destroyed a field card
+            PutDown("Mauvais doublage");
+            AssertStars(1, Remi, 2f, 1.5f, "3/2 halved, then swapped");
+
+            DeclareAttack(Remi, Karim);
+            Play("Salut métalleux");
+
+            AssertStars(2, Remi, 2f, 1.5f, "taken in the turn of Mauvais doublage");
+            _game.EndTurn();
+            AssertStars(2, Remi, 1.5f, 2f, "Mauvais doublage has left");
+        }
+
+        [TestCase(Cassette, 0.25f, 0f)]
+        [TestCase("Parachute doré", 0f, 0.25f)]
+        public void TheHandCounted_IsTheOneOfThePlayerWhoControlsTheInvocation(string equipment, float attack, float defence)
+        {
+            const string Barry = "Barry Redfield"; // 2.5/2
+            void AssertCounted(int holder, string when)
+            {
+                Assert.AreNotEqual(_game.Hand(1).Length, _game.Hand(2).Length, "setup: the two hands cannot be told apart");
+                var held = _game.Hand(holder).Length;
+                AssertStars(holder, Barry, 2.5f + attack * held, 2f + defence * held, when);
+            }
+
+            StartTurnThree(Of(Barry, equipment), Of(Karim, "Salut métalleux"));
+            Board(1, Barry);
+            Assert.IsTrue(_game.Equip(equipment, 1, Barry));
+            Board(2, Karim);
+            ToThePile(1, _game.Hand(1).First());
+            ToThePile(1, _game.Hand(1).First());
+            DeclareAttack(Barry, Karim);
+            Play("Salut métalleux");
+
+            AssertCounted(2, "taken");
+            _game.EndTurn();
+            AssertCounted(2, "after the draw of the new holder");
+            foreach (var title in _game.Hand(2).Take(3)) Bury(2, title);
+            AssertCounted(2, "after three discards of the new holder");
+            _game.EndTurn();
+            AssertCounted(1, "back home");
+        }
+
+        [Test]
+        public void TheFamilyOfConvocationAuLycee_DoesNotStayOnAnInvocationThatLeftItsBoard()
+        {
+            StartTurnThree(Of("Le Hard Corner", "Convocation au lycée", Jdg), Of(Karim, "Salut métalleux"));
+            PutDown("Le Hard Corner");
+            Board(1, Jdg);
+            var own = _game.FamiliesOf(1, Jdg);
+            PutDown("Convocation au lycée");
+            Board(2, Karim);
+            AssertStars(1, Jdg, 4.5f, 2.5f, "HardCorner by Convocation au lycée");
+
+            DeclareAttack(Jdg, Karim);
+            Play("Salut métalleux");
+            CollectionAssert.AreEqual(own, _game.FamiliesOf(2, Jdg));
+
+            _game.Say(false); // Convocation au lycée is not kept
+            _game.EndTurn();
+            _game.EndTurn();
+            CollectionAssert.AreEqual(own, _game.FamiliesOf(1, Jdg));
+            AssertStars(1, Jdg, 3f, 3f, "back home, without Convocation au lycée");
+        }
+
         // ---- the game ---------------------------------------------------------------------------------------------
 
         private static string[] Of(params string[] titles) => titles;

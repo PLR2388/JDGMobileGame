@@ -291,9 +291,9 @@ namespace JDG.Application.Tests.Abilities.Scenarios
         #region ChangeByNameFieldAbility Tests
 
         [Test]
-        public void ChangeByNameField_AddsNewFamilyToSpecificCard()
+        public void ChangeByNameField_ReplacesTheFamilyOfSpecificCard()
         {
-            // Arrange - Change "Patron Infogrames" to add Developer family
+            // Arrange - "Patron Infogrames" becomes a Developer
             var ability = _fieldFactory.CreateChangeByName("Patron Infogrames", CardFamily.Developer);
 
             var patronCard = TestCardFactory.CreateInvocation("Patron Infogrames", 4, 3, CardFamily.HardCorner);
@@ -311,6 +311,7 @@ namespace JDG.Application.Tests.Abilities.Scenarios
 
             // Assert
             AssertAbilitySuccess(result, "Developer");
+            CollectionAssert.AreEqual(new[] { CardFamily.Developer }, patronCard.Families);
         }
 
         [Test]

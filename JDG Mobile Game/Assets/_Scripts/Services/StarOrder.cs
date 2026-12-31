@@ -1,5 +1,7 @@
 using System;
+using System.Linq;
 using JDG.Application.Abilities;
+using JDG.Application.Abilities.Implementations;
 using JDG.Application.Services;
 using JDG.Domain;
 using JDG.Domain.Enums;
@@ -53,7 +55,8 @@ namespace Services
                 var linked = _cardSyncService.CreateLinkedCard(card);
                 if (linked != null)
                 {
-                    var context = CreateEquipmentContext(equipment, card.CardOwner);
+                    // the hand counted is the one of the player who controls the invocation, not of its owner
+                    var context = CreateEquipmentContext(equipment, card.IsControlled ? card.CardOwner.Opponent() : card.CardOwner);
                     context.TargetCard = linked;
                     Execute(equipment, AbilityTrigger.OnEquip, context);
                     // the abilities that follow the hand are asked at once, with the hand as it is now
@@ -68,6 +71,31 @@ namespace Services
                 (a, d) = (card.Attack, card.Defense);
             }
 
+            (a, d) = AfterEffectCards(card, a, d);
+
+            // step 6, the CONTRE cards: none of them changes stars
+
+            // F69: a card that takes more stars than an invocation has leaves it at 0, never below
+            // (GivenAttack and GivenDefense above are worked out before this clamp)
+            card.Attack = Math.Max(0f, a);
+            card.Defense = Math.Max(0f, d);
+        }
+
+        /// <summary>
+        /// The stars the card will have once one more card has left the hand its equipment counts (Cassette VHS, Parachute doré).
+        /// </summary>
+        public static (float Attack, float Defense) WithOneCardLessInHand(InGameInvocationCard card)
+        {
+            var perCard = card.EquipmentCard?.ModernEquipmentAbilities?.OfType<HandBasedStatsEquipmentAbility>().FirstOrDefault();
+            if (perCard == null) return (card.Attack, card.Defense);
+
+            var (attack, defense) = AfterEffectCards(card, perCard.AttackPerCard, perCard.DefensePerCard);
+            return (card.Attack - attack, card.Defense - defense);
+        }
+
+        /// <summary>Step 5: what the effect cards make of these stars, in the order they were played.</summary>
+        private static (float Attack, float Defense) AfterEffectCards(InGameInvocationCard card, float a, float d)
+        {
             foreach (var (_, step) in card.EffectSteps)
             {
                 switch (step)
@@ -81,18 +109,13 @@ namespace Services
                 }
             }
 
-            // step 6, the CONTRE cards: none of them changes stars
-
-            // F69: a card that takes more stars than an invocation has leaves it at 0, never below
-            // (GivenAttack and GivenDefense above are worked out before this clamp)
-            card.Attack = Math.Max(0f, a);
-            card.Defense = Math.Max(0f, d);
+            return (a, d);
         }
 
         /// <summary>The context the adapter builds for the abilities of an equipment card.</summary>
         private static AbilityContext CreateEquipmentContext(InGameEquipmentCard equipment, CardOwner owner)
         {
-            var opponent = owner == CardOwner.Player1 ? CardOwner.Player2 : CardOwner.Player1;
+            var opponent = owner.Opponent();
             var source = DomainCard.CreateEquipment(
                 CardId.New(),
                 equipment.Title ?? "Unknown",

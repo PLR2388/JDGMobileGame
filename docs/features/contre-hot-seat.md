@@ -29,6 +29,7 @@ The invocation, effect, equipment and field components announce the card through
 | Crotte de nez | same, after the loss of life |
 | Le cancer, Clochette, Mauvaise traduction, Injonction, Slime | the card is not put down, does nothing, and does not count as played this turn |
 | The phase, the turn or the game ended meanwhile | the card stays in the hand |
+| The condition or the cost of an effect card can no longer be met (Feuille, once Claquement de doigts was the last card to discard) | the card stays in the hand, nothing is paid (since 2026-12-31) |
 
 `CardPlayedEvent` is published only for a card that was really put down. A card that cannot be put down is refused with its usual warning, and no window opens.
 
@@ -71,7 +72,7 @@ Every card was checked by comparing its text with the code, and since 2026-12-28
 | Hitbox buguée | attack declared | attack cancelled, the opponent loses the ATK of the attacker | no | reading, test |
 | Revers du droit | attack declared | attack cancelled; the attacker receives an attack of twice its own ATK: destroyed when that is at least its DEF, and its player then loses the difference. It works on an invocation that no invocation can attack or destroy (Jean-Louis La Chaussette, Hypno-boobs): it is the effect of a Contre card. Turbo Cradozaure saves as usual (settled by the owner on 2026-12-30) | no | reading, test |
 | Étouffé sous les jeux de merde | attack declared | a hand card is discarded, the attacker is destroyed, attack cancelled | the discard | reading, test |
-| Salut métalleux | attack declared | attack cancelled; with a free slot the attacker changes side until the end of the next turn of its new holder, who can attack with it | no | reading, test |
+| Salut métalleux | attack declared | attack cancelled; with a free slot the attacker changes side until the end of the next turn of its new holder, who can attack with it. It keeps what it is by itself (the stars it earned or halved, what the effect cards of the turn did to them); the field card, the other invocations and the hand counted are those of its new side | no | reading, test |
 | Kenavo ! | attack declared | one invocation makes a normal attack first. It must be allowed to attack: any block counts (Cicatrice maudite, Starlight Unicorn, Écran de fin nul, Maniabilité pourrie), not the attacks already made. Its targets are those of a normal attack, the player included where the rules allow it. The suspended attack is cancelled only if its attacker leaves the board (settled by the owner on 2026-12-30). On Patate, her player chooses which invocation protects her (settled by the owner on 2026-12-30/31) | the fighter, then the target; the protector, by the other player | reading, test |
 | Le cancer | card played (invocation); special summon by another card, a Contre card included, in the turn of either (settled by the owner on 2026-12-30/31) | the invocation being played, or just put on the board, goes to its owner's yellow bin | no | reading, test |
 | Clochette de 10 grammes | card played (invocation with a bonus effect: one that acts when the card arrives or while it is on the board, even a drawback; a condition to invoke the card or to keep it on the board is not one, settled by the owner on 2026-12-30) | the invocation being played goes to its owner's yellow bin | no | reading, test |
@@ -128,7 +129,7 @@ The first five were listed as untested in September. None has been tested since;
 |---|---|
 | The turn ends while a window is open | handled: the window closes, a held Contre stays in the hand, a declared attack is dropped, a card being played stays in the hand |
 | The Contre kills a card | handled: the other player, when the card is theirs, may answer once the window closes (since 2026-12-31); its own player may not |
-| The Contre is the last card of the hand | handled: the effect card that looks at the opponent's hand stops there when that hand is now empty; before 2026-12-23 it would have asked for a card forever |
+| The Contre is the last card of the hand | handled: an effect card that needs a card of that hand stays in the hand of its player (since 2026-12-31): the one that looks at the opponent's hand, or Feuille and Croisement des effluves when the last card to discard was the Contre |
 | The scene is left with a window open | handled: the services of the scene stop listening, the gate included since 2026-12-23 |
 | A Contre with no valid target closes the window | unchanged: the card goes back to the hand, and the player waits for the next trigger. To confirm in play |
 | The card that died left the yellow bin by itself (Jean-Marc Soul) | handled: Repop finds nothing and goes back to the hand |

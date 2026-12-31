@@ -664,12 +664,12 @@ namespace JDG.Infrastructure.Tests.Services
         public void TwoCardsSacrificed_AreToldTogether_BeforeTheQuestionOfTheCard()
         {
             _game.Start(Of(Koaloutre, Texas, Karim, "Le grenier"), Of());
+            Cards(1).FieldCard = (InGameFieldCard)Take(1, "Le grenier");
             foreach (var title in Of(Texas, Karim))
             {
                 Board(1, title);
                 Invocation(1, title).Families = new[] { JDG.Domain.Enums.CardFamily.Japan };
             }
-            Cards(1).FieldCard = (InGameFieldCard)Take(1, "Le grenier");
             _game.Say(false);
 
             PutDown(Koaloutre);
@@ -997,6 +997,157 @@ namespace JDG.Infrastructure.Tests.Services
             Cards(1).FieldCard = null;
 
             CollectionAssert.AreEquivalent(own, _game.FamiliesOf(1, Seb));
+        }
+
+        // ---- 11. found on 2026-12-31 by comparing the texts with the game -----------------------------------------
+
+        private const string Mecha = "Mecha-Granolax"; // 5/4
+        private const string Bruitages = "Jean-Michel Bruitages"; // 3/2.5
+        private const string Studio = "Studio de développement";
+
+        private (float, float) StarsOf(int player, string title) => (_game.AttackOf(player, title), _game.DefenseOf(player, title));
+
+        [Test]
+        public void DemiPizza_NeedsAnInvocationOfThreeStarsOnceItHasLeftTheHand()
+        {
+            _game.Start(Of("Demi-pizza", "Cassette VHS", Karim, Seb), Of());
+            Board(1, Karim);
+            Equip("Cassette VHS", 1, Karim);
+            while (Cards(1).HandCards.Count > 2) Cards(1).Deck.Add(Take(1, _game.Hand(1).First(title => title != "Demi-pizza")));
+            Assert.AreEqual(3f, _game.AttackOf(1, Karim), "setup: 2.5 and the two cards of the hand");
+
+            _game.PutDown("Demi-pizza");
+
+            CollectionAssert.IsEmpty(_game.Shown.Where(line => line.EndsWith(": []")), "nothing can be chosen in this window: it cannot be closed");
+            CollectionAssert.Contains(_game.Hand(1), "Demi-pizza");
+
+            Cards(1).HandCards.Add(Take(1, Seb));
+            PutDown("Demi-pizza");
+            CollectionAssert.Contains(_game.YellowBin(1), Karim, "3 stars are left once Demi-pizza is on the board");
+        }
+
+        [Test]
+        public void TwoInvocationsOfTheSameTitleOnABoard_KeepTheirOwnStars()
+        {
+            _game.Start(Of(Youtube, Seb, "Cassette VHS", "Bolossage gratuit"), Of(Seb));
+            Board(1, Seb);
+            Board(2, Seb);
+            Equip("Cassette VHS", 1, Seb);
+            PutDown(Youtube);
+            var taken = Cards(1).InvocationCards.Last();
+            Assert.AreEqual((3f, 3f), (taken.Attack, taken.Defense), "setup: the one taken wears nothing");
+
+            PutDown("Bolossage gratuit");
+
+            Assert.AreEqual((3f, 3f), (taken.Attack, taken.Defense));
+            Assert.AreEqual(3f + 0.25f * _game.Hand(1).Length, Invocation(1, Seb).Attack);
+        }
+
+        [TestCase("Squalala !")]
+        [TestCase("Feuille")]
+        [TestCase(Youtube)]
+        [TestCase("Mauvais doublage")]
+        [TestCase("Quart de smiley sur la main")]
+        [TestCase("Croisement des effluves")]
+        public void AnEffectCardOfTheOpponent_DoesNothingToMechaGranolax(string effect)
+        {
+            _game.Start(Of(effect, Seb), Of(Mecha, Karim));
+            Board(1, Seb);
+            Board(2, Mecha, Karim);
+
+            PutDown(effect);
+
+            Assert.IsFalse(_game.Shown.Any(line => line.Contains(Mecha)), "offered: " + string.Join(" / ", _game.Shown));
+            CollectionAssert.Contains(_game.Invocations(2), Mecha);
+            Assert.AreEqual((5f, 4f), StarsOf(2, Mecha));
+        }
+
+        [Test]
+        public void MechaGranolaxWhoseEffectsAreCancelled_IsNoLongerImmune()
+        {
+            _game.Start(Of("Squalala !"), Of(Mecha));
+            Board(2, Mecha);
+            Invocation(2, Mecha).CancelEffect = true;
+
+            PutDown("Squalala !");
+
+            CollectionAssert.Contains(_game.YellowBin(2), Mecha);
+        }
+
+        [TestCase("Feuille")]
+        [TestCase(Youtube)]
+        [TestCase("Mauvais doublage")]
+        [TestCase("Quart de smiley sur la main")]
+        public void AnEffectCardThatCouldOnlyActOnTheMechaGranolaxOfTheOpponent_CannotBePutDown(string effect)
+        {
+            _game.Start(Of(effect), Of(Mecha));
+            Board(2, Mecha);
+
+            Assert.IsFalse(_game.CanPutDown(effect));
+        }
+
+        [Test]
+        public void TheEffectCardsOfItsOwnPlayer_StillActOnMechaGranolax()
+        {
+            _game.Start(Of("Mauvais doublage", Mecha), Of());
+            Board(1, Mecha);
+
+            PutDown("Mauvais doublage");
+
+            Assert.AreEqual((4f, 5f), StarsOf(1, Mecha));
+        }
+
+        [TestCase(true)]
+        [TestCase(false)]
+        public void StudioDeDeveloppement_MakesJeanMichelBruitagesADeveloper_AsLongAsHeStandsOnIt(bool fieldFirst)
+        {
+            const string gnouf = "David Gnouf"; // 2/2, one more star for each other Developer of the side
+            _game.Start(Of(Studio, Bruitages, gnouf), Of());
+            Board(1, gnouf);
+            if (fieldFirst) PutDown(Studio);
+            Board(1, Bruitages);
+            if (!fieldFirst) PutDown(Studio);
+
+            CollectionAssert.AreEqual(Of("Developer"), _game.FamiliesOf(1, Bruitages));
+            Assert.AreEqual((2.5f, 4f), StarsOf(1, Bruitages), "a Developer loses 0.5 attack and gains 1.5 defence there");
+            Assert.AreEqual((2.5f, 4.5f), StarsOf(1, gnouf), "the same, and one star for the other Developer");
+
+            Cards(1).FieldCard = null;
+
+            CollectionAssert.AreEqual(Of("Human"), _game.FamiliesOf(1, Bruitages));
+            Assert.AreEqual((3f, 2.5f), StarsOf(1, Bruitages));
+            Assert.AreEqual((2f, 2f), StarsOf(1, gnouf));
+        }
+
+        [Test]
+        public void StudioDeDeveloppement_WhoseEffectsAreCancelled_LeavesJeanMichelBruitagesHisFamily()
+        {
+            _game.Start(Of(Studio, Bruitages, "Filtre dégueulasse FMV"), Of());
+            Board(1, Bruitages);
+            PutDown(Studio);
+            CollectionAssert.AreEqual(Of("Developer"), _game.FamiliesOf(1, Bruitages));
+
+            PutDown("Filtre dégueulasse FMV");
+
+            CollectionAssert.AreEqual(Of("Human"), _game.FamiliesOf(1, Bruitages));
+        }
+
+        [Test]
+        public void Fatalite_LetsOneInvocationAttackThePlayer_TheOthersAttackAsUsual()
+        {
+            _game.Start(Of("Fatalité", Karim, Seb), Of(JeuPourri));
+            Board(1, Karim, Seb);
+            Board(2, JeuPourri);
+            ToTurnThree();
+            _game.Resolve<IPlayerService>().SetHealth(JDG.Domain.CardOwner.Player2, 4.5f);
+            PutDown("Fatalité");
+            CollectionAssert.AreEquivalent(Of(JeuPourri, "Player"), _game.Targets(Seb), "any invocation may be the one");
+
+            Attack(Karim, "Player");
+
+            Assert.AreEqual(2f, _game.Life(2));
+            CollectionAssert.AreEqual(Of(JeuPourri), _game.Targets(Seb));
+            CollectionAssert.AreEquivalent(Of(JeuPourri, "Player"), _game.Targets(Karim), "the one of Fatalité, were it to attack twice");
         }
     }
 }

@@ -742,7 +742,8 @@ namespace JDG.CardRules
                 _combat.Attacker = card;
                 _combat.Opponent = wanted as IInGameInvocationCard;
 
-                // GameLoop.ComputeAttack
+                // GameLoop.DeclareAttack, then ComputeAttack
+                _combat.DeclareAttack();
                 _combat.HandleAttack();
                 var self = _statuses.GetCurrentPlayerStatus();
                 var other = _statuses.GetOpponentPlayerStatus();

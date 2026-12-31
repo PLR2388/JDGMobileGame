@@ -309,12 +309,10 @@ namespace Services
                     }
                 }
 
-                // 4. F59: the bonus of the owner's field card goes to the added card alone, once. This comes before the
-                // sync of step 5, which matches the cards by title. The put-down is announced twice (the collection
-                // event and CardPlacementService): FieldBonusFrom makes the second call harmless.
-                // F64: Convocation au lycée gives the field family first; Filtre dégueulasse FMV gives no bonus at all.
-                if (EffectCardRules.GivesFieldFamily(concreteOwner))
-                    concreteAdded.Families = EffectCardRules.WithFieldFamily(concreteAdded, concreteOwner.FieldCard.Family);
+                // 4. F59: the bonus of the owner's field card goes to the added card alone, once. The put-down is announced
+                // twice (the collection event and CardPlacementService): FieldBonusFrom makes the second call harmless.
+                // F64: the families come first (the bonus reads them); Filtre dégueulasse FMV gives no bonus at all.
+                concreteAdded.Families = EffectCardRules.FamiliesOn(concreteAdded, concreteOwner, concreteOpponent);
                 if (!EffectCardRules.FieldEffectsCancelled(concreteOwner, concreteOpponent))
                     GiveFieldBonus(concreteOwner.FieldCard, concreteAdded,
                         concreteOwner.IsPlayerOne ? CardOwner.Player1 : CardOwner.Player2);
@@ -326,12 +324,8 @@ namespace Services
                     ExecuteModernAbilities(concreteAdded.ModernAbilities, AbilityTrigger.OnSummon, summonContext);
                 }
 
-                // Phase 143: Sync all field cards after ability executions
-                var ownerPlayerId = PlayerId.FromCardOwner(concreteAdded.CardOwner);
-                _cardSyncService.SyncAllFieldCards(ownerPlayerId, concreteOwner);
-
                 // 6. F60: the bonuses and flags that depend on the board are recomputed for the whole side. This comes
-                // last, after the sync of step 5. The put-down is announced twice; the second call changes nothing.
+                // last. The put-down is announced twice; the second call changes nothing.
                 _invocationCardScreen?.OnInvocationAdded(concreteAdded, concreteOwner);
             }
         }
@@ -346,6 +340,9 @@ namespace Services
             if (removedCard is InGameInvocationCard concreteRemoved)
             {
                 TakeFieldBonusBack(concreteRemoved);
+
+                // Off the board, it has its own families again (Convocation au lycée, Studio de développement)
+                concreteRemoved.Families = EffectCardRules.FamiliesOn(concreteRemoved, null, null);
 
                 // F65: no effect card acts on a card that is off the board
                 concreteRemoved.EffectSteps.Clear();
@@ -380,17 +377,9 @@ namespace Services
                 }
             }
 
-            // 1b. F64: Convocation au lycée: every invocation of the owner has the family of the field card
-            // (its own families when there is none)
-            if (EffectCardRules.HoldsFieldFamily(concreteOwner))
-            {
-                foreach (var invocation in board)
-                {
-                    invocation.Families = newFieldCard is InGameFieldCard family
-                        ? EffectCardRules.WithFieldFamily(invocation, family.Family)
-                        : invocation.BaseInvocationCard.BaseInvocationCardStats.Families;
-                }
-            }
+            // 1b. The families follow the field card (Convocation au lycée, Studio de développement)
+            foreach (var invocation in board)
+                invocation.Families = EffectCardRules.FamiliesOn(invocation, concreteOwner, opponentCards);
 
             // 2. The bonus of the new one goes to every invocation of the owner that holds none
             // (F64: none while Filtre dégueulasse FMV cancels the effects of the field cards)
@@ -403,6 +392,9 @@ namespace Services
                         GiveFieldBonus(concreteNew, invocation, owner);
                 }
             }
+
+            // 3. The bonuses that count the families of the board (David Gnouf); no card was added
+            _invocationCardScreen?.OnInvocationAdded(null, concreteOwner);
         }
 
         #endregion
@@ -438,9 +430,6 @@ namespace Services
                         ExecuteModernAbilities(concreteEffect.ModernEffectAbilities, AbilityTrigger.OnTurnStart, effectContext);
                     }
                 }
-
-                var playerId = concretePlayer.IsPlayerOne ? PlayerId.Player1 : PlayerId.Player2;
-                _cardSyncService.SyncAllFieldCards(playerId, concretePlayer);
             }
         }
 
@@ -473,9 +462,6 @@ namespace Services
                         ExecuteModernAbilities(concreteEffect.ModernEffectAbilities, AbilityTrigger.OnTurnEnd, effectContext);
                     }
                 }
-
-                var playerId = concretePlayer.IsPlayerOne ? PlayerId.Player1 : PlayerId.Player2;
-                _cardSyncService.SyncAllFieldCards(playerId, concretePlayer);
             }
         }
 
@@ -579,8 +565,7 @@ namespace Services
             IPlayerCardCollection ownerCards,
             IPlayerCardCollection opponentCards)
         {
-            if (effectCard is InGameEffectCard concreteEffect &&
-                ownerCards is PlayerCards concreteOwner)
+            if (effectCard is InGameEffectCard concreteEffect && ownerCards is PlayerCards)
             {
                 var context = CreateAbilityContext(concreteEffect, concreteEffect.CardOwner);
 
@@ -595,9 +580,6 @@ namespace Services
                         }
                     }
                 }
-
-                var playerId = PlayerId.FromCardOwner(concreteEffect.CardOwner);
-                _cardSyncService.SyncAllFieldCards(playerId, concreteOwner);
             }
         }
 

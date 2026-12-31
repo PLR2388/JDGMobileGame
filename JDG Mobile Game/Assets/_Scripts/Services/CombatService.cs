@@ -128,6 +128,15 @@ public class CombatService : ICombatService
         return _opponent.GetCurrentDefense() - _attacker.GetCurrentAttack();
     }
 
+    public void DeclareAttack()
+    {
+        if (_attacker == null || _opponent?.Title != CardNameMappings.CardNameMap[CardNames.Player]) return;
+        if (_attacker.CanDirectAttack || !_cardCollectionService.GetOpponentPlayerCards().InvocationCards.Any()) return;
+
+        var fatality = DirectAttackCardFor(_attacker, _cardCollectionService.GetCurrentPlayerCards());
+        if (fatality != null) fatality.DirectAttacker = _attacker;
+    }
+
     public void HandleAttack()
     {
         if (_attacker == null || _opponent == null)
@@ -296,7 +305,7 @@ public class CombatService : ICombatService
             }
             else
             {
-                bool shouldAddPlayer = ShouldAddPlayerToTarget(attackerCards.EffectCards, opponentHasNoInvocation);
+                bool shouldAddPlayer = opponentHasNoInvocation || DirectAttackCardFor(attacker, attackerCards) != null;
                 if (shouldAddPlayer)
                 {
                     validTargets.Add(opponentCards.Player);
@@ -685,13 +694,10 @@ public class CombatService : ICombatService
     }
 
     /// <summary>
-    /// Phase 115: Updated to use modern EnableDirectAttackEffectAbility type.
+    /// The card that lets this invocation attack the player over the invocations of the other board, or null: Fatalité
+    /// does it for « une de vos cartes INVOCATION », the first that uses it.
     /// </summary>
-    private bool ShouldAddPlayerToTarget(
-        System.Collections.ObjectModel.ObservableCollection<InGameEffectCard> effectCards,
-        bool opponentHasNoInvocation)
-    {
-        return opponentHasNoInvocation ||
-               effectCards.Any(card => card.ModernEffectAbilities.Any(ability => ability is EnableDirectAttackEffectAbility));
-    }
+    private static InGameEffectCard DirectAttackCardFor(InGameInvocationCard attacker, PlayerCards side) =>
+        side.EffectCards.FirstOrDefault(card => (card.DirectAttacker == null || ReferenceEquals(card.DirectAttacker, attacker))
+            && card.ModernEffectAbilities.OfType<EnableDirectAttackEffectAbility>().Any());
 }

@@ -323,6 +323,8 @@ namespace JDG.Application.Abilities.Implementations
         public override AbilityName Name { get; }
         public override string Description { get; }
         public override AbilityTrigger Trigger => AbilityTrigger.OnHandChange;
+        public float AttackPerCard => _attackPerCard;
+        public float DefensePerCard => _defensePerCard;
 
         public HandBasedStatsEquipmentAbility(
             IPlayerRepository playerRepository,
