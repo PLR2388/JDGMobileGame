@@ -480,7 +480,7 @@ namespace JDG.DI
                 // ============================================
                 // TutoSceneInitializer MUST be injected FIRST (before PlayerCards)
                 // to ensure tutorial decks are built when loading TutoPlayerGame directly from Editor.
-                // Without this, PlayerCards.Construct() gets empty decks and GameOver() triggers.
+                // Without this, PlayerCards.Construct() gets empty decks and nobody has a card.
                 //
                 // Phase 156: Added explicit check for tutorial scene
                 var tutoInitializers = FindObjectsByType<TutoSceneInitializer>(FindObjectsInactive.Include, FindObjectsSortMode.None);

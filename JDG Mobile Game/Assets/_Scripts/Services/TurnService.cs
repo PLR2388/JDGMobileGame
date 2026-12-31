@@ -114,6 +114,16 @@ public class TurnService : ITurnService
         _effectCardScreen.OnTurnEnd(playerCards, opponentCards, _canvas);
     }
 
+    public CardOwner? WinnerOnceThePileIsEmpty()
+    {
+        if (GetCurrentAndOpponentCards().current.Deck.Count > 0) return null;
+
+        var life = _playerStatusProvider.GetCurrentPlayerStatus().GetCurrentHealth();
+        var opponentLife = _playerStatusProvider.GetOpponentPlayerStatus().GetCurrentHealth();
+        var player = _gameStateService.CurrentPlayer.ToCardOwner();
+        return life == opponentLife ? CardOwner.NotDefined : life > opponentLife ? player : player.Opponent();
+    }
+
     private (PlayerCards current, PlayerCards opponent) GetCurrentAndOpponentCards()
     {
         var isP1Turn = _gameStateService.CurrentPlayer == PlayerId.Player1;

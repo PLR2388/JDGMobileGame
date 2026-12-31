@@ -8,7 +8,6 @@ using JDG.Domain.ValueObjects;
 using JDG.Infrastructure.Cards;
 using JDG.Infrastructure.Services;
 using UnityEngine;
-using UnityEngine.Events;
 
 /// <summary>
 /// Implementation of ICardDrawService.
@@ -49,21 +48,20 @@ public class CardDrawService : ICardDrawService
         _canvas = canvas;
     }
 
-    public void DrawCard(UnityAction onNoCard)
+    public void DrawCard()
     {
         var currentCardManager = GetCurrentPlayerCardManager();
         // Phase 135: Add null check for defensive programming
         if (currentCardManager == null)
         {
             Debug.LogError("CardDrawService: CurrentPlayerCardManager is null! Cannot draw card.");
-            onNoCard?.Invoke();
             return;
         }
 
         // F64: Filtre dégueulasse FMV cancels the field cards: no Fistiland offer, one card and no bonus draw
         if (EffectCardRules.FieldEffectsCancelled(_player1CardManager?.PlayerCards, _player2CardManager?.PlayerCards))
         {
-            currentCardManager.DrawCard(onNoCard, withFieldBonus: false);
+            currentCardManager.DrawCard(withFieldBonus: false);
             return;
         }
 
@@ -71,11 +69,11 @@ public class CardDrawService : ICardDrawService
         var family = FistilandFamily(currentCardManager.PlayerCards);
         if (family != null)
         {
-            AskFistiland(currentCardManager, family.Value, onNoCard);
+            AskFistiland(currentCardManager, family.Value);
             return;
         }
 
-        currentCardManager.DrawCard(onNoCard);
+        currentCardManager.DrawCard();
     }
 
     /// <summary>
@@ -103,7 +101,7 @@ public class CardDrawService : ICardDrawService
             .ToList();
     }
 
-    private async void AskFistiland(PlayerCardManager manager, CardFamily family, UnityAction onNoCard)
+    private async void AskFistiland(PlayerCardManager manager, CardFamily family)
     {
         try
         {
@@ -113,7 +111,7 @@ public class CardDrawService : ICardDrawService
 
             if (!yes || cards.Count == 0)
             {
-                manager.DrawCard(onNoCard);
+                manager.DrawCard();
                 return;
             }
 
@@ -132,7 +130,7 @@ public class CardDrawService : ICardDrawService
         {
             // never lose the draw of the turn
             Debug.LogException(error);
-            manager.DrawCard(onNoCard);
+            manager.DrawCard();
         }
     }
 

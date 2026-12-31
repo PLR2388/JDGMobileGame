@@ -6,7 +6,6 @@ using System.Linq;
 using System.Reflection;
 using NUnit.Framework;
 using UnityEngine;
-using UnityEngine.Events;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
 using UnityEngine.UI;
@@ -207,7 +206,7 @@ namespace JDG.Acceptance.PlayMode
 
             // R6: a draw.
             var handBefore = Items(Member(game.One.Cards, "HandCards")).Count;
-            Call(failures, drawType, draw, "DrawCard", new UnityAction(() => { }));
+            Call(failures, drawType, draw, "DrawCard");
             yield return null;
             yield return null;
             var handAfter = Items(Member(game.One.Cards, "HandCards")).Count;

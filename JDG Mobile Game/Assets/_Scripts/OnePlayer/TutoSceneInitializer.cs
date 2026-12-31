@@ -6,8 +6,7 @@ using VContainer;
 /// This fixes the issue where loading TutoPlayerGame directly from the Unity Editor
 /// (instead of through SceneLoader.GoToTutorial()) results in empty decks.
 ///
-/// When decks are empty, GameLoop.DoDraw() calls OnNoCards() which triggers GameOver()
-/// and navigates back to MainScreen after about 1 second.
+/// With empty decks the hands are empty too, and the script of the tutorial finds none of its cards.
 ///
 /// This script must run BEFORE PlayerCards.Construct() tries to access the decks.
 /// By using VContainer injection, we ensure decks are populated during the DI phase.

@@ -429,12 +429,13 @@ namespace JDG.CardRules
             Reset();
             for (var i = 0; i < 2; i++) Deal(i, made[i], filled[i], decks[i].Count);
             _gameOver = false;
+            Winner = null;
 
             // GameLoop.Draw: the turn starts, the card is drawn, the turn counts and the phase moves to Choose
             Run("Start", () =>
             {
                 _turns.OnTurnStart();
-                _draw.DrawCard(GameOver);
+                _draw.DrawCard();
                 _state.StartNewTurn();
                 _state.NextPhase();
                 return true;
@@ -568,11 +569,18 @@ namespace JDG.CardRules
                 _roundPresenter.AdaptUIToNextRound(true);
                 if (_state.CurrentPhase == JDG.Domain.Phase.End)
                 {
-                    // GameLoop.EndTurnPhase, then Draw
+                    // GameLoop.EndTheTurnOnceAnswered, then Draw
                     _turns.HandleEndTurn();
+                    Winner = _turns.WinnerOnceThePileIsEmpty();
+                    if (Winner != null)
+                    {
+                        GameOver();
+                        return true;
+                    }
+
                     _state.HandleEndTurn();
                     _turns.OnTurnStart();
-                    _draw.DrawCard(GameOver);
+                    _draw.DrawCard();
                     _state.StartNewTurn();
                     _state.NextPhase();
                 }
@@ -581,18 +589,21 @@ namespace JDG.CardRules
             });
         }
 
-        /// <summary>Presses next phase until the turn of the other player has started, at most 6 times.</summary>
+        /// <summary>Presses next phase until the turn of the other player has started, at most 6 times, or the duel is over.</summary>
         public void EndTurn()
         {
             var start = CurrentPlayer;
             for (var presses = 0; presses < 6; presses++)
             {
                 NextPhase();
-                if (CurrentPlayer != start && Phase == "Choose") return;
+                if (_gameOver || (CurrentPlayer != start && Phase == "Choose")) return;
             }
 
             throw new InvalidOperationException($"turn of player {CurrentPlayer}: not reached after 6 presses");
         }
+
+        /// <summary>Who won by the rule of the empty pile, NotDefined for a draw; null as long as that rule has not ended the duel.</summary>
+        public JDG.Domain.CardOwner? Winner { get; private set; }
 
         private void GameOver()
         {

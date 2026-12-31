@@ -68,20 +68,66 @@ namespace JDG.Acceptance.PlayMode
         }
 
         [UnityTest, Timeout(180000)]
-        public IEnumerator test_EmptyPile_NamesTheOtherPlayer()
+        public IEnumerator test_EmptyPile_TheTurnIsPlayed_ThenThePlayerWithTheMostLifeWins()
         {
             yield return EnterTwoPlayerGame();
             SpyOnTheSceneLoader();
             yield return PressNextPhaseUntil(() => PhaseAndPlayer() == ("Choose", "Player1"));
-            var cards = Resolve("ICardCollectionService");
-            var opponent = Invoke(cards, "GetOpponentPlayerCards");
+            var opponent = Invoke(Resolve("ICardCollectionService"), "GetOpponentPlayerCards");
             ((IList)opponent.GetType().GetField("Deck").GetValue(opponent)).Clear();
+            Invoke(Status("Player1"), "ChangePv", -0.5f);
 
             yield return PressNextPhaseUntil(() => PhaseAndPlayer().Item2 == "Player2");
+            yield return new WaitForSeconds(2f);
+            Assert.AreEqual(("Choose", "Player2"), PhaseAndPlayer(), "the duel ended before the turn was played");
+            Assert.AreEqual(0, OpenWindowCount());
 
-            yield return AssertGameOverBox("Joueur 1 a gagné !", "Phase de pioche");
-            Assert.AreEqual("GameOver", PhaseAndPlayer().Item1, "the turn went on behind the end of the game");
+            yield return PressNextPhaseUntil(() => PhaseAndPlayer() == ("Attack", "Player2"));
+            yield return PressNextPhaseUntil(() => PhaseAndPlayer().Item1 == "GameOver");
+            Assert.AreEqual(("GameOver", "Player2"), PhaseAndPlayer(), "the turn passed behind the end of the game");
+            yield return AssertGameOverBox("Joueur 2 a gagné !", "Phase d'attaque");
             yield return PressOk();
+        }
+
+        [UnityTest, Timeout(180000)]
+        public IEnumerator test_EmptyPile_TheDuelEndsOnceTheLastQuestionOfTheTurnIsAnswered_SameLifeIsADraw()
+        {
+            yield return EnterTwoPlayerGame();
+            SpyOnTheSceneLoader();
+            yield return PressNextPhaseUntil(() => PhaseAndPlayer() == ("Choose", "Player1"));
+            DeckOfTheCurrentPlayer().Clear();
+            LayConvocationAuLycee();
+            Invoke(Status("Player2"), "ChangePv", -0.5f);
+
+            NextPhaseButton().onClick.Invoke();
+            yield return new WaitForSeconds(1f);
+            Assert.AreEqual(("End", "Player1"), PhaseAndPlayer(), "the duel ended before the answer");
+            Assert.AreEqual(1, OpenWindowCount(), "Convocation au lycée asks alone");
+            ((Component)OpenWindows().Single()).GetComponentsInChildren<Button>().Single(button => button.name == "PositiveButton").onClick.Invoke();
+
+            yield return AssertGameOverBox("Égalité !"); // the half star paid counts
+            Assert.AreEqual(("GameOver", "Player1"), PhaseAndPlayer());
+            yield return PressOk();
+        }
+
+        [UnityTest, Timeout(180000)]
+        public IEnumerator test_ACardBackOnTheEmptyPile_DelaysTheEndOfTheDuel()
+        {
+            yield return EnterTwoPlayerGame();
+            SpyOnTheSceneLoader();
+            yield return PressNextPhaseUntil(() => PhaseAndPlayer() == ("Choose", "Player1"));
+            var deck = DeckOfTheCurrentPlayer();
+            var last = deck[0];
+            deck.Clear();
+            deck.Add(last);
+
+            yield return PressNextPhaseUntil(() => PhaseAndPlayer() == ("Choose", "Player2"));
+            yield return PressNextPhaseUntil(() => PhaseAndPlayer() == ("Choose", "Player1"));
+            Assert.AreEqual(0, deck.Count, "setup: the card is not drawn");
+            Assert.AreEqual(0, OpenWindowCount());
+
+            yield return PressNextPhaseUntil(() => PhaseAndPlayer().Item1 == "GameOver");
+            yield return AssertGameOverBox("Égalité !", "Phase d'attaque");
         }
 
         [UnityTest, Timeout(180000)]
@@ -152,11 +198,7 @@ namespace JDG.Acceptance.PlayMode
             yield return EnterTwoPlayerGame();
             SpyOnTheSceneLoader();
             yield return PressNextPhaseUntil(() => PhaseAndPlayer() == ("Choose", "Player1"));
-            // Convocation au lycée asks for half a star at the end of the turn of its owner
-            var cards = Invoke(Resolve("ICardCollectionService"), "GetCurrentPlayerCards");
-            var effects = cards.GetType().GetProperty("EffectCards")?.GetValue(cards) ?? cards.GetType().GetField("EffectCards").GetValue(cards);
-            ((IList)effects).Add(Invoke(Resolve("JDG.Application.Services.ICardFactory"), "CreateEffectCard",
-                Asset("Convocation au lycée"), Owner("Player1")));
+            LayConvocationAuLycee();
             Invoke(Status("Player1"), "ChangePv", -29.5f);
             NextPhaseButton().onClick.Invoke();
             yield return new WaitForSeconds(1f);
@@ -607,6 +649,15 @@ namespace JDG.Acceptance.PlayMode
             var viewport = list.viewport != null ? list.viewport : (RectTransform)list.transform;
             var middle = viewport.InverseTransformPoint(card.TransformPoint(card.rect.center)).x;
             return middle >= viewport.rect.xMin && middle <= viewport.rect.xMax;
+        }
+
+        /// <summary>On the board of player one, whose turn it is: it asks for half a star at the end of the turn of its owner.</summary>
+        private void LayConvocationAuLycee()
+        {
+            var cards = Invoke(Resolve("ICardCollectionService"), "GetCurrentPlayerCards");
+            var effects = cards.GetType().GetProperty("EffectCards")?.GetValue(cards) ?? cards.GetType().GetField("EffectCards").GetValue(cards);
+            ((IList)effects).Add(Invoke(Resolve("JDG.Application.Services.ICardFactory"), "CreateEffectCard",
+                Asset("Convocation au lycée"), Owner("Player1")));
         }
 
         private void SpyOnTheSceneLoader()

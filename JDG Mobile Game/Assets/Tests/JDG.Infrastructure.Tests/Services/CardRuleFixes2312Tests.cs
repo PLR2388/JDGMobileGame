@@ -1599,5 +1599,81 @@ namespace JDG.Infrastructure.Tests.Services
             StringAssert.StartsWith("window", shown);
             CollectionAssert.IsEmpty(top.Where(title => !shown.Contains(title)), shown);
         }
+
+        // ---- 13. the last card of the pile (rule sheet) -----------------------------------------------------------
+
+        private void Lives(float one, float two)
+        {
+            _game.Resolve<IPlayerService>().SetHealth(JDG.Domain.CardOwner.Player1, one);
+            _game.Resolve<IPlayerService>().SetHealth(JDG.Domain.CardOwner.Player2, two);
+        }
+
+        [TestCase(12f, 11.5f, JDG.Domain.CardOwner.Player1)]
+        [TestCase(11.5f, 12f, JDG.Domain.CardOwner.Player2)]
+        [TestCase(12f, 12f, JDG.Domain.CardOwner.NotDefined)]
+        public void EmptyPile_TheDuelEndsWithTheTurn_ForThePlayerWithTheMostLife(float one, float two, JDG.Domain.CardOwner winner)
+        {
+            _game.Start(Of(), Of());
+            Lives(one, two);
+            Cards(1).Deck.Clear();
+
+            _game.EndTurn();
+
+            Assert.AreEqual("GameOver", _game.Phase);
+            Assert.AreEqual(1, _game.CurrentPlayer, "the turn of the other player started");
+            Assert.AreEqual(winner, _game.Winner);
+        }
+
+        [Test]
+        public void EmptyPileAtTheStartOfATurn_NothingIsDrawn_AndTheTurnIsPlayed()
+        {
+            _game.Start(Of(), Of(Karim));
+            Lives(10f, 20f);
+            Cards(2).Deck.Clear();
+            var hand = _game.Hand(2);
+
+            _game.EndTurn();
+
+            Assert.AreEqual((2, "Choose"), (_game.CurrentPlayer, _game.Phase));
+            CollectionAssert.AreEqual(hand, _game.Hand(2));
+            PutDown(Karim);
+
+            _game.EndTurn();
+
+            Assert.AreEqual("GameOver", _game.Phase);
+            Assert.AreEqual(JDG.Domain.CardOwner.Player2, _game.Winner);
+        }
+
+        [Test]
+        public void ACardBackOnThePile_DelaysTheEndOfTheDuelToTheTurnWhereItIsDrawn()
+        {
+            _game.Start(Of(Karim), Of());
+            Cards(1).Deck.Clear();
+            Cards(1).Deck.Add(Take(1, Karim)); // Steelbook vide
+
+            _game.EndTurn();
+            Assert.AreEqual((2, "Choose"), (_game.CurrentPlayer, _game.Phase));
+            _game.EndTurn();
+            Assert.AreEqual((1, "Choose"), (_game.CurrentPlayer, _game.Phase));
+            CollectionAssert.Contains(_game.Hand(1), Karim);
+
+            _game.EndTurn();
+            Assert.AreEqual("GameOver", _game.Phase);
+        }
+
+        [Test]
+        public void TheLastCardFetchedWhenTheTurnEnds_EndsTheDuelWithThatTurn()
+        {
+            _game.Start(Of("Papy Grenier", "La Mort"), Of());
+            Board(1, "Papy Grenier");
+            var last = Take(1, "La Mort");
+            Cards(1).Deck.Clear();
+            Cards(1).Deck.Add(last);
+
+            _game.EndTurn(); // Papy Grenier leaves, and La Mort goes from the pile to the hand
+
+            CollectionAssert.Contains(_game.Hand(1), "La Mort", string.Join("\n", _game.Shown));
+            Assert.AreEqual((1, "GameOver"), (_game.CurrentPlayer, _game.Phase));
+        }
     }
 }

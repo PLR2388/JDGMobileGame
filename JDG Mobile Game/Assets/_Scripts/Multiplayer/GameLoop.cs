@@ -553,6 +553,12 @@ public class GameLoop : MonoBehaviour
         HandlePlayerDeath();
         if (_isGameOverTriggered) yield break;
 
+        if (_turnService.WinnerOnceThePileIsEmpty() is { } winner)
+        {
+            GameOver(winner);
+            yield break;
+        }
+
         _roundDisplayService.AdaptUIToPhaseIdInNextRound(true);
         _gameStateService.HandleEndTurn();
         Draw();
@@ -614,7 +620,7 @@ public class GameLoop : MonoBehaviour
     private void GameOver(CardOwner winner)
     {
         // Phase 158: Guard against duplicate GameOver calls (can come from multiple sources:
-        // HandlePlayerDeath(), OnNoCards() callback, GameOverEvent, etc.)
+        // HandlePlayerDeath(), the empty pile, GameOverEvent, etc.)
         if (_isGameOverTriggered)
         {
 #if UNITY_EDITOR
@@ -883,8 +889,6 @@ public class GameLoop : MonoBehaviour
     protected void Draw()
     {
         DoDraw();
-        // The empty pile ended the game: no turn starts behind the result
-        if (_isGameOverTriggered) return;
         _gameStateService.StartNewTurn();
         _gameStateService.NextPhase();
 
@@ -904,13 +908,8 @@ public class GameLoop : MonoBehaviour
         // Phase 17-18: Use ITurnService instead of CardManager.Instance
         _turnService.OnTurnStart();
 
-        void OnNoCards()
-        {
-            GameOver(Opponent(_gameStateService.CurrentPlayer.ToCardOwner()));
-        }
-
         // Phase 17-18: Use ICardDrawService instead of CardManager.Instance
-        _cardDrawService.DrawCard(OnNoCards);
+        _cardDrawService.DrawCard();
     }
 
     /// <summary>

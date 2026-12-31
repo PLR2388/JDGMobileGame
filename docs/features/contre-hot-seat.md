@@ -36,6 +36,7 @@ The invocation, effect, equipment and field components announce the card through
 ### Turn flow
 
 - **One rule for the board touch and the next-phase button:** `GameLoop.RefreshTurnFlow` turns both off while a window is open, the overlay is up, the target selector is open or the defender chooses a protector (Patate, in an attack). Nothing else in `GameLoop` toggles them.
+- **The duel ends on an empty pile after the last window of the turn** (rule sheet, official FAQ 2018): `GameLoop.EndTheTurnOnceAnswered` asks `ITurnService.WinnerOnceThePileIsEmpty` once Le triple dwa, the cards that cannot stay and the questions of the end of the turn are over. A card that Steelbook vide puts back on that pile delays the end.
 - **Android Back does nothing under the overlay:** the pause menu would open behind it.
 - **Touch comes back with "Continuer":** `ContreReactionPromptPresenter` publishes `ContreHandoffEndedEvent` when it hides the overlay.
 - **Who is offered a reaction:** `ContreTriggerRouter` offers what the active player does to the other one, in the Choose and Attack phases. What a Contre card does to the player who did not play it is offered to that player, whoever's turn it is and to any depth (settled by the owner on 2026-12-30/31). `ContreReactionWindowService` tells the two apart: while a window is open, the player it asks acts only through a Contre card.

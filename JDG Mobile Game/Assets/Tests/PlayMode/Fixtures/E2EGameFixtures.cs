@@ -71,7 +71,7 @@ namespace JDG.PlayMode.Tests.Fixtures
 
         /// <summary>
         /// Creates a game configuration for testing deck depletion.
-        /// One player has a very small deck to trigger empty deck loss condition.
+        /// One player has a very small deck: the duel ends with the turn that finds it empty.
         /// </summary>
         public static E2EGameConfig DeckDepletionGame()
         {

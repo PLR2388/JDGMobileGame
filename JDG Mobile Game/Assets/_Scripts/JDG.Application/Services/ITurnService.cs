@@ -1,3 +1,5 @@
+using JDG.Domain;
+
 namespace JDG.Application.Services
 {
     /// <summary>
@@ -18,5 +20,11 @@ namespace JDG.Application.Services
         /// Handles all processing at the end of a turn for the current player.
         /// </summary>
         void HandleEndTurn();
+
+        /// <summary>
+        /// Asked once everything of the turn that ends is over: its player has no card left in the pile, so the duel ends
+        /// and the player with the most life wins, NotDefined for a draw (rule sheet). Null when the duel goes on.
+        /// </summary>
+        CardOwner? WinnerOnceThePileIsEmpty();
     }
 }

@@ -6,7 +6,6 @@ using System.Linq;
 using System.Reflection;
 using NUnit.Framework;
 using UnityEngine;
-using UnityEngine.Events;
 using UnityEngine.EventSystems;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
@@ -289,7 +288,7 @@ namespace JDG.Acceptance.PlayMode
 
                     var hand = ListOf(_game.PlayerOne, "HandCards").Count;
                     var pile = ListOf(_game.PlayerOne, "Deck").Count;
-                    Call(_game.DrawType, _game.Draw, "DrawCard", new UnityAction(() => { }));
+                    Call(_game.DrawType, _game.Draw, "DrawCard");
                     yield return Frames(2);
                     yield return new WaitForSeconds(0.5f);
 

@@ -6,7 +6,6 @@ using System.Linq;
 using System.Reflection;
 using NUnit.Framework;
 using UnityEngine;
-using UnityEngine.Events;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
 using UnityEngine.UI;
@@ -130,7 +129,7 @@ namespace JDG.Acceptance.PlayMode
                             // Parachute doré left the hand: 4 cards, 4 x 0.25 = 1 more defense star.
                             CheckStat($"{ParachuteDore} on {Fantome}", invocation, "defence", 3f, failures);
 
-                            Call(_game.DrawType, _game.Draw, "DrawCard", new UnityAction(() => { }));
+                            Call(_game.DrawType, _game.Draw, "DrawCard");
                             yield return Frames(2);
                             var hand = ListOf(_game.PlayerOne, "HandCards").Count;
                             if (hand != 5) failures.Add($"after a draw: hand of {hand} cards, expected 5");
@@ -376,7 +375,7 @@ namespace JDG.Acceptance.PlayMode
                 {
                     var hand = ListOf(_game.PlayerOne, "HandCards").Count;
                     var pile = ListOf(_game.PlayerOne, "Deck").Count;
-                    Call(_game.DrawType, _game.Draw, "DrawCard", new UnityAction(() => { }));
+                    Call(_game.DrawType, _game.Draw, "DrawCard");
                     yield return Frames(2);
 
                     var grew = ListOf(_game.PlayerOne, "HandCards").Count - hand;

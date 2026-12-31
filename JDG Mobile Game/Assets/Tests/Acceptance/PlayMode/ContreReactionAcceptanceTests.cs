@@ -849,6 +849,49 @@ namespace JDG.Acceptance.PlayMode
             }
         }
 
+        [UnityTest, Timeout(240000)]
+        public IEnumerator test_20_EmptyPile_TheDuelEndsOnce_AfterTheWindowOfTheEndOfTheTurn()
+        {
+            yield return EnterGame();
+            yield return PlayerTwoAttackPhase();
+            var defender = Board(Vanilla, true, 1f);
+            var attacker = Board(Vanilla, false, 5f);
+            Hold(TripleDwa, true);
+            yield return DeclareAttack(attacker, defender);
+            List(_two, "Deck").Clear();
+
+            yield return PressNext();
+            CheckReactScreen(1);
+            Assert.AreEqual("End", Phase(), "the end of the duel waits for the answer");
+            Assert.AreEqual(0, Messages(Winner(false)).Count);
+            yield return Press("Secondary", "Passer");
+            yield return new WaitForSeconds(1f);
+
+            Assert.AreEqual("GameOver", Phase());
+            Assert.IsFalse(IsTurnOfPlayerOne(), "the turn passed behind the end of the duel");
+            Assert.IsFalse(OverlayVisible(), "nothing covers the result");
+            Assert.AreEqual(1, Messages(Winner(false)).Count, "the winner is told once");
+        }
+
+        [UnityTest, Timeout(240000)]
+        public IEnumerator test_21_EmptyPile_StarlightUnicornAsksAtTheStartOfTheTurn_WithoutTheResultOfTheDuel()
+        {
+            yield return EnterGame();
+            yield return GoToTurn(true);
+            Board(Vanilla, true);
+            Board("Granolax", false);
+            Board("Starlight Unicorn", false);
+            List(_two, "Deck").Clear();
+
+            yield return PressNext();
+            yield return new WaitForSeconds(1f);
+
+            Assert.AreEqual(1, Messages(Text("QUESTION_SKIP_OPPONENT_ATTACK_MESSAGE")).Count, "setup: Starlight Unicorn asks nothing");
+            Assert.AreEqual(0, Messages(Winner(true)).Count + Messages(Winner(false)).Count + Messages(Text("GAME_OVER_DRAW_MESSAGE")).Count, "the result is told behind a question");
+            Assert.AreEqual("Choose", Phase());
+            Assert.IsFalse(IsTurnOfPlayerOne());
+        }
+
         private IEnumerator LastLifeTakenByHitbox()
         {
             yield return PlayerTwoAttackPhase();
