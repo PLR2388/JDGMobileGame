@@ -3,9 +3,11 @@ using System.Reflection;
 using Cards.ContreCards;
 using JDG.Application.Abilities.Contre;
 using JDG.Application.Cards;
+using JDG.Application.Repositories;
 using JDG.Application.Services;
 using JDG.Domain;
 using JDG.Domain.Events;
+using JDG.Domain.ValueObjects;
 using JDG.Infrastructure.Events;
 using NSubstitute;
 using NUnit.Framework;
@@ -43,8 +45,10 @@ namespace JDG.PlayMode.Tests
             return go.GetComponent<Button>();
         }
 
-        private IEnumerator Build(bool windowAlreadyOpen = false)
+        private IEnumerator Build(bool windowAlreadyOpen = false, CardOwner turnOf = CardOwner.Player1)
         {
+            var state = _state = Substitute.For<IGameStateRepository>();
+            state.CurrentPlayer.Returns(PlayerId.FromCardOwner(turnOf));
             _bus = new EventBus();
             _window = Substitute.For<IContreReactionWindowService>();
             _window.IsOpen.Returns(windowAlreadyOpen);
@@ -62,7 +66,7 @@ namespace JDG.PlayMode.Tests
             SetField(presenter, "bannerRoot", _banner);
             SetField(presenter, "passButton", _pass);
             SetField(presenter, "respondButton", _respond);
-            presenter.Construct(loc, _window, _bus);
+            presenter.Construct(loc, _window, _bus, state);
 
             _root.SetActive(true);
             // This asmdef is Editor-only, so tests run under the EditMode runner where Unity
@@ -82,6 +86,7 @@ namespace JDG.PlayMode.Tests
         }
 
         private ContreReactionPromptPresenter _presenter;
+        private IGameStateRepository _state;
 
         private void Open(CardOwner waiting = CardOwner.Player2) =>
             _bus.Publish(new ContreReactionWindowOpenedEvent { WaitingPlayer = waiting, Reason = "test" });
@@ -256,6 +261,37 @@ namespace JDG.PlayMode.Tests
         }
 
         [UnityTest]
+        public IEnumerator TheEndOfOnesOwnTurn_ThePlayerWhoHasThePhone_IsAskedAtOnce([Values(CardOwner.Player1, CardOwner.Player2)] CardOwner player)
+        {
+            yield return Build(turnOf: player);
+            _window.CurrentTrigger.Returns(new ContreTriggerInfo { Kind = ContreTrigger.EndOfTurn });
+
+            Open(player);
+
+            Assert.IsTrue(_presenter.IsOverlayVisible && _presenter.IsReactScreen);
+            Assert.AreEqual("CONTRE_TUTORIAL_REACT\nCONTRE_REASON_OWN_END_OF_TURN", Message());
+            Close(player);
+            Assert.AreEqual("CONTRE_HANDOFF_YOUR_TURN", Message());
+        }
+
+        [UnityTest]
+        public IEnumerator TheEndOfTheTurn_TheOtherPlayerFirst_ThenThePhoneComesBackForTheSecondWindow()
+        {
+            yield return Build(windowAlreadyOpen: true);
+            _window.CurrentTrigger.Returns(new ContreTriggerInfo { Kind = ContreTrigger.EndOfTurn });
+            Open(CardOwner.Player2);
+            Assert.AreEqual("CONTRE_HANDOFF_REACT\nCONTRE_REASON_END_OF_TURN", Message());
+            Close(CardOwner.Player2);
+            _window.WaitingPlayer.Returns(CardOwner.Player1);
+
+            Open(CardOwner.Player1);
+
+            Assert.AreEqual("CONTRE_HANDOFF_RETURN", Message(), "the other player still has the phone");
+            Press("Primary");
+            Assert.AreEqual("CONTRE_TUTORIAL_REACT\nCONTRE_REASON_OWN_END_OF_TURN", Message());
+        }
+
+        [UnityTest]
         public IEnumerator OwnTurn_TwoWindowsInARow_TheSecondComesAtOnce_AndTheOtherPlayerIsGivenThePhone()
         {
             yield return Build();
@@ -314,7 +350,7 @@ namespace JDG.PlayMode.Tests
             yield return Build();
             var loc = Substitute.For<ILocalizationService>();
             loc.GetLocalizedValue(Arg.Any<string>()).Returns(call => call.Arg<string>() == "CONTRE_REASON_SPECIAL_SUMMON" ? "{0} arrives" : "");
-            _presenter.Construct(loc, _window, _bus);
+            _presenter.Construct(loc, _window, _bus, _state);
             var summoned = Substitute.For<IInGameCard>();
             summoned.Title.Returns("Karim");
             _window.CurrentTrigger.Returns(new ContreTriggerInfo { Kind = ContreTrigger.SpecialSummon, Target = summoned });

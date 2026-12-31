@@ -34,7 +34,10 @@ namespace JDG.Application.Abilities.Contre
         /// </summary>
         void DeclareCardPlayed(ContreTriggerInfo info, Action<AttackOutcome> proceed);
 
-        /// <summary>Offers end-of-turn Contre cards (Le triple dwa) before the turn passes.</summary>
+        /// <summary>
+        /// Offers end-of-turn Contre cards (Le triple dwa) before the turn passes, to the player who is not
+        /// <paramref name="actor"/>: GameLoop calls it once for each player.
+        /// </summary>
         void DeclareEndOfTurn(CardOwner actor, Action proceed);
     }
 

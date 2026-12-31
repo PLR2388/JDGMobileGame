@@ -507,6 +507,7 @@ namespace Services
         {
             TakeEquipmentOff(invocation, side, other, equipmentToHand);
             side.InvocationCards.Remove(invocation);
+            invocation.CombinedWith = null;
             invocation.FreeCard();
             OnSentBackToHand(invocation);
             HomeOf(invocation, side, other).HandCards.Add(invocation);
@@ -566,7 +567,18 @@ namespace Services
         public void OnInvocationAdded(IInGameInvocationCard added, IPlayerCardCollection side, IPlayerCardCollection other)
         {
             if (added is InGameInvocationCard card) card.AsksAtTurnEnd = false; // back from the yellow bin before the turn ended
-            if (!TutorialScene.IsActive && side is PlayerCards p) Recompute(p, other as PlayerCards);
+            if (TutorialScene.IsActive || !(side is PlayerCards p)) return;
+
+            // Petite portion de riz: « vos cartes INVOCATION peuvent attaquer 2 fois chacune pendant ce tour », one that comes later
+            // too. Once: a put-down is announced twice.
+            if (added is InGameInvocationCard late && late.BonusAttacks == 0
+                && p.EffectCards.Any(each => each.EffectAbilityNames.Contains(EffectAbilityName.DoubleAttackPerTurn)))
+            {
+                late.BonusAttacks = 1;
+                late.SetRemainedAttackThisTurn(late.RemainedAttackThisTurn + 1);
+            }
+
+            Recompute(p, other as PlayerCards);
         }
 
         public void OnInvocationRemoved(IInGameInvocationCard removed, IPlayerCardCollection side, IPlayerCardCollection other)
@@ -579,11 +591,14 @@ namespace Services
                 card.ArrivedBySpecialSummon = false;
                 card.StarsGiven.Clear(); // F65: they go back to it: nothing is taken off the receivers by hand
                 card.Stay++;
+                card.NumberOfTurnOnField = 0; // Papy Grenier, once back, stays a whole turn again
+                if (card.CombinedWith != null) card.CombinedWith.CombinedWith = null; // its own stays until it lands: OnSentToYellowBin
                 card.OwnStars = null;
                 card.AttackDivisor = 1f;
                 card.DefenseDivisor = 1f;
                 card.UnblockAttack();
                 card.ResetNewTurn(); // back in the hand, it can attack when it is put down again
+                card.BonusAttacks = 0;
                 if (Has(card, AbilityName.CantBeAttackKill) || Has(card, AbilityName.CantBeAttackIfComics))
                     card.CantBeAttack = false;
                 if (Has(card, AbilityName.CanOnlyAttackItself))
@@ -749,22 +764,20 @@ namespace Services
         public bool CanBeDestroyedBy(IInGameInvocationCard card, IInGameInvocationCard other) =>
             TutorialScene.IsActive || !(card is InGameInvocationCard c && Acts(c, AbilityName.CantBeAttackKill));
 
-        public void AfterAttack(IInGameInvocationCard attacker, IInGameInvocationCard defender,
+        public void AfterAttack(IReadOnlyList<IInGameInvocationCard> fighters, IReadOnlyList<IInGameInvocationCard> enemies,
             IPlayerCardCollection side, IPlayerCardCollection other)
         {
             if (TutorialScene.IsActive) return;
-            if (!(attacker is InGameInvocationCard a) || !(defender is InGameInvocationCard d)) return;
             if (!(side is PlayerCards p) || !(other is PlayerCards o)) return;
 
             // Sandrine destroyed, as the defender or as the attacker, takes the other one with her (or its Turbo Cradozaure in its place)
-            if (TakesItsEnemy(d, p, o)) DestroyWhereItIs(a);
-            if (TakesItsEnemy(a, p, o)) DestroyWhereItIs(d);
+            if (!fighters.OfType<InGameInvocationCard>().Any(each => TakesItsEnemy(each, p, o))) return;
 
-            void DestroyWhereItIs(InGameInvocationCard card)
-            {
-                Destroy(p, o, card);
-                Destroy(o, p, card);
-            }
+            var enemy = enemies.OfType<InGameInvocationCard>().FirstOrDefault(each => p.InvocationCards.Contains(each) || o.InvocationCards.Contains(each));
+            if (enemy == null) return;
+
+            Destroy(p, o, enemy);
+            Destroy(o, p, enemy);
         }
 
         private static bool TakesItsEnemy(InGameInvocationCard card, PlayerCards p, PlayerCards o) =>
@@ -780,6 +793,20 @@ namespace Services
             if (TutorialScene.IsActive) return;
             if (!(card is InGameInvocationCard c) || !(owner is PlayerCards p)) return;
 
+            var combined = c.CombinedWith;
+            c.CombinedWith = null;
+            CarryOutDeath(c, p, canvas);
+
+            // Attaque de la tour Eiffel: a sacrificed card takes the other one with it. A destruction has already ended the
+            // combination, and reached both (InGameInvocationCard.Undergo)
+            if (combined == null || !(opponent is PlayerCards o)) return;
+
+            Destroy(p, o, combined);
+            Destroy(o, p, combined);
+        }
+
+        private void CarryOutDeath(InGameInvocationCard c, PlayerCards p, object canvas)
+        {
             // F65: the stars given went back when the giver left the board (its StarsGiven was cleared then)
             if (c.DiedWithoutBonusEffect) return;
 
@@ -820,9 +847,9 @@ namespace Services
         /// <summary>
         /// The cards that cannot "subsister" without another card stay until the turn in progress ends (the makers' video):
         /// they leave here, whatever made the need go missing. The sweep repeats because one leaving can take away
-        /// what another needs. Papy Grenier leaves after them, while the screen is still that of his player, whom he asks a question.
+        /// what another needs.
         /// </summary>
-        public void OnTurnEnd(IPlayerCardCollection currentPlayer, IPlayerCardCollection opponent, object canvas)
+        public void SendAwayWhatCannotStay(IPlayerCardCollection currentPlayer, IPlayerCardCollection opponent)
         {
             if (TutorialScene.IsActive) return;
             if (!(currentPlayer is PlayerCards p) || !(opponent is PlayerCards o)) return;
@@ -839,6 +866,13 @@ namespace Services
 
                 foreach (var (side, c) in leaving) SendToYellowBin(side, ReferenceEquals(side, p) ? o : p, c);
             }
+        }
+
+        /// <summary>Papy Grenier leaves while the screen is still that of his player, whom he asks a question.</summary>
+        public void OnTurnEnd(IPlayerCardCollection currentPlayer, IPlayerCardCollection opponent, object canvas)
+        {
+            if (TutorialScene.IsActive) return;
+            if (!(currentPlayer is PlayerCards p) || !(opponent is PlayerCards o)) return;
 
             // Papy Grenier stays one turn, with or without his bonus effect: NumberOfTurnOnField has just been raised for the
             // side whose turn ends
@@ -924,8 +958,13 @@ namespace Services
         private static (int Attack, int Defense) StarsLeft(InGameInvocationCard giver) =>
             ((int)giver.BaseAttack - giver.StarsGiven.Sum(gift => gift.Attack), (int)giver.BaseDefense - giver.StarsGiven.Sum(gift => gift.Defense));
 
-        private static IEnumerable<InGameInvocationCard> Receivers(InGameInvocationCard giver, PlayerCards p, PlayerCards o, CardFamily family) =>
-            p.InvocationCards.Concat(o.InvocationCards).Where(each => !ReferenceEquals(each, giver) && InFamily(each, family));
+        // Not Nounours while she copies Benzaie jeune: the copy would replace the stars given
+        private static IEnumerable<InGameInvocationCard> Receivers(InGameInvocationCard giver, PlayerCards p, PlayerCards o, CardFamily family)
+        {
+            var both = p.InvocationCards.Concat(o.InvocationCards).ToList();
+            return both.Where(each => !ReferenceEquals(each, giver) && InFamily(each, family)
+                && !(Acts(each, AbilityName.CopyBenzaieJeune) && both.Any(other => other.Title == BenzaieJeune)));
+        }
 
         /// <summary>
         /// One use of the action: a receiver, then how many stars of attack and of defence. The action can be used again, for
@@ -1064,20 +1103,31 @@ namespace Services
             HomeOf(card, side, other).YellowCards.Add(card);
         }
 
-        /// <summary>An invocation is destroyed, unless Turbo Cradozaure saves it: the equipment then leaves alone.</summary>
+        /// <summary>
+        /// An invocation is destroyed, with the one it is combined with, unless Turbo Cradozaure saves it: the equipment then
+        /// leaves alone.
+        /// </summary>
         private void Destroy(PlayerCards side, PlayerCards other, InGameInvocationCard card)
         {
             if (!side.InvocationCards.Contains(card)) return;
 
-            if (card.EquipmentCard?.ModernEquipmentAbilities?.OfType<ProtectFromDestructionEquipmentAbility>().Any() == true)
+            var leaving = card.Undergo(each =>
             {
-                TakeEquipmentOff(card, side, other);
-                Recompute(side, other);
-                return;
-            }
-
-            SendToYellowBin(side, other, card);
+                if (each.EquipmentCard?.ModernEquipmentAbilities?.OfType<ProtectFromDestructionEquipmentAbility>().Any() != true) return false;
+                TakeEquipmentOff(each, side, other);
+                return true;
+            });
+            foreach (var each in leaving) SendToYellowBin(side, other, each);
+            Recompute(side, other);
         }
+
+        /// <summary>
+        /// Cards that the same thing destroys: two combined ones count once, for the destruction of the first is that of both
+        /// (a Turbo Cradozaure would be lost to the first and miss for the second).
+        /// </summary>
+        internal static List<InGameCard> OncePerCombination(IReadOnlyCollection<InGameCard> cards) =>
+            cards.Where((card, index) => !(card is InGameInvocationCard { CombinedWith: { } other })
+                || !cards.Take(index).Any(each => ReferenceEquals(each, other))).ToList();
 
         /// <summary>
         /// The field card of a side leaves for the yellow bin of its owner, with the invocations of that side it names,
@@ -1088,7 +1138,7 @@ namespace Services
             var field = side.FieldCard;
             var taken = EffectCardScreen.InvocationsNamedBy(field, side);
             side.FieldCard = null;
-            foreach (var leaving in taken) Destroy(side, other, leaving);
+            foreach (InGameInvocationCard leaving in OncePerCombination(taken)) Destroy(side, other, leaving);
 
             HomeOf(field, side, other).YellowCards.Add(field);
         }

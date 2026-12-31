@@ -253,8 +253,8 @@ This document catalogs all abilities, powers, and synergies in the JDG Trading C
 | "Petite portion de \xAB riz \xBB" | LookOpponentHandCardsAndChangeIt | Vos cartes INVOCATION peuvent attaquer 2 fois chacune pendant |
 | "Plume de ph\xE9nix" | DoubleAttackPerTurn | Permet au joueur de ramener par invocation sp\xE9ciale une |
 | "Un d\xE9licieux risotto" | Lose1HPPerOpponentHandCards | Sacrifiez une INVOCATION de votre terrain ayant au moins |
-| Attaque de la tour Eiffel | None | Cette carte vous permet ce tour de combiner ensemble 2 cartes |
-| Blague interdite | None | Cette carte ne peut \xEAtre contr\xE9e. Cette carte emp\xEAche |
+| Attaque de la tour Eiffel | CombineTwoInvocations | Cette carte vous permet ce tour de combiner ensemble 2 cartes |
+| Blague interdite | ForbidContreThisTurn | Cette carte ne peut \xEAtre contr\xE9e. Cette carte emp\xEAche |
 | Bloue touche | Default | Chaque joueur pioche ou se d\xE9fausse d'autant de cartes |
 | Bolossage gratuit | LimitHandCardTo5 | Votre adversaire perd 2,5 \xE9toiles de vie pour chaque carte |
 | Croisement des effluves | ApplyFamilyFieldToInvocations | Sacrifiez une carte INVOCATION de votre terrain, d\xE9faussez |

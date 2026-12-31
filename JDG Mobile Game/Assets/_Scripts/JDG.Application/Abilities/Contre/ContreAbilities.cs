@@ -402,22 +402,23 @@ namespace JDG.Application.Abilities.Contre
             if (difference < 0f) return ContreAbilityResult.Success($"{attacker.Title} resisted its own attack ({difference}).");
 
             // The effect of a Contre card: it also destroys an invocation that no other invocation can destroy
+            var before = c.OpponentCards.InvocationCards.Count;
             c.Board.SendToYellowBin(attacker);
-            var destroyed = !c.OpponentCards.InvocationCards.Contains(attacker); // else its equipment left in its place
+            var destroyed = c.OpponentCards.InvocationCards.Count < before; // else its equipment left in its place
             if (destroyed && difference > 0f) c.Board.LoseLife(c.Opponent, difference);
             return ContreAbilityResult.Success($"Sent its attack back to {attacker.Title} ({difference}).");
         }
     }
 
-    /// <summary>"Salut métalleux" - Cancel the attack; the attacker is yours until the end of your next turn if you have a free slot.</summary>
+    /// <summary>"Salut métalleux" - Cancel the attack; the attacker is yours until the end of your next turn. Not without a free slot for it.</summary>
     public sealed class SalutMetalleuxAbility : IContreAbility
     {
         public ContreAbilityName Name => ContreAbilityName.SalutMetalleux;
         public string Description => "Cancel the attack and take control of the attacking invocation.";
 
-        // A full field does not prevent the card: the attack is cancelled all the same
         public bool CanActivate(ContreAbilityContext c)
-            => ContreOps.AttackerInPlay(c) != null && (!ContreOps.IsDeclaredAttack(c) || !c.Trigger.IsDirect);
+            => ContreOps.AttackerInPlay(c) != null && ContreOps.HasFieldRoom(c.OwnerCards)
+               && (!ContreOps.IsDeclaredAttack(c) || !c.Trigger.IsDirect);
 
         public ContreAbilityResult Execute(ContreAbilityContext c)
         {
@@ -425,9 +426,6 @@ namespace JDG.Application.Abilities.Contre
             if (attacker == null) return ContreAbilityResult.Failure("No opponent invocation to seize.");
 
             ContreOps.CancelAttack(c);
-            if (!ContreOps.HasFieldRoom(c.OwnerCards))
-                return ContreAbilityResult.Success($"Cancelled the attack of {attacker.Title}; no free slot to take it.");
-
             c.Board.TakeControl(attacker, c.Owner);
             return ContreAbilityResult.Success($"Took control of {attacker.Title}.");
         }
@@ -447,10 +445,12 @@ namespace JDG.Application.Abilities.Contre
             if (damage <= 0f) return ContreAbilityResult.Failure("No life was lost.");
             c.PlayerService.ChangeHealth(c.Owner, damage);
 
-            // The equipment first: a Turbo Cradozaure played this turn must not save the invocation that wears it
+            // The equipment first: a Turbo Cradozaure played this turn must not save the invocation that wears it. Then the effect
+            // cards: Attaque de la tour Eiffel must not send away an older invocation with the one of this turn
             var played = c.Reaction.CardsPlayedThisTurn(c.Opponent)
-                .OrderBy(each => each.CardType == CardType.Equipment ? 0 : 1)
+                .OrderBy(each => each.CardType == CardType.Equipment ? 0 : each.CardType == CardType.Effect ? 1 : 2)
                 .Select(each => each.Card)
+                .Distinct() // put down, then brought back by another card: one that a Turbo Cradozaure saves is not sent again
                 .ToList();
             var removed = 0;
             foreach (var card in played)

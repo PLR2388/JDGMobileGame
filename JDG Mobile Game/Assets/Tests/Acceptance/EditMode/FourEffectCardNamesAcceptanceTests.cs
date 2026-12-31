@@ -50,6 +50,20 @@ namespace JDG.Acceptance.EditMode
             Check("Convocation au lycée", new[] { "ApplyFamilyFieldToInvocations" });
         }
 
+        [Test]
+        public void test_BlagueInterdite_NamesItsAbility()
+        {
+            // Arrange, Act, Assert
+            Check("Blague interdite", new[] { "ForbidContreThisTurn" });
+        }
+
+        [Test]
+        public void test_AttaqueDeLaTourEiffel_NamesItsAbility()
+        {
+            // Arrange, Act, Assert
+            Check("Attaque de la tour Eiffel", new[] { "CombineTwoInvocations" });
+        }
+
         /// <summary>One line per fault, all in one assertion.</summary>
         private static void Check(string card, string[] expected)
         {

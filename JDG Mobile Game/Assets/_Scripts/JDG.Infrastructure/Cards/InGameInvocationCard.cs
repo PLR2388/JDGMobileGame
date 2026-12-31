@@ -102,7 +102,8 @@ namespace JDG.Infrastructure.Cards
         private IReadOnlyList<object> _abilitiesCache;
 
 
-        public int NumberOfTurnOnField { get; private set; }
+        /// <summary>The turns of its holder that ended in this stay of the card on the boards.</summary>
+        public int NumberOfTurnOnField { get; set; }
 
         public int NumberOfDeaths { get; private set; }
 
@@ -189,11 +190,17 @@ namespace JDG.Infrastructure.Cards
         {
             get
             {
-                var perCard = EquipmentCard?.ModernEquipmentAbilities?.OfType<HandBasedStatsEquipmentAbility>().FirstOrDefault();
-                if (perCard == null) return (Attack, Defense);
+                var stars = (Attack, Defense);
+                foreach (var card in AsOneCard)
+                {
+                    var perCard = card.EquipmentCard?.ModernEquipmentAbilities?.OfType<HandBasedStatsEquipmentAbility>().FirstOrDefault();
+                    if (perCard == null) continue;
 
-                var (attack, defense) = AfterEffectCards(perCard.AttackPerCard, perCard.DefensePerCard);
-                return (System.Math.Max(0f, Attack - attack), System.Math.Max(0f, Defense - defense));
+                    var (attack, defense) = card.AfterEffectCards(perCard.AttackPerCard, perCard.DefensePerCard);
+                    stars = (System.Math.Max(0f, stars.Attack - attack), System.Math.Max(0f, stars.Defense - defense));
+                }
+
+                return stars;
             }
         }
 
@@ -251,6 +258,31 @@ namespace JDG.Infrastructure.Cards
         /// side goes on with the same stay.
         /// </summary>
         public int Stay { get; set; }
+
+        /// <summary>
+        /// Attaque de la tour Eiffel: the invocation that counts as one card with this one, both on the same board. The one that
+        /// leaves it keeps the other here until it lands: sacrificed, it takes the other with it.
+        /// </summary>
+        public InGameInvocationCard CombinedWith { get; set; }
+
+        /// <summary>The card, then the one it is combined with, if any.</summary>
+        public IReadOnlyList<InGameInvocationCard> AsOneCard =>
+            CombinedWith == null ? new[] { this } : new[] { this, CombinedWith };
+
+        /// <summary>
+        /// The card is to be destroyed. « Si votre combinaison est détruite, toutes les cartes qui la composent le sont »: each of the
+        /// two undergoes it in its own way, whichever was aimed at. One that leaves ends the combination.
+        /// </summary>
+        /// <param name="isSaved">Whether the card stays on the board all the same. Asked once for each of the two.</param>
+        /// <returns>The ones that leave, to be sent to the yellow bin by the caller.</returns>
+        public List<InGameInvocationCard> Undergo(System.Func<InGameInvocationCard, bool> isSaved)
+        {
+            var both = AsOneCard;
+            var leaving = both.Where(card => !isSaved(card)).ToList();
+            if (leaving.Count > 0)
+                foreach (var card in both) card.CombinedWith = null;
+            return leaving;
+        }
 
         /// <summary>
         /// Resets the card to its initial state.
@@ -418,12 +450,15 @@ namespace JDG.Infrastructure.Cards
         }
 
         /// <summary>
-        /// Marks that the card has done an attack this turn.
+        /// Marks that the card has done an attack this turn, and the one it is combined with: they attack as one card.
         /// </summary>
         public void AttackTurnDone()
         {
-            HasAttackedThisTurn = true;
-            remainedAttackThisTurn--;
+            foreach (var card in AsOneCard)
+            {
+                card.HasAttackedThisTurn = true;
+                card.remainedAttackThisTurn--;
+            }
         }
 
      

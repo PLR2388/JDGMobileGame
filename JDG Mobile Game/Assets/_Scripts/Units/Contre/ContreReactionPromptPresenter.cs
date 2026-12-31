@@ -2,6 +2,7 @@ using System;
 using JDG.Application;
 using JDG.Application.Abilities.Contre;
 using JDG.Application.Cards;
+using JDG.Application.Repositories;
 using JDG.Application.Services;
 using JDG.Domain;
 using JDG.Domain.Events;
@@ -41,6 +42,7 @@ namespace Cards.ContreCards
         private ILocalizationService _localizationService;
         private IContreReactionWindowService _reactionWindowService;
         private IEventBus _eventBus;
+        private IGameStateRepository _gameState;
 
         private IDisposable _windowOpenedSubscription;
         private IDisposable _windowClosedSubscription;
@@ -68,11 +70,13 @@ namespace Cards.ContreCards
         public void Construct(
             ILocalizationService localizationService,
             IContreReactionWindowService reactionWindowService,
-            IEventBus eventBus)
+            IEventBus eventBus,
+            IGameStateRepository gameState)
         {
             _localizationService = localizationService;
             _reactionWindowService = reactionWindowService;
             _eventBus = eventBus;
+            _gameState = gameState;
         }
 
         private void Start()
@@ -102,15 +106,15 @@ namespace Cards.ContreCards
 
         private void OnWindowOpened(ContreReactionWindowOpenedEvent evt)
         {
-            // The first open of a window: the active player is the one who is NOT waiting.
+            // The first open of a window: mostly for the other player, for the active one at the end of their turn
             if (!IsOverlayVisible || _activePlayer == null)
             {
-                _activePlayer = evt.WaitingPlayer.Opponent();
+                _activePlayer = _gameState.CurrentPlayer.ToCardOwner();
                 // Under a return screen that was not pressed, the other player still has it
                 if (!IsOverlayVisible) _phoneHolder = _activePlayer;
             }
             // In their own turn the active player takes the phone back first: "Continuer" shows them their screen
-            var isPhoneOnItsWay = evt.WaitingPlayer == _activePlayer && !IsReactScreen;
+            var isPhoneOnItsWay = IsOverlayVisible && evt.WaitingPlayer == _activePlayer && !IsReactScreen;
             // In a chain the picker of the other player is still open: it goes once this screen is up.
             if (!isPhoneOnItsWay) ShowReactScreen(evt.WaitingPlayer);
             cardPicker?.Hide();
@@ -159,7 +163,9 @@ namespace Cards.ContreCards
             EnsureOverlay();
             IsReactScreen = true;
             var trigger = _reactionWindowService.CurrentTrigger;
-            var reason = ReasonKey(trigger);
+            var reason = trigger.Kind == ContreTrigger.EndOfTurn && waiting == _activePlayer
+                ? "CONTRE_REASON_OWN_END_OF_TURN"
+                : ReasonKey(trigger);
             // The first text says the same without the phone to pass
             _message.SetText(string.Format(Loc(_phoneHolder == waiting ? "CONTRE_TUTORIAL_REACT" : "CONTRE_HANDOFF_REACT"), PlayerNumber(waiting))
                              + (reason == null ? "" : "\n" + string.Format(Loc(reason), (trigger.Target as IInGameCard)?.Title)));

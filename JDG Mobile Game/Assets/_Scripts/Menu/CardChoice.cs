@@ -193,20 +193,6 @@ namespace Menu
         }
 
         /// <summary>
-        /// Filters and retrieves the cards that meet specific criteria.
-        /// </summary>
-        /// <param name="sourceCards">The source cards to filter from.</param>
-        /// <returns>A list of filtered cards.</returns>
-        private static List<Card> FilterCards(List<Card> sourceCards)
-        {
-            return sourceCards.Where(card =>
-                    card.Title != CardNameMappings.CardNameMap[CardNames.AttaqueDeLaTourEiffel] &&
-                    card.Title != CardNameMappings.CardNameMap[CardNames.BlagueInterdite] &&
-                    card.Title != CardNameMappings.CardNameMap[CardNames.UnBonTuyau])
-                .ToList();
-        }
-
-        /// <summary>
         /// Generates a random deck of cards.
         /// </summary>
         /// <param name="numberOfCards">The number of cards required in the deck.</param>
@@ -214,7 +200,7 @@ namespace Menu
         /// <param name="cards">The list of cards to choose from.</param>
         public static void GetRandomDeck(int numberOfCards, ref List<Card> initialDeck, List<Card> cards)
         {
-            var deckAllCard = FilterCards(cards);
+            var deckAllCard = new List<Card>(cards); // a copy: the cards picked leave their list
 
             while (initialDeck.Count != numberOfCards)
             {
@@ -269,17 +255,13 @@ namespace Menu
             var deck1 = new List<Card>();
             var deck2 = new List<Card>();
 
-            var deck1AllCard = FilterCards(_deckManagementService.Deck1AllCards);
-            var deck2AllCard = FilterCards(_deckManagementService.Deck2AllCards);
-
-#if UNITY_EDITOR
-            Debug.Log($"CardChoice: After filter - deck1AllCard count = {deck1AllCard.Count}");
-            Debug.Log($"CardChoice: After filter - deck2AllCard count = {deck2AllCard.Count}");
-#endif
+            // Copies: the cards picked below leave their list, and the menu offers these
+            var deck1AllCard = new List<Card>(_deckManagementService.Deck1AllCards);
+            var deck2AllCard = new List<Card>(_deckManagementService.Deck2AllCards);
 
             if (deck1AllCard.Count < DeckConfiguration.MaxDeckCards || deck2AllCard.Count < DeckConfiguration.MaxDeckCards)
             {
-                Debug.LogError($"CardChoice: Not enough cards after filtering! Need {DeckConfiguration.MaxDeckCards}, " +
+                Debug.LogError($"CardChoice: Not enough cards! Need {DeckConfiguration.MaxDeckCards}, " +
                     $"have deck1={deck1AllCard.Count}, deck2={deck2AllCard.Count}");
                 return;
             }

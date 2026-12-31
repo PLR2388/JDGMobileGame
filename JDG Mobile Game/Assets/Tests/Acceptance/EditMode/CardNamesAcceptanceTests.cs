@@ -43,6 +43,10 @@ namespace JDG.Acceptance.EditMode
             ("Inspecteur Magret", "Abilities", new[] { "GetCanardSignal" }),
             // The 2.1.1 asset had no ability; its text cancels the bonus effect of the invocation that wears it
             ("Un bon tuyau", "EquipmentAbilities", new[] { "CancelInvocationAbility" }),
+            // No ability in 2.1.1, where no Contre card could be played
+            ("Blague interdite", "EffectAbilities", new[] { "ForbidContreThisTurn" }),
+            // No ability in 2.1.1 either
+            ("Attaque de la tour Eiffel", "EffectAbilities", new[] { "CombineTwoInvocations" }),
         };
 
         [Test]

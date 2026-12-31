@@ -160,6 +160,9 @@ namespace JDG.Core
             { LocalizationKeys.CARD_NO_BONUS_EFFECT, "CARD_NO_BONUS_EFFECT" },
             { LocalizationKeys.QUESTION_GIVE_ATK_MESSAGE, "QUESTION.GIVE_ATK_MESSAGE" },
             { LocalizationKeys.QUESTION_GIVE_DEF_MESSAGE, "QUESTION.GIVE_DEF_MESSAGE" },
+            { LocalizationKeys.CARDS_SELECTOR_TITLE_CHOICE_COMBINE, "CARDS_SELECTOR_TITLE.CHOICE_COMBINE" },
+            { LocalizationKeys.CONTRE_REASON_OWN_END_OF_TURN, "CONTRE_REASON_OWN_END_OF_TURN" },
+            { LocalizationKeys.CARD_COMBINED, "CARD_COMBINED" },
         };
     }
 }

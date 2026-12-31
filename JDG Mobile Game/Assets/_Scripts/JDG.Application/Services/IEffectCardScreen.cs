@@ -31,8 +31,8 @@ namespace JDG.Application.Services
         void OnTurnStart(IPlayerCardCollection currentPlayer, IPlayerCardCollection opponent);
 
         /// <summary>
-        /// F64: called at the end of a turn, after the end-of-turn rules of the cards. Acts only on the effect cards
-        /// of <paramref name="currentPlayer"/> (Convocation au lycée asks whether it is kept).
+        /// F64: called at the end of a turn. The effects whose end changes what an invocation needs to stay end here,
+        /// then Convocation au lycée of <paramref name="currentPlayer"/> asks whether it is kept.
         /// </summary>
         /// <param name="canvas">The Unity Transform of the canvas (passed as object to avoid a Unity dependency).</param>
         void OnTurnEnd(IPlayerCardCollection currentPlayer, IPlayerCardCollection opponent, object canvas);

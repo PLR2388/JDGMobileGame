@@ -25,3 +25,4 @@ MonoBehaviour:
   lifeTime: 0
   checkTurn: 0
   affectPv: 0
+  EffectAbilities: 1d000000

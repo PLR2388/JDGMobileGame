@@ -473,10 +473,19 @@ public class GameLoop : MonoBehaviour
         if (cardTouch != null)
         {
             // Phase 127: Use CardDisplayPresenter directly instead of UIManager
-            _cardDisplayPresenter.ShowCard(cardTouch, cardTouch is InGameInvocationCard { HasBonusEffect: false }
-                ? _localizationService.GetLocalizedValue(LocalizationKeys.CARD_NO_BONUS_EFFECT)
-                : null);
+            _cardDisplayPresenter.ShowCard(cardTouch, NoteOn(cardTouch as InGameInvocationCard));
         }
+    }
+
+    /// <summary>What the picture of an invocation does not tell: its combination and its lost bonus effect, a line or two each; null for nothing.</summary>
+    private string NoteOn(InGameInvocationCard card)
+    {
+        var lines = new List<string>();
+        if (card?.CombinedWith is { } other)
+            lines.Add(string.Format(_localizationService.GetLocalizedValue(LocalizationKeys.CARD_COMBINED), other.Title,
+                _localizationService.WithDecimalMark(card.Attack), _localizationService.WithDecimalMark(card.Defense)));
+        if (card is { HasBonusEffect: false }) lines.Add(_localizationService.GetLocalizedValue(LocalizationKeys.CARD_NO_BONUS_EFFECT));
+        return lines.Count == 0 ? null : string.Join("\n", lines);
     }
 
     /// <summary>
@@ -537,15 +546,18 @@ public class GameLoop : MonoBehaviour
         if (attackIsCancelled) TellWhichCardCancelsTheAttack();
         while (OpenDialogWindow.AnyOpen) yield return null;
 
-        // The other player may react to the end of the turn before it passes
+        // Both players may react to the end of the turn before it passes, the other one first
         if (_attackReactionGate != null)
         {
             var player = _gameStateService.CurrentPlayer.ToCardOwner();
-            var reactionIsOver = false;
-            _attackReactionGate.DeclareEndOfTurn(player, () => reactionIsOver = true);
-            while (!reactionIsOver) yield return null;
-            // The turn passes once, and not after the end of the game
-            if (_isGameOverTriggered || _gameStateService.CurrentPlayer.ToCardOwner() != player) yield break;
+            foreach (var notAsked in new[] { player, player.Opponent() })
+            {
+                var reactionIsOver = false;
+                _attackReactionGate.DeclareEndOfTurn(notAsked, () => reactionIsOver = true);
+                while (!reactionIsOver) yield return null;
+                // The turn passes once, and not after the end of the game
+                if (_isGameOverTriggered || _gameStateService.CurrentPlayer.ToCardOwner() != player) yield break;
+            }
         }
 
         _turnService.HandleEndTurn();
@@ -562,7 +574,7 @@ public class GameLoop : MonoBehaviour
         }
 
         _roundDisplayService.AdaptUIToPhaseIdInNextRound(true);
-        _gameStateService.HandleEndTurn();
+        _gameStateService.HandleEndTurn(_turnService.SendAwayWhatCannotStay);
         Draw();
     }
 
@@ -796,8 +808,8 @@ public class GameLoop : MonoBehaviour
             var finalTarget = outcome.RedirectTarget is IInGameInvocationCard redirected && IsDefenderInPlay(redirected) ? redirected : target;
             if (outcome.Cancelled || !CanStillFight(attacker, finalTarget))
             {
-                // Attack consumed without damage. A card that left the board has none to spend when it is put down again.
-                if (IsAttackerInPlay(attacker)) attacker.AttackTurnDone();
+                // Attack consumed without damage
+                _combatService.SpendDeclaredAttack();
                 _invocationMenuService.UpdateAttackButton();
                 HandlePlayerDeath();
                 if (outcome.EndAttackPhase && !_isGameOverTriggered) GoToNextPhase();

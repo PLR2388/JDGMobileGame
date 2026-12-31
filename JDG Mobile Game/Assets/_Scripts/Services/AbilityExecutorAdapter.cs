@@ -248,10 +248,7 @@ namespace Services
                 if (_invocationCardScreen != null && ownerCards is PlayerCards owner && owner.YellowCards.Contains(concreteDeadCard))
                 {
                     concreteDeadCard.IncrementNumberDeaths();
-                    if (_invocationCardScreen.IsScreenCard(concreteDeadCard))
-                    {
-                        _invocationCardScreen.OnSentToYellowBin(concreteDeadCard, ownerCards, opponentCards, _canvasProvider.GetGameCanvas());
-                    }
+                    _invocationCardScreen.OnSentToYellowBin(concreteDeadCard, ownerCards, opponentCards, _canvasProvider.GetGameCanvas());
                 }
 
                 if (IsScreenCard(concreteDeadCard)) return;

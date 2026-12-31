@@ -180,11 +180,8 @@ namespace JDG.CardRules
             _handlers[CardType.Field] = new FieldCardHandler(_menu, provider, localization, _bus);
             _handlers[CardType.Equipment] = new EquipmentCardHandler(_menu, provider, localization, _bus);
 
-            // Which cards a game can be filled with: the pool without Player and without what CardChoice.FilterCards leaves out
-            _filler = _pool.Where(card => card.Title != playerTitle && card.Type != CardType.Contre
-                && card.Title != CardNameMappings.CardNameMap[CardNames.AttaqueDeLaTourEiffel]
-                && card.Title != CardNameMappings.CardNameMap[CardNames.BlagueInterdite]
-                && card.Title != CardNameMappings.CardNameMap[CardNames.UnBonTuyau]).ToList();
+            // Which cards a game is filled with: the pool without Player and without the Contre cards
+            _filler = _pool.Where(card => card.Title != playerTitle && card.Type != CardType.Contre).ToList();
             foreach (var card in _pool)
             {
                 Remember(card.Title, card);
@@ -578,7 +575,7 @@ namespace JDG.CardRules
                         return true;
                     }
 
-                    _state.HandleEndTurn();
+                    _state.HandleEndTurn(_turns.SendAwayWhatCannotStay);
                     _turns.OnTurnStart();
                     _draw.DrawCard();
                     _state.StartNewTurn();

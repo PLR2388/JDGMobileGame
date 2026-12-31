@@ -34,6 +34,11 @@ namespace JDG.Domain.Enums
         GetBackAllHPBySacrifice5AtkDef,
         Control1OpponentInvocationCard,
         /// <summary>Cancels the effects of every field card for this turn and the next (Filtre dégueulasse FMV).</summary>
-        CancelFieldCardEffects
+        CancelFieldCardEffects,
+        // The card assets store the number of a name
+        /// <summary>No Contre card can be used until the turn ends, nor answer this card (Blague interdite).</summary>
+        ForbidContreThisTurn = 28,
+        /// <summary>Two invocations of the player count as one card until the turn ends (Attaque de la tour Eiffel).</summary>
+        CombineTwoInvocations = 29
     }
 }

@@ -39,6 +39,7 @@ namespace JDG.Application.Abilities.Contre
             var name = _resolver.Resolve(contreCard.Title);
             if (!ContreTriggerCatalog.Answers(name, trigger.Kind)) return false;
             if (_board?.IsPlayForbidden(contreCard) == true) return false; // sent back to the hand by Slime
+            if (_board?.AreContreCardsForbidden(trigger.PlayedCard as IInGameCard) == true) return false;
             if (!_registry.TryGetAbility(name, out var ability)) return false;
 
             var ctx = ContextFor(contreCard, owner, trigger);

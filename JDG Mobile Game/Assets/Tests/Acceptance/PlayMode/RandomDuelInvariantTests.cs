@@ -42,7 +42,6 @@ namespace JDG.Acceptance.PlayMode
         private readonly Dictionary<object, string> _lastPlace = new Dictionary<object, string>(ReferenceComparer.Instance);
         private readonly Dictionary<object, bool> _belongsToOne = new Dictionary<object, bool>(ReferenceComparer.Instance);
         private readonly HashSet<object> _triedThisTurn = new HashSet<object>(ReferenceComparer.Instance);
-        private readonly HashSet<object> _lateByATurn = new HashSet<object>(ReferenceComparer.Instance);
 
         private object _container, _state, _loop, _menu, _input, _prompt, _picker, _hand, _selection, _resolution, _bus, _localization, _executor, _screen, _combat;
         private List<Component> _cardsOfTheTable;
@@ -52,7 +51,6 @@ namespace JDG.Acceptance.PlayMode
         private StringWriter _console;
         private System.Random _random;
         private int _seed;
-        private bool _isTurnEnding, _isSwept;
 
         public static IEnumerable<int> Seeds()
         {
@@ -71,8 +69,6 @@ namespace JDG.Acceptance.PlayMode
             _lastPlace.Clear();
             _belongsToOne.Clear();
             _triedThisTurn.Clear();
-            _lateByATurn.Clear();
-            _isTurnEnding = _isSwept = false;
         }
 
         [TearDown]
@@ -154,6 +150,8 @@ namespace JDG.Acceptance.PlayMode
                     }
                     var isAway = _belongsToOne.TryGetValue(card, out var ofOne) && ofOne != (side == _one);
                     if (isAway != (bool)Read(card, "IsControlled")) Fail($"{TitleOf(card)} on the board of player {name}: IsControlled is {!isAway}");
+                    if ((bool)Read(card, "HasBonusEffect") == ((bool)Read(card, "ArrivedBySpecialSummon") || TitleOf(Read(card, "EquipmentCard")) == "Un bon tuyau"))
+                        Fail($"{TitleOf(card)} with {TitleOf(Read(card, "EquipmentCard"))}: HasBonusEffect is {Read(card, "HasBonusEffect")}, ArrivedBySpecialSummon is {Read(card, "ArrivedBySpecialSummon")}");
                 }
             }
 
@@ -176,6 +174,7 @@ namespace JDG.Acceptance.PlayMode
                 if (Has(card, "BaseAttack") && ((float)Read(card, "Attack") != (float)Read(card, "BaseAttack") || (float)Read(card, "Defense") != (float)Read(card, "BaseDefense")))
                     Fail($"{Described(card)} in {place}, printed {Read(card, "BaseAttack")}/{Read(card, "BaseDefense")}");
                 if (Has(card, "BaseAttack")) CheckTheFamilies(card, null, null);
+                if (Has(card, "CombinedWith") && Read(card, "CombinedWith") is { } half) Fail($"{TitleOf(card)} is still combined with {TitleOf(half)} in {place}");
                 foreach (var flag in new[] { "IsControlled", "IsAttackBlocked", "CancelEffect", "ArrivedBySpecialSummon", "CantBeAttack", "CanDirectAttack", "Aggro" })
                     if (Has(card, flag) && (bool)Read(card, flag)) Fail($"{TitleOf(card)} keeps {flag} in {place}");
             }
@@ -212,8 +211,14 @@ namespace JDG.Acceptance.PlayMode
             {
                 // The other way round is no fault: the card without shields stays until the next turn
                 if ((int)Read(status, "NumberShield") > 0 && !Holds(side, "Add3ShieldsForUser")) Fail($"player {name} has {Read(status, "NumberShield")} shields, against the effect cards");
+                if (Holds(side, "Add3ShieldsForUser") && List(side, "InvocationCards").Count > 0) Fail($"player {name} has Sceaux magiques and an invocation");
                 if ((bool)Read(status, "BlockAttack") != Holds(other, "ManiabilitePourrieSkipAttackForOpponent")) Fail($"player {name}: BlockAttack is {Read(status, "BlockAttack")}, against the effect cards");
-                foreach (var card in List(side, "InvocationCards")) CheckTheFamilies(card, side, other);
+                foreach (var card in List(side, "InvocationCards"))
+                {
+                    CheckTheFamilies(card, side, other);
+                    if (Read(card, "CombinedWith") is { } half && (!Holds(side, "CombineTwoInvocations") || !List(side, "InvocationCards").Contains(half) || Read(half, "CombinedWith") != card))
+                        Fail($"{TitleOf(card)} is still combined with {TitleOf(half)}");
+                }
             }
         }
 
@@ -249,8 +254,8 @@ namespace JDG.Acceptance.PlayMode
         }
 
         /// <summary>
-        /// The turn has just passed, after the cards that cannot stay have left and before the next draw: the duel would have
-        /// ended if the pile of the player were empty.
+        /// The turn has just passed, before the next draw: the cards that cannot stay have left, which is the last thing of a turn,
+        /// and the duel would have ended if the pile of the player were empty.
         /// </summary>
         private void CheckTheTurnThatEnds(object changed)
         {
@@ -259,32 +264,10 @@ namespace JDG.Acceptance.PlayMode
             if (List(ended == _one ? _two : _one, "Deck").Count == 0) Count("turns begun with an empty pile");
             if (List(ended, "Deck").Count == 0) _faults.Add("a turn passes with an empty pile, and the duel goes on");
 
-            _isTurnEnding = false;
-            var lacking = CardsThatCannotStay();
-            foreach (var _ in _lateByATurn.Except(lacking, ReferenceComparer.Instance)) Count("late cards gone or in order at the next end of turn");
-            foreach (var card in lacking)
-            {
-                if (_isSwept) Note($"{TitleOf(card)} has just lost what it needs, and stays until the next sweep", _lateByATurn.Contains(card) ? "cards late again" : "cards late by a turn");
-                else _faults.Add($"{TitleOf(card)} stays on the board of player {(List(_one, "InvocationCards").Contains(card) ? "one" : "two")} at the end of a turn, without what it needs"
-                                 + (_lateByATurn.Contains(card) ? ", for the second time" : ""));
-            }
-            _isSwept = false; // a turn that ends without a sweep excuses nobody
-            _lateByATurn.Clear();
-            _lateByATurn.UnionWith(lacking);
+            foreach (var (side, other, name) in new[] { (_one, _two, "one"), (_two, _one, "two") })
+            foreach (var card in List(side, "InvocationCards").Cast<object>().Where(card => (bool)CallStatic(_screen.GetType(), "CannotStay", side, other, card)))
+                _faults.Add($"{TitleOf(card)} stays on the board of player {name} at the end of a turn, without what it needs");
         }
-
-        /// <summary>
-        /// The sweep of the end of a turn is done once every card has what it needs. What leaves after it in the same end of turn
-        /// (Papy Grenier, an unpaid Convocation au lycée, a held card that goes home) counts at the next one:
-        /// ACardThatNeededPapyGrenier_StaysAsLongAsBefore.
-        /// </summary>
-        private void WatchTheSweep()
-        {
-            if (_isTurnEnding && !_isSwept) _isSwept = CardsThatCannotStay().Count == 0;
-        }
-
-        private List<object> CardsThatCannotStay() => new[] { (Side: _one, Other: _two), (Side: _two, Other: _one) }
-            .SelectMany(each => List(each.Side, "InvocationCards").Cast<object>().Where(card => (bool)CallStatic(_screen.GetType(), "CannotStay", each.Side, each.Other, card))).ToList();
 
         /// <summary>
         /// The stars and the cards an attack must cost, told before it and checked after it, with the card that really takes it.
@@ -304,7 +287,8 @@ namespace JDG.Acceptance.PlayMode
                 if (protectors.Count > 1) return null;
                 target = protectors.FirstOrDefault() ?? target;
             }
-            if (new[] { attacker, target }.Any(card => TitleOf(card) == "Sandrine le porte-manteau extraterrestre")) return null;
+            object Half(object card) => Has(card, "CombinedWith") ? Read(card, "CombinedWith") : null; // Attaque de la tour Eiffel
+            if (new[] { attacker, target, Half(attacker), Half(target) }.Any(card => TitleOf(card) == "Sandrine le porte-manteau extraterrestre")) return null;
 
             var (mine, theirs, myLife, theirLife) = IsTurnOfPlayerOne() ? (_one, _two, _lifeOne, _lifeTwo) : (_two, _one, _lifeTwo, _lifeOne);
             var (attack, defense) = ((float)Read(attacker, "Attack"), isDirect ? 0f : (float)Read(target, "Defense"));
@@ -313,11 +297,13 @@ namespace JDG.Acceptance.PlayMode
             // Turbo Cradozaure leaves in the place of the card, and its player loses nothing; the two others save the card, and the stars of the defender only
             var (attackerIsSaved, targetIsSaved) = (Wears(attacker, "Turbo Cradozaure") && attack <= defense,
                 !isDirect && (Wears(target, "Turbo Cradozaure") || IsImmune(target)) && attack >= defense);
+            // Each of two combined cards is destroyed or saved in its own way; the life is kept when both are saved
+            bool AreBoth(object card, Func<object, bool> isSaved) => isSaved(card) && (Half(card) == null || isSaved(Half(card)));
             string Told(float lifeOfMine, float lifeOfTheirs, bool attackerStays, bool targetStays) =>
                 $"life {lifeOfMine:F2} and {lifeOfTheirs:F2}, attacker {(attackerStays ? "stays" : "leaves")}, target {(targetStays ? "stays" : "leaves")}";
             var isStopped = isDirect && (int)Read(theirLife, "NumberShield") > 0;
-            var expected = Told(Mathf.Max(0f, Life(myLife) - (isDirect || attackerIsSaved ? 0f : Mathf.Max(0f, defense - attack))),
-                Mathf.Max(0f, Life(theirLife) - (isStopped || targetIsSaved ? 0f : Mathf.Max(0f, attack - defense))),
+            var expected = Told(Mathf.Max(0f, Life(myLife) - (isDirect || AreBoth(attacker, each => Wears(each, "Turbo Cradozaure")) ? 0f : Mathf.Max(0f, defense - attack))),
+                Mathf.Max(0f, Life(theirLife) - (isStopped || (!isDirect && AreBoth(target, each => Wears(each, "Turbo Cradozaure") || IsImmune(each))) ? 0f : Mathf.Max(0f, attack - defense))),
                 isDirect || attack > defense || attackerIsSaved || IsImmune(attacker),
                 isDirect || attack < defense || targetIsSaved);
             var reactions = _counts.TryGetValue("reactions", out var opened) ? opened : 0;
@@ -633,19 +619,6 @@ namespace JDG.Acceptance.PlayMode
                 method.ReturnType == typeof(bool) ? false : method.Name == "GetTouchedFaceDownCard" ? FaceDownCard : Card;
         }
 
-        /// <summary>The screen of the invocations, which tells that the sweep of the end of a turn starts.</summary>
-        public class ToldScreen : DispatchProxy
-        {
-            public object Screen;
-            public Action SweepStarts;
-
-            protected override object Invoke(MethodInfo method, object[] arguments)
-            {
-                if (method.Name == "OnTurnEnd") SweepStarts();
-                return method.Invoke(Screen, arguments);
-            }
-        }
-
         private static T Proxy<T>(string interfaceName) =>
             (T)typeof(DispatchProxy).GetMethods().Single(method => method.Name == "Create" && method.IsGenericMethodDefinition)
                 .MakeGenericMethod(FindType(interfaceName), typeof(T)).Invoke(null, null);
@@ -757,16 +730,13 @@ namespace JDG.Acceptance.PlayMode
                 var pool = (IList)Read(decks, name);
                 var kept = new List<object>();
                 foreach (var (kind, count) in new[] { ("Contre", 8), ("Invocation", 12), ("Equipment", 3), ("Effect", 4), ("Field", 3) })
-                    kept.AddRange(pool.Cast<object>().Where(card => Read(card, "Type").ToString() == kind && !OutOfRandomDecks.Contains((string)Read(card, "Title")))
+                    kept.AddRange(pool.Cast<object>().Where(card => Read(card, "Type").ToString() == kind)
                         .OrderBy(card => (string)Read(card, "Title"), StringComparer.Ordinal).OrderBy(_ => _random.Next()).Take(count));
                 Assert.AreEqual(DeckCards, kept.Count, "setup: cards of a deck");
                 pool.Clear();
                 foreach (var card in kept) pool.Add(card);
             }
         }
-
-        // What CardChoice.FilterCards takes out: with fewer than 30 cards left the game would not start
-        private static readonly string[] OutOfRandomDecks = { "Attaque de la tour Eiffel", "Blague interdite", "Un bon tuyau" };
 
         private void Bind()
         {
@@ -799,16 +769,6 @@ namespace JDG.Acceptance.PlayMode
 
             _finger = Proxy<TouchedCard>("IRaycastService");
             FindType("GameLoop").GetField("_raycastService", AnyInstance).SetValue(_loop, _finger);
-            var screen = Proxy<ToldScreen>("IInvocationCardScreen");
-            screen.Screen = _screen;
-            screen.SweepStarts = () =>
-            {
-                (_isTurnEnding, _isSwept) = (true, false);
-                WatchTheSweep();
-            };
-            var turns = Read(_loop, "_turnService");
-            turns.GetType().GetField("_invocationCardScreen", AnyInstance).SetValue(turns, screen);
-            Listen("CardLocationChangedEvent", _ => WatchTheSweep());
 
             foreach (var (place, card) in Places()) _belongsToOne.Add(card, place.EndsWith("one", StringComparison.Ordinal));
             Assert.AreEqual((DeckCards, DeckCards), (_belongsToOne.Count(card => card.Value), _belongsToOne.Count(card => !card.Value)), "setup: cards of the decks");
@@ -816,6 +776,11 @@ namespace JDG.Acceptance.PlayMode
             Listen("CardPlayedEvent", played => Note("put down: " + Read(played, "CardTitle"), "put " + Read(played, "CardType")));
             Listen("AttackExecutedEvent", attack => Note($"attack: {TitleOf(Read(attack, "Attacker"))} on {TitleOf(Read(attack, "Defender"))}", "attacks"));
             Listen("ContreReactionWindowOpenedEvent", opened => Note($"reaction of {Read(opened, "WaitingPlayer")}: {Read(opened, "Reason")}", "reactions"));
+            Listen("ContreReactionWindowOpenedEvent", _ =>
+            {
+                if (new[] { _one, _two }.SelectMany(side => List(side, "EffectCards").Cast<object>()).Any(card => TitleOf(card) == "Blague interdite"))
+                    _faults.Add("a reaction is offered under Blague interdite");
+            });
             Listen("ContreCardResolvedEvent", resolved =>
             {
                 var title = TitleOf(Read(resolved, "ContreCard"));

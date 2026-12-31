@@ -1,6 +1,5 @@
 ﻿using System;
 using System.Collections.Generic;
-using System.Linq;
 using Cards;
 using JDG.Application;
 using JDG.Application.Services;
@@ -55,13 +54,6 @@ public class InfiniteScroll : MonoBehaviour
 
     // Phase 133: VContainer resolver for injecting dynamically created components
     private VContainer.IObjectResolver _container;
-
-    private readonly string[] removeCardTitles =
-    {
-        CardNameMappings.CardNameMap[CardNames.AttaqueDeLaTourEiffel],
-        CardNameMappings.CardNameMap[CardNames.BlagueInterdite],
-        CardNameMappings.CardNameMap[CardNames.UnBonTuyau]
-    };
 
     /// <summary>
     /// VContainer method injection for dependencies.
@@ -231,7 +223,7 @@ public class InfiniteScroll : MonoBehaviour
             Destroy(oldCard.gameObject);
         }
 
-        foreach (var card in allCards.Where(card => !removeCardTitles.Contains(card.Title)))
+        foreach (var card in allCards)
         {
             CreateCardDisplay(card);
         }

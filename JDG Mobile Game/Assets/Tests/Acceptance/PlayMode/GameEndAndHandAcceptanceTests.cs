@@ -213,15 +213,17 @@ namespace JDG.Acceptance.PlayMode
             yield return PressOk();
         }
 
-        // Player one's deck drawn in the menu with this seed holds the card, and the invocation it needs on the board
+        // Player one's deck drawn in the menu with this seed holds the card, and the invocation it needs on the board; the opening
+        // hand of player two holds no Contre card to answer it. A card more or less in the list of the menu changes every deck:
+        // the seeds are then to be looked for again
         private static readonly Dictionary<string, (int Seed, string Needs)> CardsOfTheMenu = new Dictionary<string, (int, string)>
         {
-            { "Cap'tain Iglou", (DeckSeed, null) },                     // in the opening hand
-            { "L'homme-banane", (3, "Babs") },                          // a condition
-            { "Dictateur Sympa", (1, "Le Pyro-Barbare") },              // a sacrifice of 3 stars
-            { "Demi-pizza", (4, "Jacques Chirac en 3D") },              // an effect card, a sacrifice of 3 stars
+            { "Cap'tain Iglou", (17, null) },                           // in the opening hand
+            { "L'homme-banane", (17, "Babs") },                         // a condition
+            { "Dictateur Sympa", (172, "Le Pyro-Barbare") },            // a sacrifice of 3 stars
+            { "Demi-pizza", (45, "Jacques Chirac en 3D") },             // an effect card, a sacrifice of 3 stars
             { "Cassette VHS", (1, "Cap'tain Iglou") },                  // an equipment
-            { "Forêt des elfes sylvains", (1, null) }                   // a field card
+            { "Forêt des elfes sylvains", (23, null) }                  // a field card
         };
 
         /// <summary>
@@ -392,6 +394,37 @@ namespace JDG.Acceptance.PlayMode
             BigCard().SetActive(false);
             LongPress(card.transform.position);
             CollectionAssert.IsEmpty(Said());
+        }
+
+        [UnityTest, Timeout(180000)]
+        public IEnumerator test_ACombinedInvocation_ItsBigPictureSaysWithWhich_AndTheSumOfTheStars()
+        {
+            const string longest = "Koaloutre-Ornithambas Lapinzord nain de Californie"; // of all the titles
+            yield return EnterBoardWithTouches();
+            var (invocation, other) = (MoveFromDeckToBoard(), MoveFromDeckToBoard());
+            yield return LayTheCards();
+            void SetOn(object card, string name, object value) => card.GetType().GetProperty(name).SetValue(card, value);
+            other.GetType().GetField("BaseCard").SetValue(other, Resources.Load("Cards/" + longest));
+            SetOn(invocation, "CombinedWith", other);
+            SetOn(other, "CombinedWith", invocation);
+            SetOn(invocation, "Attack", 4.5f);
+            SetOn(invocation, "Defense", 7f);
+
+            foreach (var isSummoned in new[] { false, true })
+            {
+                SetOn(invocation, "ArrivedBySpecialSummon", isSummoned);
+                BigCard().SetActive(false);
+                LongPress(CardOnTheBoard(invocation).transform.position);
+                yield return null;
+
+                var note = BigCard().GetComponentsInChildren(FindType("TMPro.TextMeshProUGUI")).Single();
+                Assert.AreEqual($"Combinée avec {longest}\nATQ 4,5 / DEF 7" + (isSummoned ? "\nSans effet bonus" : ""),
+                    note.GetType().GetProperty("text").GetValue(note));
+                var written = ((Bounds)note.GetType().GetProperty("textBounds").GetValue(note)).size;
+                var band = ((RectTransform)note.transform.parent).rect;
+                Assert.LessOrEqual(written.x, band.width, "the text is wider than its band");
+                Assert.LessOrEqual(written.y, band.height, "the text is taller than its band");
+            }
         }
 
         [UnityTest, Timeout(180000)]

@@ -78,6 +78,8 @@ namespace JDG.Application.Abilities.Contre
 
         public bool IsPlayForbidden(IInGameCard card) => false;
 
+        public bool AreContreCardsForbidden(IInGameCard cardBeingPlayed) => false;
+
         public IReadOnlyList<IInGameInvocationCard> DeckInvocations(CardOwner owner) => Array.Empty<IInGameInvocationCard>();
 
         public void ShuffleDeck(CardOwner owner) { }

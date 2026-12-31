@@ -695,18 +695,137 @@ namespace JDG.Infrastructure.Tests.Services
             Assert.AreEqual(1, _game.Shown.Length, "asked again when the next turn starts");
         }
 
+        // ---- the last thing of a turn: the cards that cannot stay leave, after everything else that ends with it ---
+
+        private const string Moise = "Moïse, le plus grand de tous les Hébreux"; // needs a Human of its board
+        private const string Tentacules = "Tentacules";                          // needs a Japan of its board
+        private const string Cliche = "Cliché Raciste";                          // Japan
+
         [Test]
-        public void ACardThatNeededPapyGrenier_StaysAsLongAsBefore()
+        public void ACardThatNeededPapyGrenier_LeavesWithTheSameTurn()
         {
-            const string moise = "Moïse, le plus grand de tous les Hébreux";
-            _game.Start(Of("Papy Grenier", moise), Of());
-            Board(1, "Papy Grenier", moise);
-            Invocation(1, "Papy Grenier").Families = new[] { JDG.Domain.Enums.CardFamily.Human };
+            _game.Start(Of("Papy Grenier", Moise), Of());
+            Board(1, "Papy Grenier", Moise);
 
             _game.EndTurn();
-            CollectionAssert.AreEqual(Of(moise), _game.Invocations(1), "it leaves at the end of a turn that Papy Grenier did not see");
-            _game.EndTurn();
+
             CollectionAssert.IsEmpty(_game.Invocations(1));
+        }
+
+        [TestCase(true)]
+        [TestCase(false)]
+        public void ACardThatNeedsTheFamilyOfConvocationAuLycee_LeavesWithTheTurnThatDoesNotKeepIt(bool isKept)
+        {
+            _game.Start(Of("Le Japon", "Convocation au lycée", Karim, Tentacules), Of());
+            PutDown("Le Japon");
+            Board(1, Karim, Tentacules);
+            PutDown("Convocation au lycée");
+            _game.Say(isKept);
+
+            _game.EndTurn();
+
+            CollectionAssert.AreEqual(isKept ? Of(Karim, Tentacules) : Of(Karim), _game.Invocations(1));
+        }
+
+        [Test]
+        public void AnInvocationTakenByYoutubeMoney_IsBackBeforeTheCardsThatNeedItLeave()
+        {
+            _game.Start(Of(Youtube), Of(Cliche, Tentacules));
+            Board(2, Cliche, Tentacules);
+            _game.Choose(Cliche);
+            PutDown(Youtube);
+            CollectionAssert.AreEqual(Of(Cliche), _game.Invocations(1));
+
+            _game.EndTurn();
+
+            CollectionAssert.AreEquivalent(Of(Cliche, Tentacules), _game.Invocations(2));
+            CollectionAssert.Contains(_game.YellowBin(1), Youtube);
+        }
+
+        [Test]
+        public void ACardThatNeedsAnInvocationTakenByYoutubeMoney_LeavesWithTheSameTurn()
+        {
+            _game.Start(Of(Youtube, Tentacules), Of(Cliche));
+            Board(1, Tentacules);
+            Board(2, Cliche);
+            PutDown(Youtube);
+
+            _game.EndTurn();
+
+            CollectionAssert.IsEmpty(_game.Invocations(1));
+            CollectionAssert.AreEqual(Of(Cliche), _game.Invocations(2));
+        }
+
+        [Test]
+        public void ACardThatNeedsAFamilyThatFiltreDegueulasseKept_LeavesWithTheTurnWhereItEnds()
+        {
+            const string filtre = "Filtre dégueulasse FMV";
+            _game.Start(Of("Studio de développement", filtre, Bruitages, Moise), Of());
+            PutDown("Studio de développement");
+            PutDown(filtre);
+            Board(1, Bruitages, Moise);
+
+            _game.EndTurn();
+            CollectionAssert.AreEqual(Of(filtre), _game.EffectCards(1), "« pour le tour en cours ainsi que pour le tour suivant »");
+            CollectionAssert.AreEqual(Of(Bruitages, Moise), _game.Invocations(1));
+
+            _game.EndTurn();
+            CollectionAssert.IsEmpty(_game.EffectCards(1));
+            CollectionAssert.AreEqual(Of(Bruitages), _game.Invocations(1), Bruitages + " is a Developer again");
+        }
+
+        // ---- Sceaux magiques: « tant qu'il n'y a pas d'invocation » (the authors, relayed by a fan forum) ----------
+
+        [TestCase(Karim)] // put down
+        [TestCase("Plume de phénix")] // brought back from the yellow bin
+        [TestCase(Youtube)] // taken from the other player
+        public void SceauxMagiques_LeavesAsSoonAsAnInvocationIsOnItsBoard(string arrival)
+        {
+            const string seals = "Sceaux magiques";
+            _game.Start(Of(seals, Karim, "Plume de phénix", Youtube), Of(Urssaf));
+            if (arrival != Karim) Cards(1).YellowCards.Add(Take(1, Karim));
+            Board(2, Urssaf);
+            int Shields() => _game.Resolve<JDG.Application.Services.IPlayerService>().GetPlayerState(JDG.Domain.CardOwner.Player1).ShieldCount;
+
+            PutDown(seals);
+            CollectionAssert.AreEqual(Of(seals), _game.EffectCards(1), "an invocation of the other board changes nothing");
+            Assert.AreEqual(3, Shields());
+
+            PutDown(arrival);
+
+            Assert.AreEqual(1, _game.Invocations(1).Length);
+            CollectionAssert.DoesNotContain(_game.EffectCards(1), seals);
+            Assert.AreEqual(1, _game.YellowBin(1).Count(title => title == seals));
+            Assert.AreEqual(0, Shields());
+        }
+
+        // ---- Petite portion de riz: « Vos cartes INVOCATION peuvent attaquer 2 fois chacune pendant ce tour » -------
+
+        [TestCase(Karim)] // put down
+        [TestCase("Plume de phénix")] // brought back from the yellow bin
+        [TestCase(Youtube)] // taken from the other player
+        public void PetitePortionDeRiz_AnInvocationThatComesLaterInTheTurn_AttacksTwiceToo(string arrival)
+        {
+            const string rice = "Petite portion de « riz »";
+            _game.Start(Of(rice, Seb, Karim, "Plume de phénix", Youtube), Of(Urssaf));
+            ToTurnThree();
+            Board(1, Seb);
+            if (arrival != Karim) Cards(1).YellowCards.Add(Take(1, Karim));
+            if (arrival == Youtube) Board(2, Urssaf);
+            PutDown(rice);
+
+            PutDown(arrival);
+
+            var late = arrival == Youtube ? Urssaf : Karim;
+            Attack(late, "Player");
+            Attack(late, "Player");
+            Assert.IsFalse(_game.CanAttack(late), "a third attack");
+            if (arrival == Youtube) return;
+
+            _game.EndTurn();
+            _game.EndTurn();
+            Attack(late, "Player");
+            Assert.IsFalse(_game.CanAttack(late), "one attack again in the next turn");
         }
 
         private void PutToTheDeck(int player, string title) => Cards(player).Deck.Insert(0, Take(player, title));
@@ -1526,20 +1645,19 @@ namespace JDG.Infrastructure.Tests.Services
         }
 
         [Test]
-        public void AControlledInvocationThatCannotStay_GoesToTheYellowBinOfItsOwner()
+        public void AnInvocationTakenByYoutubeMoney_IsJudgedOnTheBoardItGoesHomeTo()
         {
-            const string moise = "Moïse, le plus grand de tous les Hébreux", kechua = "Kechua", plume = "Plume de phénix";
-            _game.Start(Of(Youtube, plume), Of(kechua, moise));
-            Board(2, kechua, moise);
-            _game.Choose(moise);
+            const string kechua = "Kechua";
+            _game.Start(Of(Youtube), Of(kechua, Moise));
+            Board(2, kechua, Moise);
+            _game.Choose(Moise);
             PutDown(Youtube);
-            var taken = Invocation(1, moise); // on a board without another Human
+            var taken = Invocation(1, Moise); // on a board without another Human
 
             _game.EndTurn();
 
             CollectionAssert.IsEmpty(_game.Invocations(1));
-            CollectionAssert.Contains(_game.YellowBin(2), moise);
-            CollectionAssert.DoesNotContain(_game.YellowBin(1), moise);
+            CollectionAssert.AreEquivalent(Of(kechua, Moise), _game.Invocations(2));
             Assert.IsFalse(taken.IsControlled);
             CollectionAssert.IsEmpty(_game.Misplaced());
         }

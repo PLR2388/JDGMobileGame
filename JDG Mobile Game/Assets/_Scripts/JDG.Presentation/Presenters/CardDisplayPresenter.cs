@@ -63,6 +63,12 @@ namespace JDG.Presentation.Presenters
 
             _note.text = note;
             _note.transform.parent.gameObject.SetActive(note != null);
+            if (note == null) return;
+
+            // The band is as high as its lines
+            var band = (RectTransform)_note.transform.parent;
+            var written = _note.GetPreferredValues(note, band.sizeDelta.x, float.PositiveInfinity).y;
+            band.sizeDelta = new Vector2(band.sizeDelta.x, Mathf.Max(NoteHeight, written + NoteHeight * 0.3f));
         }
 
         private TextMeshProUGUI CreateNote()

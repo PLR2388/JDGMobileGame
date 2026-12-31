@@ -386,6 +386,24 @@ namespace JDG.Infrastructure.Tests.Services
             Assert.IsFalse(_game.Shown.Any(line => line.Contains("La Mort")), string.Join("\n", _game.Shown));
         }
 
+        [Test]
+        public void PapyGrenier_BackOnTheBoardInTheTurnOfTheOpponent_StaysUntilTheEndOfHisNextTurn()
+        {
+            _game.Start(Of(Papy), Of());
+            Board(1, Papy);
+            var papy = On(1, Papy);
+            _game.EndTurn();
+            CollectionAssert.Contains(_game.YellowBin(1), Papy, "setup: his turn is over");
+
+            Cards(1).YellowCards.Remove(papy);
+            _board.SpecialSummon(CardOwner.Player1, papy);
+            _game.EndTurn();
+            CollectionAssert.AreEqual(Of(Papy), _game.Invocations(1), "the turn that ends is not his");
+
+            _game.EndTurn();
+            CollectionAssert.IsEmpty(_game.Invocations(1));
+        }
+
         // ---- special summon: the conditions to stay ---------------------------------------------------------------
 
         [TestCase("Alpha Man")]
@@ -633,6 +651,24 @@ namespace JDG.Infrastructure.Tests.Services
         }
 
         // ---- Mecha-Granolax: « insensible aux cartes EFFET jouées par l'adversaire » ------------------------------
+
+        [Test]
+        public void LElfette_GivesNoStarToNounours_WhileSheCopiesBenzaieJeune()
+        {
+            const string elfette = "L'Elfette", nounours = "Nounours", benzaie = "Benzaie jeune";
+            _game.Start(Of(elfette, nounours, benzaie, "Forêt des elfes sylvains", "Convocation au lycée"), Of());
+            PutDown("Forêt des elfes sylvains"); // Rpg
+            Board(1, elfette, nounours, benzaie);
+            PutDown("Convocation au lycée");
+            CollectionAssert.Contains(_game.FamiliesOf(1, nounours), "Rpg", "setup");
+
+            _game.Choose(benzaie);
+            _game.Press("2", "2");
+            Assert.IsTrue(_game.UseAction(elfette));
+
+            StringAssert.DoesNotContain(nounours, _game.Shown.Last(line => line.StartsWith("window")), "the copy would replace the stars given");
+            Assert.AreEqual(Stars(On(1, benzaie)), Stars(On(1, nounours)));
+        }
 
         private const string Zozan = "Zozan Kebab"; // Spatial, as Mecha-Granolax and Granolax
 

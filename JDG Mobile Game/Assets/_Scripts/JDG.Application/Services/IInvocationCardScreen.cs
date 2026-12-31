@@ -38,8 +38,12 @@ namespace JDG.Application.Services
         /// <summary>False when the card cannot be destroyed by the other one.</summary>
         bool CanBeDestroyedBy(IInGameInvocationCard card, IInGameInvocationCard other);
 
-        /// <summary>Runs after the damage of an attack. The two sides, in any order: in Danse de la victoire both cards were on the same one.</summary>
-        void AfterAttack(IInGameInvocationCard attacker, IInGameInvocationCard defender,
+        /// <summary>
+        /// Runs after the damage of an attack, once for each side of the fight: one of <paramref name="fighters"/> that was destroyed may
+        /// take <paramref name="enemies"/> with it. A combination gives its two cards, the one that fought first, and is taken once.
+        /// The two boards, in any order: in Danse de la victoire both cards were on the same one.
+        /// </summary>
+        void AfterAttack(IReadOnlyList<IInGameInvocationCard> fighters, IReadOnlyList<IInGameInvocationCard> enemies,
             IPlayerCardCollection side, IPlayerCardCollection other);
 
         /// <summary>The card is in the yellow bin of its owner (called from the yellow bin event).</summary>
@@ -51,8 +55,11 @@ namespace JDG.Application.Services
         /// </summary>
         void OnTurnStart(IPlayerCardCollection currentPlayer, IPlayerCardCollection opponent, object canvas);
 
-        /// <summary>A turn of <paramref name="currentPlayer"/> ends: the invocations of both boards that cannot stay without another card go to the yellow bin.</summary>
+        /// <summary>A turn of <paramref name="currentPlayer"/> ends: the invocations of both boards that stay one turn go to the yellow bin (Papy Grenier).</summary>
         void OnTurnEnd(IPlayerCardCollection currentPlayer, IPlayerCardCollection opponent, object canvas);
+
+        /// <summary>The invocations of both boards that cannot stay without another card go to the yellow bin.</summary>
+        void SendAwayWhatCannotStay(IPlayerCardCollection currentPlayer, IPlayerCardCollection opponent);
 
         /// <summary>True when the card has an "Action spéciale".</summary>
         bool HasAction(IInGameInvocationCard card);

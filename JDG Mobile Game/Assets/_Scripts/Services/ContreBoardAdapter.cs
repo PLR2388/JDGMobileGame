@@ -5,6 +5,7 @@ using JDG.Application;
 using JDG.Application.Abilities.Contre;
 using JDG.Application.Cards;
 using JDG.Domain;
+using JDG.Domain.Enums;
 using JDG.Domain.Events;
 using JDG.Infrastructure.Cards;
 
@@ -20,13 +21,16 @@ namespace Services
         private readonly EffectCardScreen _effects;
         private readonly CombatService _combat;
         private readonly IEventBus _eventBus;
-        private readonly IDisposable _turnEnded, _turnStarted;
+        private readonly IDisposable _turnEnded, _turnStarted, _cardPlayed;
 
         /// <summary>The invocations taken from the other player, to give back at the end of a turn of their holder.</summary>
         private readonly List<(InGameInvocationCard Card, CardOwner Holder)> _taken = new List<(InGameInvocationCard Card, CardOwner Holder)>();
 
         /// <summary>The cards that cannot be played before the next turn (Slime).</summary>
         private readonly HashSet<IInGameCard> _forbidden = new HashSet<IInGameCard>();
+
+        /// <summary>Blague interdite was put down this turn: its text holds until the turn ends, even once it left the board.</summary>
+        private bool _noContreThisTurn;
 
         public ContreBoardAdapter(ICardCollectionService cards, EffectCardScreen effects, CombatService combat, IEventBus eventBus)
         {
@@ -35,23 +39,28 @@ namespace Services
             _combat = combat ?? throw new ArgumentNullException(nameof(combat));
             _eventBus = eventBus ?? throw new ArgumentNullException(nameof(eventBus));
             _turnEnded = _eventBus.Subscribe<TurnEndEvent>(OnTurnEnded);
-            _turnStarted = _eventBus.Subscribe<TurnStartEvent>(_ => _forbidden.Clear());
+            _turnStarted = _eventBus.Subscribe<TurnStartEvent>(_ =>
+            {
+                _forbidden.Clear();
+                _noContreThisTurn = false;
+            });
+            _cardPlayed = _eventBus.Subscribe<CardPlayedEvent>(evt => _noContreThisTurn |= ForbidsContreCards(evt.Card));
         }
 
         public void SendToYellowBin(IInGameCard card)
         {
             if (!(card is InGameCard c)) return;
 
-            var invocation = c as InGameInvocationCard;
-            if (invocation != null) invocation.AsksAtTurnEnd = true; // the player whose card it is does not hold the phone now
+            var invocations = (c as InGameInvocationCard)?.AsOneCard ?? Array.Empty<InGameInvocationCard>();
+            foreach (var each in invocations) each.AsksAtTurnEnd = true; // the player whose card it is does not hold the phone now
             var (a, b) = Sides();
             var hand = a.HandCards.Contains(c) ? a : b.HandCards.Contains(c) ? b : null;
             if (hand != null) EffectCardScreen.Discard(hand, c);
             else if (EffectCardScreen.BoardCards(a, b).Contains(c)) _effects.DestroyByEffect(a, b, c, byEffectCard: false);
 
             // Saved by its equipment: its next death is another one
-            if (invocation != null && (a.InvocationCards.Contains(invocation) || b.InvocationCards.Contains(invocation)))
-                invocation.AsksAtTurnEnd = false;
+            foreach (var each in invocations)
+                if (a.InvocationCards.Contains(each) || b.InvocationCards.Contains(each)) each.AsksAtTurnEnd = false;
         }
 
         public void ReturnToHand(IInGameCard card)
@@ -123,6 +132,11 @@ namespace Services
 
         public bool IsPlayForbidden(IInGameCard card) => _forbidden.Contains(card);
 
+        public bool AreContreCardsForbidden(IInGameCard cardBeingPlayed) => _noContreThisTurn || ForbidsContreCards(cardBeingPlayed);
+
+        private static bool ForbidsContreCards(object card) =>
+            card is InGameEffectCard effect && effect.EffectAbilityNames.Contains(EffectAbilityName.ForbidContreThisTurn);
+
         public IReadOnlyList<IInGameInvocationCard> DeckInvocations(CardOwner owner) =>
             SideOf(owner).Deck.OfType<InGameInvocationCard>().OrderBy(card => card.Title, StringComparer.CurrentCulture).ToList();
 
@@ -160,6 +174,7 @@ namespace Services
         {
             _turnEnded.Dispose();
             _turnStarted.Dispose();
+            _cardPlayed.Dispose();
         }
     }
 }

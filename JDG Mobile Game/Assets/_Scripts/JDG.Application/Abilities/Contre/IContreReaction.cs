@@ -43,7 +43,10 @@ namespace JDG.Application.Abilities.Contre
         /// <summary>Total life-point damage <paramref name="player"/> has taken this turn.</summary>
         float DamageTakenThisTurn(CardOwner player);
 
-        /// <summary>Cards <paramref name="player"/> played this turn, in play order.</summary>
+        /// <summary>
+        /// Cards <paramref name="player"/> played this turn, in play order, with the invocations that another card put on their
+        /// board (settled by the owner on 2026-12-31).
+        /// </summary>
         IReadOnlyList<PlayedCardInfo> CardsPlayedThisTurn(CardOwner player);
 
         /// <summary>Invocations sent to the yellow bin of <paramref name="player"/> this turn, in order. They may have left it since.</summary>
@@ -76,26 +79,26 @@ namespace JDG.Application.Abilities.Contre
             if (eventBus == null) throw new ArgumentNullException(nameof(eventBus));
 
             _cardPlayedSub = eventBus.Subscribe<CardPlayedEvent>(OnCardPlayed);
-            _specialSummonSub = eventBus.Subscribe<InvocationSpecialSummonedEvent>(evt => CountSummon(evt.Owner));
+            _specialSummonSub = eventBus.Subscribe<InvocationSpecialSummonedEvent>(evt =>
+                Record(evt.Owner, new PlayedCardInfo((evt.Invocation as IInGameCard)?.Title, CardType.Invocation, evt.Invocation as IInGameCard)));
             _playerDamagedSub = eventBus.Subscribe<PlayerDamagedEvent>(OnPlayerDamaged);
             _cardDiedSub = eventBus.Subscribe<CardDiedEvent>(OnCardDied);
             _turnStartSub = eventBus.Subscribe<TurnStartEvent>(_ => ResetTurn());
         }
 
-        private void OnCardPlayed(CardPlayedEvent evt)
+        private void OnCardPlayed(CardPlayedEvent evt) =>
+            Record(evt.Owner, new PlayedCardInfo(evt.CardTitle, evt.CardType, evt.Card as IInGameCard));
+
+        private void Record(CardOwner owner, PlayedCardInfo played)
         {
-            if (!_playedThisTurn.TryGetValue(evt.Owner, out var list))
+            if (!_playedThisTurn.TryGetValue(owner, out var list))
             {
                 list = new List<PlayedCardInfo>();
-                _playedThisTurn[evt.Owner] = list;
+                _playedThisTurn[owner] = list;
             }
-            list.Add(new PlayedCardInfo(evt.CardTitle, evt.CardType, evt.Card as IInGameCard));
+            list.Add(played);
 
-            if (evt.CardType == CardType.Invocation) CountSummon(evt.Owner);
-        }
-
-        private void CountSummon(CardOwner owner)
-        {
+            if (played.CardType != CardType.Invocation) return;
             _summonedThisTurn.TryGetValue(owner, out var count);
             _summonedThisTurn[owner] = count + 1;
         }

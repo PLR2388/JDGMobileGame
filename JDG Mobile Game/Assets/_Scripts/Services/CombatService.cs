@@ -137,8 +137,18 @@ public class CombatService : ICombatService
         return _opponent.GetCurrentDefense() - _attacker.GetCurrentAttack();
     }
 
+    /// <summary>The card of the declared attack, then the one it was combined with: a reaction may part them.</summary>
+    private IReadOnlyList<InGameInvocationCard> _declared = new InGameInvocationCard[0];
+
+    public void SpendDeclaredAttack()
+    {
+        var board = _cardCollectionService.GetCurrentPlayerCards().InvocationCards;
+        _declared.FirstOrDefault(card => board.Contains(card))?.AttackTurnDone();
+    }
+
     public void DeclareAttack()
     {
+        if (_attacker != null) _declared = _attacker.AsOneCard;
         if (_attacker == null || _opponent?.Title != CardNameMappings.CardNameMap[CardNames.Player]) return;
         if (_attacker.CanDirectAttack || !_cardCollectionService.GetOpponentPlayerCards().InvocationCards.Any()) return;
 
@@ -219,23 +229,24 @@ public class CombatService : ICombatService
     public void StrikeAllies(InGameInvocationCard striker)
     {
         var (side, other, status, _) = SidesOf(striker);
-        var fights = side.InvocationCards.Where(ally => !ReferenceEquals(ally, striker))
+        // Of two combined cards (Attaque de la tour Eiffel) only one fights: the striker not with its other half, an ally not twice
+        var fights = side.InvocationCards.Where(ally => !ReferenceEquals(ally, striker) && !ReferenceEquals(ally, striker.CombinedWith)
+                && (ally.CombinedWith == null || side.InvocationCards.IndexOf(ally) < side.InvocationCards.IndexOf(ally.CombinedWith)))
             .Select(ally => (Ally: ally, Difference: striker.Attack - ally.Defense)).ToList();
         var shielded = side.InvocationCards.Where(IsShielded).ToList();
         var lifeLost = 0f;
 
         foreach (var (ally, difference) in fights.Where(fight => fight.Difference >= 0f))
         {
-            if (Spare(ally, striker, side, other) == Spared.No && HandleCardDeath(ally, side, other)) lifeLost += difference;
+            if (Destroy(ally, striker, side, other).IsDestroyed) lifeLost += difference;
         }
 
         var lost = fights.Where(fight => fight.Difference <= 0f).ToList();
         if (lost.Count > 0)
         {
             // Once for all the fights: they are simultaneous, Turbo Cradozaure saves from them together
-            var spared = Spare(striker, lost[0].Ally, side, other);
-            if (spared == Spared.Held || (spared == Spared.No && HandleCardDeath(striker, side, other)))
-                lifeLost -= lost.Sum(fight => fight.Difference);
+            var (isDestroyed, isHeld) = Destroy(striker, lost[0].Ally, side, other);
+            if (isDestroyed || isHeld) lifeLost -= lost.Sum(fight => fight.Difference);
         }
 
         if (lifeLost > 0f) LoseDifference(side, status, lifeLost);
@@ -245,7 +256,11 @@ public class CombatService : ICombatService
         bool WasSaved(InGameInvocationCard card) => shielded.Contains(card) && !IsShielded(card);
         if (WasSaved(striker)) return;
         foreach (var (ally, _) in fights.Where(fight => fight.Difference <= 0f || !side.InvocationCards.Contains(fight.Ally)))
-            if (!WasSaved(ally)) _invocationCardScreen?.AfterAttack(striker, ally, side, other);
+        {
+            if (WasSaved(ally)) continue;
+            _invocationCardScreen?.AfterAttack(new[] { ally }, new[] { striker }, side, other);
+            _invocationCardScreen?.AfterAttack(new[] { striker }, new[] { ally }, side, other);
+        }
     }
 
     /// <summary>The invocation wears Turbo Cradozaure, which leaves in its place when it would be destroyed.</summary>
@@ -437,7 +452,9 @@ public class CombatService : ICombatService
 
         bool attackerDestroyed = false;
         bool defenderDestroyed = false;
-        var shielded = new[] { _attacker, _opponent }.Where(IsShielded).ToList();
+        // Attaque de la tour Eiffel: the text of the other half counts too, for it is destroyed with this one
+        var (attackers, defenders) = (_attacker.AsOneCard, _opponent.AsOneCard);
+        var shielded = attackers.Concat(defenders).Where(IsShielded).ToList();
 
         if (resultAttack > 0)
         {
@@ -454,7 +471,9 @@ public class CombatService : ICombatService
 
         // F60: what the text of a card says about its attack or its destruction (Sandrine). One that Turbo Cradozaure has just
         // saved from this fight is saved from her too
-        if (shielded.All(IsShielded)) _invocationCardScreen?.AfterAttack(_attacker, _opponent, playerCards, opponentCards);
+        bool WasSaved(InGameInvocationCard card) => shielded.Contains(card) && !IsShielded(card);
+        if (!attackers.Any(WasSaved)) _invocationCardScreen?.AfterAttack(defenders, attackers, playerCards, opponentCards);
+        if (!defenders.Any(WasSaved)) _invocationCardScreen?.AfterAttack(attackers, defenders, playerCards, opponentCards);
 
         // Phase 144: Publish AttackExecutedEvent for attack animations/UI feedback
         _eventBus?.Publish(new AttackExecutedEvent
@@ -536,18 +555,10 @@ public class CombatService : ICombatService
         PlayerStatus currentPlayerStatus,
         float resultAttack)
     {
-        switch (Spare(attacker, _opponent, playerCards, opponentCards))
-        {
-            case Spared.Held:
-                // F66: the attacker that cannot be destroyed stays, and its player loses the difference
-                LoseDifference(playerCards, currentPlayerStatus, resultAttack);
-                return false;
-            case Spared.No when HandleCardDeath(attacker, playerCards, opponentCards):
-                LoseDifference(playerCards, currentPlayerStatus, resultAttack);
-                return true;
-            default:
-                return false;
-        }
+        // F66: the attacker that cannot be destroyed stays, and its player loses the difference
+        var (isDestroyed, isHeld) = Destroy(attacker, _opponent, playerCards, opponentCards);
+        if (isDestroyed || isHeld) LoseDifference(playerCards, currentPlayerStatus, resultAttack);
+        return isDestroyed;
     }
 
     /// <summary>
@@ -561,21 +572,8 @@ public class CombatService : ICombatService
         PlayerCards playerCards,
         PlayerCards opponentCards)
     {
-        bool isProtectedAttacker = Spare(attacker, attackedCard, playerCards, opponentCards) != Spared.No;
-        bool isProtectedAttacked = Spare(attackedCard, attacker, opponentCards, playerCards) != Spared.No;
-        bool defenderDestroyed = false;
-        bool attackerDestroyed = false;
-
-        if (!isProtectedAttacked)
-        {
-            defenderDestroyed = HandleCardDeath(attackedCard, opponentCards, playerCards);
-        }
-
-        if (!isProtectedAttacker)
-        {
-            attackerDestroyed = HandleCardDeath(attacker, playerCards, opponentCards);
-        }
-
+        var defenderDestroyed = Destroy(attackedCard, attacker, opponentCards, playerCards).IsDestroyed;
+        var attackerDestroyed = Destroy(attacker, attackedCard, playerCards, opponentCards).IsDestroyed;
         return (attackerDestroyed, defenderDestroyed);
     }
 
@@ -591,13 +589,10 @@ public class CombatService : ICombatService
         PlayerStatus opponentPlayerStatus,
         float resultAttack)
     {
-        if (Spare(attackedCard, _attacker, opponentCards, playerCards) == Spared.No &&
-            HandleCardDeath(attackedCard, opponentCards, playerCards))
-        {
-            LoseDifference(opponentCards, opponentPlayerStatus, -resultAttack);
-            return true;
-        }
-        return false;
+        if (!Destroy(attackedCard, _attacker, opponentCards, playerCards).IsDestroyed) return false;
+
+        LoseDifference(opponentCards, opponentPlayerStatus, -resultAttack);
+        return true;
     }
 
     /// <summary>
@@ -619,6 +614,23 @@ public class CombatService : ICombatService
     }
 
     private enum Spared { No, ByEquipment, Held }
+
+    /// <summary>
+    /// An invocation is destroyed by another one, with the one it is combined with, each in its own way (<see cref="Spare"/>).
+    /// </summary>
+    /// <returns>Whether one of the two was destroyed, and whether one was held on the board. Neither: Turbo Cradozaure saved it.</returns>
+    private (bool IsDestroyed, bool IsHeld) Destroy(InGameInvocationCard card, InGameInvocationCard by, PlayerCards side, PlayerCards other)
+    {
+        var (isDestroyed, isHeld) = (false, false);
+        var leaving = card.Undergo(each =>
+        {
+            var spared = Spare(each, by, side, other);
+            isHeld |= spared == Spared.Held;
+            return spared != Spared.No;
+        });
+        foreach (var each in leaving) isDestroyed |= HandleCardDeath(each, side, other);
+        return (isDestroyed, isHeld);
+    }
 
     /// <summary>
     /// F66: what a card that would be destroyed does. Turbo Cradozaure saves it and leaves alone (ByEquipment);
@@ -718,6 +730,6 @@ public class CombatService : ICombatService
     /// does it for « une de vos cartes INVOCATION », the first that uses it.
     /// </summary>
     private static InGameEffectCard DirectAttackCardFor(InGameInvocationCard attacker, PlayerCards side) =>
-        side.EffectCards.FirstOrDefault(card => (card.DirectAttacker == null || ReferenceEquals(card.DirectAttacker, attacker))
+        side.EffectCards.FirstOrDefault(card => (card.DirectAttacker == null || attacker.AsOneCard.Any(each => ReferenceEquals(card.DirectAttacker, each)))
             && card.ModernEffectAbilities.OfType<EnableDirectAttackEffectAbility>().Any());
 }

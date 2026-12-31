@@ -149,7 +149,12 @@ namespace JDG.Infrastructure.Services
 
                 // Field effect abilities
                 [DomainEffectAbilityName.ApplyFamilyFieldToInvocations] = new DefaultAbility(),
-                [DomainEffectAbilityName.CancelFieldCardEffects] = new DefaultAbility()
+                [DomainEffectAbilityName.CancelFieldCardEffects] = new DefaultAbility(),
+
+                // Carried out by the board of the Contre cards (ContreBoardAdapter)
+                [DomainEffectAbilityName.ForbidContreThisTurn] = new DefaultAbility(),
+
+                [DomainEffectAbilityName.CombineTwoInvocations] = new DefaultAbility()
             };
         }
     }

@@ -925,6 +925,116 @@ namespace JDG.Acceptance.PlayMode
             Assert.IsTrue(CanPressNext(), "the turn goes on");
         }
 
+        [UnityTest, Timeout(240000)]
+        public IEnumerator test_23_BlagueInterdite_NobodyIsAskedUntilTheTurnIsOver()
+        {
+            yield return EnterGame();
+            yield return GoToTurn(false);
+            var contres = new[] { Traduction, Segpa, TripleDwa }.Select(title => Hold(title, true)).ToList();
+            var blague = ToHand("Blague interdite", false, "Effect");
+
+            yield return PutDown(blague);
+            Assert.IsFalse(OverlayVisible(), "Mauvaise traduction is offered");
+            Assert.IsTrue(List(_two, "EffectCards").Contains(blague), "the card is on the board");
+
+            yield return PressNext();
+            var defender = Board(Vanilla, true, 1f);
+            yield return DeclareAttack(Board(Vanilla, false, 5f), defender);
+            Assert.IsFalse(OverlayVisible(), "Classe de Segpa is offered");
+            Assert.IsTrue(List(_one, "YellowCards").Contains(defender), "the attack goes on at once");
+
+            yield return PressNext();
+            yield return new WaitForSeconds(1f);
+            Assert.IsFalse(OverlayVisible(), "Le triple dwa is offered");
+            Assert.IsTrue(IsTurnOfPlayerOne(), "the turn passes");
+            Assert.IsTrue(contres.All(List(_one, "HandCards").Contains), "the Contre cards stay in the hand");
+            Assert.IsTrue(List(_two, "YellowCards").Contains(blague), "the card leaves with its turn");
+        }
+
+        [UnityTest, Timeout(240000)]
+        public IEnumerator test_24a_EndOfOnesOwnTurn_LeTripleDwa_TheInvocationComesBack_ThenTheTurnPassesOnce()
+        {
+            yield return EnterGame();
+            yield return PlayerTwoAttackPhase();
+            var defender = Board(Vanilla, true, 5f);
+            var attacker = Board(Vanilla, false, 1f);
+            Hold(TripleDwa, false);
+            var turn = TurnNumber();
+            yield return DeclareAttack(attacker, defender);
+            Assert.IsTrue(List(_two, "YellowCards").Contains(attacker), "setup: the attacker died");
+            Assert.IsFalse(OverlayVisible(), "no window before the end of the turn");
+
+            yield return PressNext();
+            CheckReactScreen(2);
+            StringAssert.DoesNotContain("Passe-lui", MessageOnScreen(), "player two has the phone");
+            StringAssert.Contains("Ton tour se termine", MessageOnScreen());
+            Assert.IsFalse(IsTurnOfPlayerOne(), "the turn waits for the answer");
+            yield return SeeCards();
+            CollectionAssert.AreEqual(new[] { TripleDwa }, PickerTitles());
+            yield return Tap(TripleDwa);
+            yield return new WaitForSeconds(1f);
+            CheckReturnScreen(1);
+            yield return Continue();
+
+            Assert.IsTrue(List(_two, "InvocationCards").Contains(attacker), "the invocation comes back");
+            Assert.IsTrue(IsTurnOfPlayerOne());
+            Assert.AreEqual(turn + 2, TurnNumber(), "the turn passes once");
+        }
+
+        [UnityTest, Timeout(240000)]
+        public IEnumerator test_24b_EndOfTheTurn_BothHoldLeTripleDwa_TheOtherPlayerIsAskedFirst()
+        {
+            yield return EnterGame();
+            yield return PlayerTwoAttackPhase();
+            var strong = Board(Vanilla, true, 5f);
+            var weak = Board(BonFlic, true, 1f);
+            var loser = Board(Vanilla, false, 1f);
+            var winner = Board(BonFlic, false, 5f);
+            Hold(TripleDwa, true);
+            Hold(TripleDwa, false);
+            yield return DeclareAttack(loser, strong);
+            yield return DeclareAttack(winner, weak);
+
+            yield return PressNext();
+            CheckReactScreen(1);
+            yield return Press("Secondary", "Passer");
+            yield return new WaitForSeconds(1f);
+            CheckReturnScreen(2);
+            Assert.IsFalse(IsTurnOfPlayerOne(), "the turn waits for the second answer");
+            yield return Continue();
+            CheckReactScreen(2);
+            yield return SeeCards();
+            yield return Tap(TripleDwa);
+            yield return new WaitForSeconds(1f);
+
+            Assert.IsTrue(List(_two, "InvocationCards").Contains(loser), "the invocation of the player whose turn ended comes back");
+            Assert.IsFalse(List(_one, "InvocationCards").Contains(weak), "player one passed");
+            Assert.IsTrue(IsTurnOfPlayerOne());
+        }
+
+        [UnityTest, Timeout(240000)]
+        public IEnumerator test_25_SalutMetalleux_TakesACombinedAttacker_TheOneThatStaysHasNoAttackLeft()
+        {
+            yield return EnterGame();
+            yield return PlayerTwoAttackPhase();
+            var target = Board(BonFlic, true, 1f);
+            Hold("Salut métalleux", true);
+            var attacker = Board(Vanilla, false, 2f);
+            var other = Board(BonFlic, false, 2f);
+            Set(attacker, "CombinedWith", other);
+            Set(other, "CombinedWith", attacker);
+
+            yield return DeclareAttack(attacker, target);
+            CheckReactScreen(1);
+            yield return SeeCards();
+            yield return Tap("Salut métalleux");
+            yield return Continue();
+
+            Assert.IsTrue(List(_one, "InvocationCards").Contains(attacker), "setup: taken");
+            Assert.IsTrue(List(_two, "InvocationCards").Contains(other), "setup: the other half stays");
+            Assert.IsFalse((bool)Invoke(other, "CanAttack"), "the attack of the two was one");
+        }
+
         private IEnumerator LastLifeTakenByHitbox()
         {
             yield return PlayerTwoAttackPhase();

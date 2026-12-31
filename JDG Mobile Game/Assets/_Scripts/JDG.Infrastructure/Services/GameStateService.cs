@@ -130,9 +130,14 @@ namespace JDG.Infrastructure.Services
         /// <summary>
         /// Handles the complete end-of-turn flow: publish end event, switch player, reset phase, start new turn.
         /// </summary>
-        public void HandleEndTurn()
+        public void HandleEndTurn() => HandleEndTurn(null);
+
+        /// <summary>The same flow.</summary>
+        /// <param name="lastOfTheTurn">Done after everything that the end event ends, before the player changes.</param>
+        public void HandleEndTurn(System.Action lastOfTheTurn)
         {
             EndTurn();
+            lastOfTheTurn?.Invoke();
             SwitchPlayer();
             SetPhase(JDG.Domain.Phase.Draw);
             StartNewTurn();

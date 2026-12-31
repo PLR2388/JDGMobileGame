@@ -789,7 +789,7 @@ namespace JDG.Acceptance.EditMode
             g.EndTurn();
             g.ToAttack();
             g.Attack(Fantome, Player);
-            g.ExpectLife(2, 30f);
+            g.ExpectLife(2, 27f);
             g.Finish();
         }
 

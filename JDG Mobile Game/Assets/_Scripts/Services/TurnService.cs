@@ -106,12 +106,15 @@ public class TurnService : ITurnService
 
         var (playerCards, opponentCards) = GetCurrentAndOpponentCards();
 
-        // F68: the cards that cannot stay without another card leave when the turn ends, while CurrentPlayer is still the turn's player
+        // « Phase d'attaque > fin des effets > fin du tour » (the authors, relayed by a fan forum)
+        _effectCardScreen?.OnTurnEnd(playerCards, opponentCards, _canvas);
         _invocationCardScreen?.OnTurnEnd(playerCards, opponentCards, _canvas);
+    }
 
-        // F64: Convocation au lycée asks whether it is kept, at the end of each turn of its owner
-        if (_effectCardScreen == null) return;
-        _effectCardScreen.OnTurnEnd(playerCards, opponentCards, _canvas);
+    public void SendAwayWhatCannotStay()
+    {
+        var (playerCards, opponentCards) = GetCurrentAndOpponentCards();
+        _invocationCardScreen?.SendAwayWhatCannotStay(playerCards, opponentCards);
     }
 
     public CardOwner? WinnerOnceThePileIsEmpty()

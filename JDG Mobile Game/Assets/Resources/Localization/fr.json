@@ -41,6 +41,7 @@
     "CHOICE_CONTRE_TARGET": "Choisis une carte pour {0}",
     "CHOICE_CONTRE_TARGETS": "Choisis {1} cartes pour {0}",
     "CHOICE_CONTRE_ATTACKED": "Choisis la carte attaquée par {0}",
+    "CHOICE_COMBINE": "Choisis les 2 invocations à combiner",
     "CHOICE_CONTROLLED_INVOCATION": "Choix de la carte à contrôler",
     "CHOICE_DESTROY_CARD": "Carte à détruire",
     "CHOICE_DESTROY_FIELD_CARD": "Carte terrain à détruire",
@@ -76,6 +77,7 @@
   "CONTRE_REASON_ATTACK_RESOLVED": "L'attaque adverse a détruit ton invocation.",
   "CONTRE_REASON_CONTRE_PLAYED": "Ton adversaire joue une carte Contre.",
   "CONTRE_REASON_END_OF_TURN": "Ton adversaire termine son tour.",
+  "CONTRE_REASON_OWN_END_OF_TURN": "Ton tour se termine.",
   "CONTRE_REASON_SPECIAL_SUMMON": "Invocation spéciale de ton adversaire : {0}.",
   "CONTRE_REASON_LAST_LIFE": "Tu n'as plus de points de vie. Sans réaction, tu perds le duel.",
   "CONTRE_REASON_PROTECTOR_CHOICE": "Ton invocation est attaquée : choisis celle qui la protège.",
@@ -161,6 +163,7 @@
     "INVOCATION": "INVOCATION"
   },
   "CARD_NO_BONUS_EFFECT": "Sans effet bonus",
+  "CARD_COMBINED": "Combinée avec {0}\nATQ {1} / DEF {2}",
   "TYPE_CARD": "Carte {0}",
   "WARNING": {
     "CANNOT_ATTACK_MESSAGE": "Cette carte ne peut pas attaquer : aucune invocation de ton adversaire ne peut être attaquée, et ton adversaire ne peut pas être attaqué tant qu'il a une invocation sur le terrain.",

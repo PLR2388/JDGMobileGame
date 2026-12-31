@@ -378,6 +378,58 @@ namespace JDG.Infrastructure.Tests.Services
         }
 
         [Test]
+        public void SalutMetalleux_ACardOfTheHolderThatNeedsTheInvocation_LeavesWithTheTurnWhereItGoesHome()
+        {
+            const string Cliche = "Cliché Raciste";
+            StartTurnThree(Of(Cliche), Of("Salut métalleux", Karim, Tentacules));
+            Board(1, Cliche);
+            Board(2, Karim);
+            DeclareAttack(Cliche, Karim);
+            Play("Salut métalleux");
+            Board(2, Tentacules);
+
+            _game.EndTurn();
+            CollectionAssert.AreEquivalent(Of(Karim, Cliche, Tentacules), _game.Invocations(2));
+
+            _game.EndTurn();
+            CollectionAssert.AreEqual(Of(Cliche), _game.Invocations(1));
+            CollectionAssert.AreEqual(Of(Karim), _game.Invocations(2));
+        }
+
+        [Test]
+        public void SalutMetalleux_TheInvocationThatCannotStayOnItsNewBoard_GoesToTheYellowBinOfItsOwner()
+        {
+            const string Moise = "Moïse, le plus grand de tous les Hébreux"; // needs another Human of its board
+            StartTurnThree(Of(Moise, Karim), Of("Salut métalleux", JeuPourri));
+            Board(1, Karim, Moise);
+            Board(2, JeuPourri);
+            DeclareAttack(Moise, JeuPourri);
+            Play("Salut métalleux");
+            var taken = OnBoard(2, Moise);
+
+            _game.EndTurn();
+
+            CollectionAssert.AreEqual(Of(JeuPourri), _game.Invocations(2));
+            CollectionAssert.Contains(_game.YellowBin(1), Moise);
+            CollectionAssert.DoesNotContain(_game.YellowBin(2), Moise);
+            Assert.IsFalse(taken.IsControlled);
+            CollectionAssert.IsEmpty(_game.Misplaced());
+        }
+
+        [TestCase(3)]
+        [TestCase(4)]
+        public void SalutMetalleux_IsOfferedOnlyWithAFreePlaceForTheInvocation(int held)
+        {
+            StartTurnThree(Of(Seb), Of("Salut métalleux", Karim, Voisin, JeuPourri, Remi));
+            Board(1, Seb);
+            Board(2, Of(Karim, Voisin, JeuPourri, Remi).Take(held).ToArray());
+
+            DeclareAttack(Seb, Karim);
+
+            Assert.AreEqual(held < 4, _window.IsOpen);
+        }
+
+        [Test]
         public void SalutMetalleux_OwnerBoardFullAtTheEndOfTheControl_TheInvocationGoesToHand()
         {
             StartTurnThree(Of(Seb, Jdg, Voisin, JeuPourri, Remi), Of("Salut métalleux", Karim));
@@ -1256,6 +1308,23 @@ namespace JDG.Infrastructure.Tests.Services
         }
 
         [Test]
+        public void SauvegardeEffacee_AnInvocationSpecialSummonedThisTurn_IsOneOfTheCardsPlayed()
+        {
+            StartTurnThree(Of(Seb, Feather, Karim), Of("Sauvegarde effacée"));
+            Board(1, Seb);
+            Bury(1, Karim);
+            PutDown(Feather);
+            CollectionAssert.AreEqual(Of(Seb, Karim), _game.Invocations(1), "setup: Karim is back");
+            Assert.IsFalse(OnBoard(1, Karim).HasBonusEffect, "setup: special summoned");
+
+            Attack(Seb, "Player");
+            Resolved(Play("Sauvegarde effacée"));
+
+            CollectionAssert.AreEqual(Of(Seb), _game.Invocations(1));
+            CollectionAssert.IsSubsetOf(Of(Karim, Feather), _game.YellowBin(1));
+        }
+
+        [Test]
         public void SauvegardeEffacee_RemovesPetitePortionDeRiz_TheAttackNotUsedYetIsLost()
         {
             StartTurnThree(Of(Seb, Jdg, Rice), Of("Sauvegarde effacée"));
@@ -1275,13 +1344,12 @@ namespace JDG.Infrastructure.Tests.Services
         [Test]
         public void SauvegardeEffacee_RemovesSceauxMagiques_TheShieldsLeaveWithTheCard()
         {
-            StartTurnThree(Of(Seb, Seals), Of("Sauvegarde effacée"));
+            StartTurnThree(Of("Torture Ninja", Seals), Of("Sauvegarde effacée")); // an invocation that attacks would send the seals away first
             PutDown(Seals);
             var players = _game.Resolve<IPlayerService>();
-            Assert.AreEqual(3, players.GetPlayerState(CardOwner.Player1).ShieldCount, "setup: shields");
-            Board(1, Seb);
 
-            Attack(Seb, "Player");
+            PutDown("Torture Ninja");
+            Assert.AreEqual(3, players.GetPlayerState(CardOwner.Player1).ShieldCount, "setup: shields");
             var card = Play("Sauvegarde effacée");
 
             Resolved(card);
@@ -1315,6 +1383,66 @@ namespace JDG.Infrastructure.Tests.Services
         }
 
         // ---- the last life points ---------------------------------------------------------------------------------
+
+        [Test]
+        public void SauvegardeEffacee_AnInvocationPutDownThenBroughtBackInTheTurn_IsSentAwayOnce()
+        {
+            StartTurnThree(Of(Seb, Karim, "Turbo Cradozaure", Feather), Of("Sauvegarde effacée"));
+            Board(1, Seb);
+            Assert.IsTrue(_game.PutDown("Turbo Cradozaure"), "equip");
+            _game.EndTurn();
+            _game.EndTurn();
+            PutDown(Karim);
+            var karim = OnBoard(1, Karim);
+            Cards(1).InvocationCards.Remove(karim);
+            Cards(1).YellowCards.Add(karim);
+            PutDown(Feather);
+            CollectionAssert.Contains(_game.Invocations(1), Karim, "setup: Karim is back");
+            var turbo = OnBoard(1, Seb).EquipmentCard;
+            OnBoard(1, Seb).EquipmentCard = null; // moved by hand, as in the case above
+            karim.EquipmentCard = turbo;
+
+            Attack(Seb, "Player");
+            Resolved(Play("Sauvegarde effacée"));
+
+            CollectionAssert.Contains(_game.Invocations(1), Karim, "saved once is saved");
+            Assert.AreEqual(1, _game.YellowBin(1).Count(each => each == "Turbo Cradozaure"));
+        }
+
+        [Test]
+        public void SauvegardeEffacee_TwoCombinedInvocationsOfTheTurn_AreInTheYellowBinOnce()
+        {
+            StartTurnThree(Of(Seb, Karim, JeuPourri, "Attaque de la tour Eiffel"), Of("Sauvegarde effacée"));
+            Board(1, Seb);
+            PutDown(Karim);
+            PutDown(JeuPourri);
+            _game.Choose(Karim, JeuPourri);
+            PutDown("Attaque de la tour Eiffel");
+            Assert.IsNotNull(OnBoard(1, Karim).CombinedWith, "setup: combined");
+
+            Attack(Seb, "Player");
+            Resolved(Play("Sauvegarde effacée"));
+
+            CollectionAssert.AreEqual(Of(Seb), _game.Invocations(1));
+            CollectionAssert.AreEquivalent(Of(Karim, JeuPourri, "Attaque de la tour Eiffel"), _game.YellowBin(1));
+        }
+
+        [Test]
+        public void SauvegardeEffacee_ACardOfTheTurnCombinedWithAnOlderOne_LeavesAlone()
+        {
+            StartTurnThree(Of(Seb, Karim, "Attaque de la tour Eiffel"), Of("Sauvegarde effacée"));
+            Board(1, Seb);
+            PutDown(Karim);
+            _game.Choose(Seb, Karim);
+            PutDown("Attaque de la tour Eiffel");
+
+            Attack(Seb, "Player");
+            Resolved(Play("Sauvegarde effacée"));
+
+            CollectionAssert.AreEqual(Of(Seb), _game.Invocations(1), "it was not played this turn");
+            AssertStars(1, Seb, 3f, 3f);
+            CollectionAssert.AreEquivalent(Of(Karim, "Attaque de la tour Eiffel"), _game.YellowBin(1));
+        }
 
         [Test]
         public void SauvegardeEffacee_OnTheLastLifePoints_TheDamageIsCancelled()
@@ -1408,6 +1536,252 @@ namespace JDG.Infrastructure.Tests.Services
             combat.HandleAttack();
         }
 
+        // ---- Blague interdite: no Contre card for a turn -----------------------------------------------------------
+
+        private const string Forbidden = "Blague interdite";
+
+        [Test]
+        public void BlagueInterdite_CannotBeCountered()
+        {
+            _game.Start(Of(Forbidden), Of("Mauvaise traduction", "Slime", "Injonction du tribunal", Karim));
+
+            PutDown(Forbidden);
+
+            Assert.AreEqual(0, _opened);
+            CollectionAssert.AreEqual(Of(Forbidden), _game.EffectCards(1));
+        }
+
+        [TestCase(false)]
+        [TestCase(true)]
+        public void BlagueInterdite_NothingOpensAWindowUntilTheTurnEnds(bool isPutDown)
+        {
+            StartTurnThree(Of(Forbidden, Damage, Seb), Of("Mauvaise traduction", "Le cancer", "Cependant !", "Classe de Segpa", "Le triple dwa", Voisin));
+            var asked = new HashSet<string>();
+            _subscriptions.Add(_bus.Subscribe<ContreReactionWindowOpenedEvent>(opened => asked.Add(opened.Reason)));
+            void Pass()
+            {
+                while (_window.IsOpen) _window.Close();
+            }
+
+            if (isPutDown) PutDown(Forbidden);
+            PutDown(Seb);
+            Pass();
+            PutDown(Damage);
+            Pass();
+            Board(2, Voisin);
+            DeclareAttack(Seb, Voisin);
+            Pass();
+            Attack(Seb, Voisin);
+            Pass();
+            var isOver = false;
+            _gate.DeclareEndOfTurn(CardOwner.Player1, () => isOver = true);
+            Pass();
+
+            Assert.IsTrue(isOver);
+            CollectionAssert.AreEquivalent(isPutDown ? Of() : Of("CardPlayed", "PlayerDamaged", "AttackDeclared", "EndOfTurn"), asked);
+        }
+
+        [Test]
+        public void BlagueInterdite_AContreCardAnswersAgainInTheNextTurn()
+        {
+            _game.Start(Of(Forbidden, "Le cancer"), Of(Karim));
+            PutDown(Forbidden);
+            _game.EndTurn();
+            CollectionAssert.Contains(_game.YellowBin(1), Forbidden);
+
+            PutDown(Karim);
+            Play("Le cancer");
+
+            CollectionAssert.Contains(_game.YellowBin(2), Karim);
+        }
+
+        [Test]
+        public void BlagueInterdite_DestroyedInItsTurn_StillForbidsTheContreCards()
+        {
+            _game.Start(Of(Forbidden, "Feuille", Karim, Seb), Of("Le cancer"));
+            PutDown(Forbidden);
+            _game.Choose(Seb);
+            _game.Choose(Forbidden);
+            PutDown("Feuille");
+            CollectionAssert.Contains(_game.YellowBin(1), Forbidden);
+
+            PutDown(Karim);
+
+            Assert.IsFalse(_window.IsOpen);
+            CollectionAssert.AreEqual(Of(Karim), _game.Invocations(1));
+        }
+
+        // ---- Attaque de la tour Eiffel: two invocations of the active player count as one -------------------------
+
+        private void Combined(string one, string two)
+        {
+            Board(1, one, two);
+            _game.Choose(one, two);
+            PutDown("Attaque de la tour Eiffel");
+        }
+
+        [Test]
+        public void Combined_TheAttackerDestroyedByAContreCard_TakesTheOther()
+        {
+            StartTurnThree(Of("Attaque de la tour Eiffel", Seb, Papy, "La Mort"), Of("Étouffé sous les jeux de merde", Karim, Voisin));
+            ToThePile(1, "La Mort");
+            Combined(Seb, Papy);
+            Board(2, Karim);
+
+            DeclareAttack(Seb, Karim);
+            Play("Étouffé sous les jeux de merde", InHand(2, Voisin));
+
+            CollectionAssert.IsEmpty(_game.Invocations(1));
+            CollectionAssert.IsSubsetOf(Of(Seb, Papy), _game.YellowBin(1));
+            CollectionAssert.DoesNotContain(_game.Hand(1), "La Mort", "Papy Grenier asks once the turn is over");
+            _game.EndTurn();
+            CollectionAssert.Contains(_game.Hand(1), "La Mort");
+        }
+
+        [Test]
+        public void Combined_TheAttackerThatChangesSide_EndsTheCombination()
+        {
+            StartTurnThree(Of("Attaque de la tour Eiffel", Seb, Papy), Of("Salut métalleux", Karim));
+            Combined(Seb, Papy);
+            Board(2, Karim);
+
+            DeclareAttack(Seb, Karim);
+            Play("Salut métalleux");
+
+            AssertStars(2, Seb, 3f, 3f);
+            AssertStars(1, Papy, 4f, 2f);
+            Assert.IsFalse(_game.CanAttack(Papy), "the attack of the two was one");
+            _board.SendToYellowBin(OnBoard(2, Seb));
+            CollectionAssert.AreEqual(Of(Papy), _game.Invocations(1), "its later destruction is its own");
+        }
+
+        [Test]
+        public void Combined_TheAttackerDestroyedByAContreCard_TheOneSavedHasNoAttackLeft()
+        {
+            StartTurnThree(Of("Attaque de la tour Eiffel", Seb, Karim, Turbo), Of("Étouffé sous les jeux de merde", Jdg, Voisin));
+            Board(1, Seb, Karim);
+            Assert.IsTrue(_game.Equip(Turbo, 1, Karim));
+            _game.Choose(Seb, Karim);
+            PutDown("Attaque de la tour Eiffel");
+            Board(2, Jdg);
+
+            DeclareAttack(Seb, Jdg);
+            Play("Étouffé sous les jeux de merde", InHand(2, Voisin));
+
+            CollectionAssert.AreEqual(Of(Karim), _game.Invocations(1));
+            Assert.IsFalse(_game.CanAttack(Karim), "the attack of the two was one");
+        }
+
+        [Test]
+        public void Combined_TheOneSentBackToTheHand_EndsTheCombination()
+        {
+            StartTurnThree(Of("Attaque de la tour Eiffel", Seb, Karim), Of());
+            Combined(Seb, Karim);
+
+            _board.ReturnToHand(OnBoard(1, Seb));
+
+            AssertStars(1, Karim, 2.5f, 2.5f);
+            _board.SendToYellowBin(InHand(1, Seb));
+            CollectionAssert.AreEqual(Of(Karim), _game.Invocations(1), "its later discard is its own");
+        }
+
+        [Test]
+        public void Combined_KenavoStrikesTheSumOfTheDefenses()
+        {
+            StartTurnThree(Of("Attaque de la tour Eiffel", Seb, Karim), Of("Kenavo !", Jdg));
+            Combined(Seb, Karim);
+            Board(2, Jdg);
+
+            DeclareAttack(Seb, Jdg);
+            Play("Kenavo !", OnBoard(2, Jdg), OnBoard(1, Karim)); // 3 against 5.5
+
+            CollectionAssert.AreEqual(Of(Seb, Karim), _game.Invocations(1));
+            CollectionAssert.IsEmpty(_game.Invocations(2));
+            Assert.AreEqual(27.5f, _game.Life(2));
+        }
+
+        [Test]
+        public void Combined_DanseDeLaVictoire_TheTwoDoNotFightEachOther()
+        {
+            StartTurnThree(Of("Attaque de la tour Eiffel", Seb, Karim, Voisin), Of("Danse de la victoire", Remi));
+            Combined(Seb, Karim);
+            Board(1, Voisin);
+            Board(2, Remi);
+
+            Attack(Seb, Remi);
+            Play("Danse de la victoire");
+
+            CollectionAssert.AreEqual(Of(Seb, Karim), _game.Invocations(1));
+            Assert.AreEqual(26.5f, _game.Life(1), "5.5 against the 2 of Le voisin");
+        }
+
+        [Test]
+        public void Combined_DanseDeLaVictoire_TheTwoAreAttackedOnce()
+        {
+            StartTurnThree(Of("Attaque de la tour Eiffel", Voisin, JeuPourri, Papy), Of("Danse de la victoire", Remi));
+            Combined(Voisin, JeuPourri); // 5.5 of defense
+            Board(1, Papy);
+            Board(2, Remi);
+
+            Attack(Papy, Remi);
+            Play("Danse de la victoire");
+
+            CollectionAssert.AreEqual(Of(Voisin, JeuPourri), _game.Invocations(1));
+            Assert.AreEqual(28.5f, _game.Life(1), "4 against 5.5, once");
+        }
+
+        [TestCase(Sandrine)] // the half that attacked
+        [TestCase(Voisin)]
+        public void Combined_DanseDeLaVictoire_SandrineDestroyedInTheCombination_TheDuelGoesOn(string striker)
+        {
+            StartTurnThree(Of("Attaque de la tour Eiffel", Sandrine, Voisin, JeuPourri), Of("Danse de la victoire", Remi));
+            Combined(Sandrine, Voisin); // 2.5/3
+            Board(1, JeuPourri); // 3.5 of defense
+            Board(2, Remi);
+
+            Attack(striker, Remi); // 2.5 against 2
+            Resolved(Play("Danse de la victoire"));
+
+            Assert.AreEqual(29f, _game.Life(1));
+            CollectionAssert.IsSubsetOf(Of(Sandrine, Voisin), _game.YellowBin(1));
+            // Her text counts only when she is the half that attacked
+            CollectionAssert.AreEqual(striker == Sandrine ? Of() : Of(JeuPourri), _game.Invocations(1));
+            _game.EndTurn();
+            Assert.AreEqual(2, _game.CurrentPlayer);
+        }
+
+        [TestCase(Voisin)]
+        [TestCase(Karim)]
+        public void Combined_ReversDuDroit_OneSavedByTurboCradozaure_TheLifeIsLostWhicheverAttacks(string attacker)
+        {
+            StartTurnThree(Of("Attaque de la tour Eiffel", Voisin, Karim, Turbo), Of("Revers du droit"));
+            Board(1, Voisin, Karim);
+            Assert.IsTrue(_game.Equip(Turbo, 1, Voisin));
+            _game.Choose(Voisin, Karim);
+            PutDown("Attaque de la tour Eiffel"); // 4/4.5
+
+            DeclareAttack(attacker, null);
+            Resolved(Play("Revers du droit"));
+
+            CollectionAssert.AreEqual(Of(Voisin), _game.Invocations(1));
+            Assert.AreEqual(26.5f, _game.Life(1), "8 against 4.5");
+        }
+
+        [Test]
+        public void Combined_KenavoDestroysTheTwo_ButTheOneThatNoInvocationCanDestroy()
+        {
+            StartTurnThree(Of("Attaque de la tour Eiffel", Voisin, Chaussette), Of("Kenavo !", Jdg));
+            Combined(Voisin, Chaussette); // 2.5/3
+            Board(2, Jdg);
+
+            DeclareAttack(Voisin, Jdg);
+            Play("Kenavo !", OnBoard(2, Jdg), OnBoard(1, Voisin)); // 3 against 3
+
+            CollectionAssert.AreEqual(Of(Chaussette), _game.Invocations(1));
+            AssertStars(1, Chaussette, 1f, 1f);
+            CollectionAssert.IsEmpty(_game.Invocations(2));
+        }
+
         // ---- end of turn ------------------------------------------------------------------------------------------
 
         [Test]
@@ -1436,6 +1810,121 @@ namespace JDG.Infrastructure.Tests.Services
             CollectionAssert.Contains(_game.Invocations(2), Voisin);
             Assert.AreEqual(4, _game.Invocations(2).Length);
             CollectionAssert.IsSubsetOf(Of(Karim, Remi, JeuPourri, "Le triple dwa"), _game.YellowBin(2));
+        }
+
+        [TestCase(false)]
+        [TestCase(true)]
+        public void LeTripleDwa_AtTheEndOfOnesOwnTurn_NotAfterBlagueInterdite(bool isForbidden)
+        {
+            StartTurnThree(Of("Blague interdite", "Le triple dwa", Seb), Of(Karim));
+            Bury(1, Seb);
+            _bus.Publish(new CardDiedEvent { DeadCard = Cards(1).YellowCards.Single(each => each.Title == Seb), Owner = CardOwner.Player1 });
+            if (isForbidden) PutDown("Blague interdite");
+
+            var passed = 0;
+            _gate.DeclareEndOfTurn(CardOwner.Player2, () => passed++); // GameLoop: the player whose turn ends is asked second
+            Assert.AreEqual(!isForbidden, _window.IsOpen);
+            if (isForbidden) return;
+
+            Resolved(Play("Le triple dwa"));
+            CollectionAssert.Contains(_game.Invocations(1), Seb);
+            Assert.AreEqual(1, passed);
+        }
+
+        [Test]
+        public void LeTripleDwa_AtTheEndOfOnesOwnTurn_AlsoForASacrificedInvocation()
+        {
+            StartTurnThree(Of("Le triple dwa", "Georges Tuséki", "Prof de SVT"), Of(Karim));
+            Board(1, "Prof de SVT");
+            PutDown("Georges Tuséki");
+            CollectionAssert.Contains(_game.YellowBin(1), "Prof de SVT", "setup: sacrificed");
+
+            _gate.DeclareEndOfTurn(CardOwner.Player2, () => { });
+            Resolved(Play("Le triple dwa"));
+
+            CollectionAssert.AreEquivalent(Of("Georges Tuséki", "Prof de SVT"), _game.Invocations(1));
+        }
+
+        [Test]
+        public void LeTripleDwa_AtTheEndOfOnesOwnTurn_NoBonusEffect_AndTheOneThatCannotStayLeavesWithTheTurn()
+        {
+            StartTurnThree(Of("Le triple dwa", Seb, Tentacules, Papy), Of(Karim)); // Tentacules needs a Japan of its board
+            foreach (var title in Of(Seb, Tentacules, Papy))
+            {
+                Bury(1, title);
+                _bus.Publish(new CardDiedEvent { DeadCard = Cards(1).YellowCards.Single(each => each.Title == title), Owner = CardOwner.Player1 });
+            }
+
+            _gate.DeclareEndOfTurn(CardOwner.Player2, () => { });
+            Resolved(Play("Le triple dwa"));
+            CollectionAssert.AreEquivalent(Of(Seb, Tentacules, Papy), _game.Invocations(1));
+            Assert.IsFalse(Cards(1).InvocationCards.Any(each => each.HasBonusEffect));
+            Assert.IsFalse(OnBoard(1, Tentacules).Aggro, "it draws no attack");
+
+            _game.EndTurn();
+            CollectionAssert.AreEqual(Of(Seb), _game.Invocations(1), "his only turn is over for Papy Grenier too");
+            CollectionAssert.IsSubsetOf(Of(Tentacules, Papy), _game.YellowBin(1));
+        }
+
+        // ---- Sceaux magiques leaves for an invocation that a Contre card summons ----------------------------------
+
+        [TestCase("Canard-signal")]
+        [TestCase("Repop")]
+        public void SceauxMagiques_LeavesForTheInvocationThatAContreCardSummons(string contre)
+        {
+            _game.Start(Of(Seb), Of(contre, Seals, Karim));
+            _game.EndTurn();
+            PutDown(Seals);
+            _game.EndTurn();
+            Board(1, Seb);
+            float Shields() => _game.Resolve<IPlayerService>().GetPlayerState(CardOwner.Player2).ShieldCount;
+            Assert.AreEqual(3, Shields(), "setup: the shields");
+
+            if (contre == "Repop")
+            {
+                Bury(2, Karim);
+                _bus.Publish(new CardDiedEvent { DeadCard = Cards(2).YellowCards.Single(each => each.Title == Karim), Owner = CardOwner.Player2 });
+                Resolved(Play(contre));
+            }
+            else
+            {
+                if (!_game.Pile(2).Contains(Karim)) ToThePile(2, Karim);
+                DeclareAttack(Seb, null);
+                Resolved(Play(contre, InDeck(2, Karim)));
+            }
+
+            CollectionAssert.AreEqual(Of(Karim), _game.Invocations(2));
+            CollectionAssert.IsEmpty(_game.EffectCards(2));
+            CollectionAssert.Contains(_game.YellowBin(2), Seals);
+            Assert.AreEqual(0, Shields());
+        }
+
+        [TestCase(false)]
+        [TestCase(true)]
+        public void PetitePortionDeRiz_AnInvocationSpecialSummonedLater_AttacksTwice_UnlessItHadAttacked(bool hasAttacked)
+        {
+            StartTurnThree(Of(Rice, Karim, Seb), Of(Tentacules));
+            Board(1, Seb, Karim);
+            Board(2, Tentacules);
+            PutDown(Rice);
+            var karim = OnBoard(1, Karim);
+            if (hasAttacked) Attack(Karim, Tentacules); // 2.5 against 4
+            else _board.SendToYellowBin(karim);
+            CollectionAssert.Contains(_game.YellowBin(1), Karim, "setup: destroyed");
+            while (_window.IsOpen) _window.Close();
+
+            Cards(1).YellowCards.Remove(karim);
+            _board.SpecialSummon(CardOwner.Player1, karim);
+            while (_window.IsOpen) _window.Close();
+            _board.SendToYellowBin(OnBoard(2, Tentacules));
+
+            if (!hasAttacked)
+            {
+                Attack(Karim, "Player");
+                Attack(Karim, "Player");
+            }
+
+            Assert.IsFalse(_game.CanAttack(Karim));
         }
 
         // ---- a Contre answering a Contre --------------------------------------------------------------------------
@@ -2265,7 +2754,14 @@ namespace JDG.Infrastructure.Tests.Services
         private Func<AttackOutcome> DeclareAttack(string attacker, string target)
         {
             AttackOutcome? outcome = null;
-            _gate.Declare(Attacked(attacker, target), result => outcome = result);
+            var combat = _game.Resolve<CombatService>();
+            combat.Attacker = OnBoard(1, attacker);
+            combat.DeclareAttack();
+            _gate.Declare(Attacked(attacker, target), result =>
+            {
+                outcome = result;
+                if (result.Cancelled) combat.SpendDeclaredAttack();
+            });
             return () =>
             {
                 Assert.IsTrue(outcome.HasValue, "the attack still waits");

@@ -41,11 +41,26 @@ namespace Services
         /// <summary>
         /// Works the Attack and Defense of the card out again, in the order. Changes no flag of the card except
         /// through the equipment abilities it asks, which set them the same way again.
+        /// Two combined cards (Attaque de la tour Eiffel) both show the sum of what each has by itself.
         /// </summary>
         public void Recompute(InGameInvocationCard card)
         {
             if (card == null) return;
 
+            var (attack, defense) = ByItself(card);
+            var other = card.CombinedWith;
+            if (ReferenceEquals(other?.CombinedWith, card))
+            {
+                var (otherAttack, otherDefense) = ByItself(other);
+                (attack, defense) = (attack + otherAttack, defense + otherDefense);
+                (other.Attack, other.Defense) = (attack, defense);
+            }
+
+            (card.Attack, card.Defense) = (attack, defense);
+        }
+
+        private (float Attack, float Defense) ByItself(InGameInvocationCard card)
+        {
             var (a, d) = BeforeEquipment(card);
 
             var equipment = card.EquipmentCard;
@@ -80,8 +95,7 @@ namespace Services
 
             // F69: a card that takes more stars than an invocation has leaves it at 0, never below
             // (GivenAttack and GivenDefense above are worked out before this clamp)
-            card.Attack = Math.Max(0f, a);
-            card.Defense = Math.Max(0f, d);
+            return (Math.Max(0f, a), Math.Max(0f, d));
         }
 
         /// <summary>The context the adapter builds for the abilities of an equipment card.</summary>

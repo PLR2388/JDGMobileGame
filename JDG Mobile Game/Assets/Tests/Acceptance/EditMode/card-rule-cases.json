@@ -1704,7 +1704,7 @@
     "Sceaux magiques",
     "Jeu pourri"
    ],
-   "case": "A shield cancels a direct attack given by an equipment: Fantôme De Japonaise with Turbo Cradozaure attacks player two directly past Jeu pourri, Sceaux magiques cancels it: 30 / 30."
+   "case": "Sceaux magiques leaves as soon as an invocation is on the board of its player: Fantôme De Japonaise with Turbo Cradozaure attacks player two directly past Jeu pourri, nothing cancels it: 27 / 30."
   },
   {
    "id": "combo_taunt_narrows_targets",

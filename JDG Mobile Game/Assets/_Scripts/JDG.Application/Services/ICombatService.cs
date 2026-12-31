@@ -41,6 +41,12 @@ namespace JDG.Application.Services
         void DeclareAttack();
 
         /// <summary>
+        /// The declared attack ends without a fight, and is spent all the same. When the attacker has left the board, the one it
+        /// was combined with has no attack left: theirs was one. A card that left has none to spend when it is put down again.
+        /// </summary>
+        void SpendDeclaredAttack();
+
+        /// <summary>
         /// Executes the attack from the current attacker to the current opponent.
         /// </summary>
         void HandleAttack();

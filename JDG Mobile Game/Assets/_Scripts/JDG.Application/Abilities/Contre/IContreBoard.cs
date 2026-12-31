@@ -65,6 +65,12 @@ namespace JDG.Application.Abilities.Contre
         /// <summary>Whether <see cref="ForbidPlayThisTurn"/> holds the card back now.</summary>
         bool IsPlayForbidden(IInGameCard card);
 
+        /// <summary>
+        /// Whether no Contre card can be used now, by either player: Blague interdite was put down this turn, or is the card
+        /// being played.
+        /// </summary>
+        bool AreContreCardsForbidden(IInGameCard cardBeingPlayed);
+
         /// <summary>The invocations in the deck of a player, by title: the order of the deck stays secret.</summary>
         IReadOnlyList<IInGameInvocationCard> DeckInvocations(CardOwner owner);
 

@@ -396,6 +396,88 @@ namespace JDG.Acceptance.PlayMode
             FailIfAny(failures);
         }
 
+        /// <summary>
+        /// The answer comes frames after the end of the turn began: Tentacules, which Captain URSSAF lets stay as a Japan of
+        /// Convocation au lycée only, waits for it, then leaves with the same turn.
+        /// </summary>
+        [UnityTest, Timeout(180000)]
+        public IEnumerator test_ConvocationAuLycee_NotKept_TheCardThatNeededItsFamilyLeavesWithTheSameTurn()
+        {
+            var failures = new List<string>();
+            yield return EnterGame(failures);
+            if (_game != null)
+            {
+                yield return PutField(LeJapon, failures);
+                yield return PutInvocation(CaptainUrssaf, true, failures);
+                var captain = _card;
+                yield return PutDownEffect(Convocation, failures);
+                var tentacules = NewCard("Invocation", "Tentacules", true, failures, toHand: false);
+                if (captain != null && tentacules != null)
+                {
+                    var board = ListOf(_game.PlayerOne, "InvocationCards");
+                    board.Add(tentacules);
+
+                    yield return GoToTurn(false, "turn of player two", QuestionText, failures);
+                    yield return WaitForQuestions(QuestionText);
+                    if (_questions.Count == 0) failures.Add($"no question \"{QuestionText}\"");
+                    if (!board.Contains(tentacules)) failures.Add("Tentacules left before the answer");
+
+                    yield return Answer("end of turn 1", QuestionText, "NegativeButton", failures);
+                    yield return GoToTurn(false, "turn of player two", null, failures);
+                    if (board.Contains(tentacules)) failures.Add("Tentacules is still on the board in the turn of player two");
+                    if (!ListOf(_game.PlayerOne, "YellowCards").Contains(tentacules)) failures.Add("Tentacules is not in the yellow bin");
+                    if (!board.Contains(captain)) failures.Add($"{CaptainUrssaf} left too");
+                }
+            }
+
+            FailIfAny(failures);
+        }
+
+        [UnityTest, Timeout(180000)]
+        public IEnumerator test_AttaqueDeLaTourEiffel_TheTwoChosenInTheWindowAttackAsOne_UntilTheTurnEnds()
+        {
+            const string eiffel = "Attaque de la tour Eiffel";
+            var failures = new List<string>();
+            yield return EnterGame(failures);
+            if (_game != null)
+            {
+                yield return PutInvocation(Fantome, true, failures);
+                var first = _card;
+                yield return PutInvocation(CaptainUrssaf, true, failures);
+                var second = _card;
+                foreach (var card in new[] { first, second }) ShowInPool(card);
+
+                yield return PutDownEffect(eiffel, failures);
+                var effect = _card;
+                yield return WaitForWindow(eiffel, failures);
+                if (_window != null)
+                {
+                    CheckWindowTitle(eiffel, "Choisis les 2 invocations à combiner", failures);
+                    yield return ChooseFirst(eiffel, 2, failures);
+                    foreach (var card in new[] { first, second })
+                    {
+                        CheckStat($"{eiffel} put down", card, "attack", 6f, failures);
+                        CheckStat($"{eiffel} put down", card, "defence", 4f, failures);
+                    }
+
+                    yield return Attack(first, PlayerCardOf(_game.PlayerTwo));
+                    yield return WaitUntil(() => Mathf.Approximately(LifeOf(false), 24f), SettleSeconds);
+                    CheckLife("after the attack of one", false, 24f, failures);
+                    if ((bool)second.GetType().GetMethod("CanAttack").Invoke(second, null)) failures.Add($"{TitleOf(second)} can still attack");
+
+                    yield return GoToTurn(false, "turn of player two", null, failures);
+                    foreach (var card in new[] { first, second })
+                    {
+                        CheckStat("turn of player two", card, "attack", 3f, failures);
+                        CheckStat("turn of player two", card, "defence", 2f, failures);
+                    }
+                    CheckLeft(eiffel, effect, true, failures);
+                }
+            }
+
+            FailIfAny(failures);
+        }
+
         // ------------------------------------------------------------------------------------------------------------
         // Entering the game
         // ------------------------------------------------------------------------------------------------------------

@@ -382,6 +382,8 @@ namespace JDG.Acceptance.PlayMode
         {
             yield return EnterDeckChoice();
             var shown = Cards().Length;
+            var decks = Decks();
+            Assert.AreEqual(((ICollection)decks.GetType().GetProperty("Deck1AllCards").GetValue(decks)).Count, shown, "a card of the game is not on offer");
             foreach (var card in Cards().Where(card => !IsCollector(card)).Take(30)) Tap(card);
             Assert.AreEqual(30, SelectedCount(), "setup: player one did not select 30 cards");
 

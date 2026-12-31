@@ -5,6 +5,7 @@ using JDG.Application;
 using JDG.Application.Abilities;
 using JDG.Application.Cards;
 using JDG.Application.Services;
+using JDG.Domain.Events;
 using JDG.Domain.ValueObjects;
 using JDG.Infrastructure.Cards;
 using DomainEffectAbilityName = JDG.Domain.Enums.EffectAbilityName;
@@ -17,7 +18,7 @@ using DomainEffectAbilityName = JDG.Domain.Enums.EffectAbilityName;
 /// Life changes only through IPlayerService.SetHealth, clamped to [0, 30]; shields do not change effect damage.
 /// Lives in the default assembly: it works on PlayerCards, a MonoBehaviour.
 /// </summary>
-public class EffectCardScreen : IEffectCardScreen
+public class EffectCardScreen : IEffectCardScreen, IDisposable
 {
     private const float MaxLife = 30f;
     private const int MaxInvocations = 4;
@@ -50,7 +51,9 @@ public class EffectCardScreen : IEffectCardScreen
         DomainEffectAbilityName.DoubleAttackPerTurn,
         DomainEffectAbilityName.ManiabilitePourrieSkipAttackForOpponent,
         DomainEffectAbilityName.Add3ShieldsForUser,
-        DomainEffectAbilityName.DirectAttackIfUnder5HP
+        DomainEffectAbilityName.DirectAttackIfUnder5HP,
+        DomainEffectAbilityName.ForbidContreThisTurn,
+        DomainEffectAbilityName.CombineTwoInvocations
     };
 
     /// <summary>The three damage cards: the domain applies them, this screen only moves them out at the next turn.</summary>
@@ -74,6 +77,8 @@ public class EffectCardScreen : IEffectCardScreen
     private readonly Services.StarOrder _starOrder;
 
     private readonly IEventBus _eventBus;
+    private readonly ICardCollectionService _cards;
+    private readonly IDisposable _boardChanged; // the event bus outlives the game scene
 
     public EffectCardScreen(
         IPlayerService players,
@@ -81,15 +86,20 @@ public class EffectCardScreen : IEffectCardScreen
         ILocalizationService text,
         IAbilityExecutor abilities,
         Services.StarOrder starOrder,
-        IEventBus eventBus)
+        IEventBus eventBus,
+        ICardCollectionService cards)
     {
         _eventBus = eventBus ?? throw new ArgumentNullException(nameof(eventBus));
+        _cards = cards ?? throw new ArgumentNullException(nameof(cards));
+        _boardChanged = _eventBus.Subscribe<CardLocationChangedEvent>(_ => SendSealsAwayFromAnInvocation());
         _players = players;
         _dialogs = dialogs;
         _text = text;
         _abilities = abilities;
         _starOrder = starOrder ?? throw new ArgumentNullException(nameof(starOrder));
     }
+
+    public void Dispose() => _boardChanged.Dispose();
 
     public bool Handles(DomainEffectAbilityName name) => Handled.Contains(name);
 
@@ -134,8 +144,11 @@ public class EffectCardScreen : IEffectCardScreen
                 return p.InvocationCards.Concat(Affected(o)).Any();
             case DomainEffectAbilityName.DoubleAttackPerTurn:
                 return p.InvocationCards.Count > 0;
+            case DomainEffectAbilityName.CombineTwoInvocations:
+                return p.InvocationCards.Count >= 2;
             case DomainEffectAbilityName.ManiabilitePourrieSkipAttackForOpponent:
             case DomainEffectAbilityName.LimitHandCardTo5:
+            case DomainEffectAbilityName.ForbidContreThisTurn: // nothing to do here: ContreBoardAdapter hears of the card
                 return true;
             case DomainEffectAbilityName.CancelFieldCardEffects:
                 // F67: there must be a field card to cancel
@@ -334,8 +347,7 @@ public class EffectCardScreen : IEffectCardScreen
 
             case DomainEffectAbilityName.DoubleAttackPerTurn:
             {
-                var boosted = p.InvocationCards.ToList();
-                foreach (var invocation in boosted)
+                foreach (var invocation in p.InvocationCards)
                 {
                     invocation.BonusAttacks = 1;
                     invocation.SetRemainedAttackThisTurn(2); // BonusAttacks alone is not read by the combat
@@ -343,7 +355,8 @@ public class EffectCardScreen : IEffectCardScreen
 
                 AddUndo(self, () =>
                 {
-                    foreach (var invocation in boosted.Where(each => p.InvocationCards.Contains(each)))
+                    // Not only those of the time it was played: OnInvocationAdded gives the second attack to the later ones
+                    foreach (var invocation in p.InvocationCards.Where(each => each.BonusAttacks > 0))
                     {
                         invocation.BonusAttacks = 0;
                         // The card may leave in the turn it was played (Sauvegarde effacée): the attack not used yet goes with it
@@ -352,6 +365,21 @@ public class EffectCardScreen : IEffectCardScreen
                 });
                 break;
             }
+
+            case DomainEffectAbilityName.CombineTwoInvocations:
+                _dialogs.ShowCardSelector(canvas, new CardSelectorOptions
+                {
+                    Title = Text(LocalizationKeys.CARDS_SELECTOR_TITLE_CHOICE_COMBINE),
+                    Cards = p.InvocationCards.Cast<object>().ToList(),
+                    ShowOkButton = true,
+                    NumberCardSelection = 2,
+                    OnOkMultiple = chosen =>
+                    {
+                        var pair = chosen.OfType<InGameInvocationCard>().ToList();
+                        if (pair.Count == 2) Combine(self, pair[0], pair[1]);
+                    }
+                });
+                break;
 
             case DomainEffectAbilityName.ManiabilitePourrieSkipAttackForOpponent:
                 _players.EnableBlockAttack(Who(o));
@@ -393,6 +421,22 @@ public class EffectCardScreen : IEffectCardScreen
                 RefreshFieldFamilies(p, o);
                 break;
         }
+    }
+
+    /// <summary>
+    /// Attaque de la tour Eiffel: the two count as one card (stars, attacks, destruction) until the card leaves. A combination
+    /// broken before that leaves nothing to undo: each has its own stars already.
+    /// </summary>
+    private void Combine(InGameEffectCard source, InGameInvocationCard one, InGameInvocationCard two)
+    {
+        (one.CombinedWith, two.CombinedWith) = (two, one);
+        _starOrder.Recompute(one);
+        AddUndo(source, () =>
+        {
+            one.CombinedWith = two.CombinedWith = null;
+            _starOrder.Recompute(one);
+            _starOrder.Recompute(two);
+        });
     }
 
     /// <summary>
@@ -446,11 +490,20 @@ public class EffectCardScreen : IEffectCardScreen
         effect.EffectAbilityNames.Contains(name);
 
     /// <summary>
-    /// F64: at the end of each turn of its owner, Convocation au lycée asks whether it is kept.
+    /// The effects whose end changes what an invocation needs to stay end with the turn, before the cards that cannot stay
+    /// leave: Youtube Money gives an invocation back, Filtre dégueulasse FMV (played in the turn before) gives families back,
+    /// and an invocation that leaves then takes no other with it (Attaque de la tour Eiffel).
+    /// The other ones change nothing to that: they end at the next turn start.
+    /// Then, F64: at the end of each turn of its owner, Convocation au lycée asks whether it is kept.
     /// </summary>
     public void OnTurnEnd(IPlayerCardCollection currentPlayer, IPlayerCardCollection opponent, object canvas)
     {
         if (!(currentPlayer is PlayerCards p) || !(opponent is PlayerCards o)) return;
+
+        var ending = p.EffectCards.Where(each => Names(each, DomainEffectAbilityName.Control1OpponentInvocationCard)
+                || Names(each, DomainEffectAbilityName.CombineTwoInvocations))
+            .Concat(o.EffectCards.Where(each => Names(each, DomainEffectAbilityName.CancelFieldCardEffects)));
+        foreach (var effect in ending.ToList()) SendToYellowBin(p, o, effect);
 
         foreach (var effect in p.EffectCards.Where(each => Names(each, DomainEffectAbilityName.ApplyFamilyFieldToInvocations)).ToList())
         {
@@ -521,7 +574,7 @@ public class EffectCardScreen : IEffectCardScreen
                 everything.AddRange(o.InvocationCards.Except(Affected(o)).Select(each => each.EquipmentCard).Where(each => each != null));
                 everything.AddRange(p.EffectCards.Where(each => !ReferenceEquals(each, self)));
                 everything.AddRange(o.EffectCards.Where(each => !ReferenceEquals(each, self)));
-                foreach (var card in everything) DestroyByEffect(p, o, card);
+                foreach (var card in Services.InvocationCardScreen.OncePerCombination(everything)) DestroyByEffect(p, o, card);
             });
         });
     }
@@ -637,6 +690,21 @@ public class EffectCardScreen : IEffectCardScreen
         return true;
     }
 
+    /// <summary>
+    /// Sceaux magiques « reste sur le terrain tant qu'il n'y a pas d'invocation » (the authors, relayed by a fan forum): it leaves
+    /// as soon as one is on the board of its player, put down, summoned by a card or come from the other side.
+    /// </summary>
+    private void SendSealsAwayFromAnInvocation()
+    {
+        var (a, b) = (_cards.GetCurrentPlayerCards(), _cards.GetOpponentPlayerCards());
+        foreach (var side in new[] { a, b })
+        {
+            if (side == null || side.InvocationCards.Count == 0) continue;
+            foreach (var seals in side.EffectCards.Where(each => Names(each, DomainEffectAbilityName.Add3ShieldsForUser)).ToList())
+                SendToYellowBin(a, b, seals);
+        }
+    }
+
     private void AddUndo(InGameEffectCard card, System.Action undo)
     {
         if (card == null) return;
@@ -659,20 +727,29 @@ public class EffectCardScreen : IEffectCardScreen
     /// F69: an effect destroys a card. An invocation that holds Turbo Cradozaure (ProtectFromDestructionEquipmentAbility)
     /// stays where it is: the equipment is detached and goes to the yellow bin of its owner, as in combat (CombatService.Spare).
     /// Every other card goes through <see cref="SendToYellowBin"/>. Sacrifices, discards and the turn-end sweep do not use it.
+    /// A card that has left the boards since it was chosen (taken along by another one) is not destroyed a second time.
     /// </summary>
     /// <param name="byEffectCard">An effect card of the player of <paramref name="a"/> does it; false: a Contre card.</param>
     internal void DestroyByEffect(PlayerCards a, PlayerCards b, InGameCard card, bool byEffectCard = true)
     {
-        if (card is InGameInvocationCard invocation && invocation.EquipmentCard is { } equipment
-            && equipment.ModernEquipmentAbilities != null
-            && equipment.ModernEquipmentAbilities.OfType<JDG.Application.Abilities.Implementations.ProtectFromDestructionEquipmentAbility>().Any())
+        if (!BoardCards(a, b).Contains(card)) return;
+
+        if (!(card is InGameInvocationCard invocation))
         {
-            var holder = a.InvocationCards.Contains(invocation) ? a : b;
-            TakeEquipmentOff(invocation, equipment, holder, ReferenceEquals(holder, a) ? b : a);
+            SendToYellowBin(a, b, card, byEffectCard);
             return;
         }
 
-        SendToYellowBin(a, b, card, byEffectCard);
+        var (holder, other) = a.InvocationCards.Contains(invocation) ? (a, b) : (b, a);
+        var leaving = invocation.Undergo(each =>
+        {
+            if (byEffectCard && ReferenceEquals(holder, b) && each.IgnoresEffectCardsOfOpponent) return true;
+            if (each.EquipmentCard?.ModernEquipmentAbilities?
+                    .OfType<JDG.Application.Abilities.Implementations.ProtectFromDestructionEquipmentAbility>().Any() != true) return false;
+            TakeEquipmentOff(each, each.EquipmentCard, holder, other);
+            return true;
+        });
+        foreach (var each in leaving) SendToYellowBin(a, b, each, byEffectCard);
     }
 
     /// <summary>
@@ -720,9 +797,8 @@ public class EffectCardScreen : IEffectCardScreen
                     if (ReferenceEquals(side.FieldCard, field))
                     {
                         // F67: the invocations of its side that the field names leave with it, but Mecha-Granolax when an
-                        // effect card of the other player destroys the field
-                        var taken = InvocationsNamedBy(field, side)
-                            .Where(each => !byEffectCard || ReferenceEquals(side, a) || !each.IgnoresEffectCardsOfOpponent).ToList();
+                        // effect card of the other player destroys the field (DestroyByEffect)
+                        var taken = Services.InvocationCardScreen.OncePerCombination(InvocationsNamedBy(field, side));
                         side.FieldCard = null;
                         foreach (var leaving in taken) DestroyByEffect(a, b, leaving, byEffectCard);
                     }
@@ -807,16 +883,17 @@ public class EffectCardScreen : IEffectCardScreen
         var steps = invocation.EffectSteps.ToList();
         var arrivedBySpecialSummon = invocation.ArrivedBySpecialSummon;
         var starsGiven = invocation.StarsGiven.ToList(); // L'Elfette and Sangoku give their stars « sur le terrain »: both boards
-        var stay = invocation.Stay;
+        var (stay, turns) = (invocation.Stay, invocation.NumberOfTurnOnField);
         from.InvocationCards.Remove(invocation);
         invocation.ArrivedBySpecialSummon = arrivedBySpecialSummon;
         invocation.StarsGiven.AddRange(starsGiven);
-        invocation.Stay = stay;
+        (invocation.Stay, invocation.NumberOfTurnOnField) = (stay, turns);
+        invocation.CombinedWith = null;
         (invocation.OwnStars, invocation.AttackDivisor, invocation.DefenseDivisor) = (ownStars, attackDivisor, defenseDivisor);
         invocation.EffectSteps.AddRange(steps);
+        invocation.ResetNewTurn();
         to.InvocationCards.Add(invocation);
         invocation.UnblockAttack(); // after the board: changing side is not a summon (Cicatrice maudite)
-        invocation.ResetNewTurn();
     }
 
     /// <summary>Every card of both boards: invocations, their equipment, effect cards and field cards.</summary>
