@@ -659,6 +659,7 @@ namespace JDG.Acceptance.PlayMode
         public IEnumerator test_AfterTheTutorial_BothPlayers_GetTheSameListsAndRandomDecksAsBefore()
         {
             var (before, after) = (new List<string>(), new List<string>());
+            Time.captureDeltaTime = 1f / 30f;  // no part of this test is about time; TearDown puts it back
             yield return SceneManager.LoadSceneAsync("_preload", LoadSceneMode.Single);
             yield return WaitForScene("MainScreen");
             var decks = Decks();

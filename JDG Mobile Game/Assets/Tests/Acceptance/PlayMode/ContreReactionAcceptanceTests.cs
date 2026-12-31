@@ -1113,7 +1113,7 @@ namespace JDG.Acceptance.PlayMode
 
         private IEnumerator PressNext()
         {
-            yield return new WaitForSeconds(0.6f); // a second press at once counts as a double tap
+            yield return new WaitForSecondsRealtime(0.6f); // a second press at once counts as a double tap, on the real clock
             Assert.IsTrue(PressNextRound(), "setup: no next phase button");
             yield return new WaitForSeconds(1f);
         }
@@ -1400,42 +1400,32 @@ namespace JDG.Acceptance.PlayMode
         // Entering the game
         // ------------------------------------------------------------------------------------------------------------
 
+        /// <summary>The whole case runs in the fast time (TearDown puts it back): what the game waits on the real clock for is waited for in real seconds.</summary>
         private IEnumerator EnterGame()
         {
-            var previousDelta = Time.captureDeltaTime;
-            Time.captureDeltaTime = 1f / 30f;  // experiment: the waits of the set-up count frames, not real seconds
-            try
-            {
-                yield return SceneManager.LoadSceneAsync("_preload", LoadSceneMode.Single); // goes to the menu by itself
-                yield return EnterFromMenu();
-            }
-            finally { Time.captureDeltaTime = previousDelta; }
+            Time.captureDeltaTime = 1f / 30f;
+            yield return SceneManager.LoadSceneAsync("_preload", LoadSceneMode.Single); // goes to the menu by itself
+            yield return EnterFromMenu();
         }
 
         private IEnumerator EnterFromMenu()
         {
-            var previousDelta = Time.captureDeltaTime;
-            Time.captureDeltaTime = 1f / 30f;  // experiment: the waits of the set-up count frames, not real seconds
-            try
+            yield return WaitForStableScene("MainScreen");
+            foreach (var label in new[] { "Jouer", "Deux joueurs" }) yield return Click(label);
+            UnityEngine.Random.InitState(20261216); // the same random decks at each run
+            yield return Click("Aléatoire");
+            yield return WaitForScene("Game");
+            yield return new WaitForSeconds(3f); // the cards are dealt
+            for (var press = 0; press < 4 && RoundText() != PosePhase; press++)
             {
-                yield return WaitForStableScene("MainScreen");
-                foreach (var label in new[] { "Jouer", "Deux joueurs" }) yield return Click(label);
-                UnityEngine.Random.InitState(20261216); // the same random decks at each run
-                yield return Click("Aléatoire");
-                yield return WaitForScene("Game");
-                yield return new WaitForSeconds(3f); // the cards are dealt
-                for (var press = 0; press < 4 && RoundText() != PosePhase; press++)
-                {
-                    PressNextRound();
-                    yield return new WaitForSeconds(1f);
-                }
-
-                Assert.AreEqual(PosePhase, RoundText(), "setup: pose phase");
-                Bind();
-                if (!IsTurnOfPlayerOne()) yield return GoToTurn(true);
-                RemoveContres();
+                PressNextRound();
+                yield return new WaitForSeconds(1f);
             }
-            finally { Time.captureDeltaTime = previousDelta; }
+
+            Assert.AreEqual(PosePhase, RoundText(), "setup: pose phase");
+            Bind();
+            if (!IsTurnOfPlayerOne()) yield return GoToTurn(true);
+            RemoveContres();
         }
 
         private void Bind()

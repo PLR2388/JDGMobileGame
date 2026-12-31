@@ -1492,6 +1492,7 @@ namespace JDG.Acceptance.PlayMode
                 var video = (GameObject)Get(loop, "TutoPlayerGameLoop", field);
                 var player = video.GetComponent<VideoPlayer>();
                 Assert.AreEqual(clip, player.clip.name);
+                player.playbackSpeed = 4f;  // the end still comes from the player; how long it lasts is no part of this test
                 for (var until = Time.realtimeSinceStartup + 40f; video.activeSelf && Time.realtimeSinceStartup < until;) yield return null;
                 Assert.IsFalse(video.activeSelf, "the video did not end: " + clip);
 
@@ -2570,6 +2571,18 @@ namespace JDG.Acceptance.PlayMode
         }
 
         /// <summary>
+        /// A list's inertia and spring run on the unscaled clock, which no capture time speeds up: the list itself is made this
+        /// many times quicker (same distances, same speeds asked of it), and every wait on it is as many times shorter.
+        /// </summary>
+        private const float Hurry = 4f;
+
+        private static void HurryUp(ScrollRect list)
+        {
+            list.decelerationRate = Mathf.Pow(list.decelerationRate, Hurry);
+            list.elasticity /= Hurry;
+        }
+
+        /// <summary>
         /// The real input module, with the few frames a phone draws during a flick: none between the press and the release, where no
         /// drag is told, or one, where the drag begins and the list has not followed it yet.
         /// </summary>
@@ -2588,13 +2601,13 @@ namespace JDG.Acceptance.PlayMode
         }
 
         /// <summary>
-        /// Waits until the list moves less than this in 0.3 s: its spring has then ended, and its inertia has about as little left
-        /// to go. Three seconds at most.
+        /// Waits until the list moves less than this in 0.3 s of its own time (see Hurry): its spring has then ended, and its inertia
+        /// has about as little left to go. Three seconds at most.
         /// </summary>
         private static IEnumerator ComeToRest(ScrollRect list, float move)
         {
             var (place, since, frames) = (list.content.anchoredPosition.x, Time.realtimeSinceStartup, 0);
-            for (var until = since + 3f; Time.realtimeSinceStartup < until && (frames < 10 || Time.realtimeSinceStartup - since < 0.3f); frames++)
+            for (var until = since + 3f / Hurry; Time.realtimeSinceStartup < until && (frames < 10 || Time.realtimeSinceStartup - since < 0.3f / Hurry); frames++)
             {
                 yield return null;
                 if (Mathf.Abs(list.content.anchoredPosition.x - place) > move)
@@ -2610,6 +2623,7 @@ namespace JDG.Acceptance.PlayMode
             ShowCards(CardsOf("GetCurrentPlayerCards", "Deck").Take(12));
             yield return new WaitForSecondsRealtime(0.5f);
             var list = ((Component)OpenWindows().Single()).GetComponentInChildren<ScrollRect>();
+            HurryUp(list);
             var length = 0.15f * Screen.width;
             var expected = length / list.transform.lossyScale.x;
 
@@ -2631,6 +2645,7 @@ namespace JDG.Acceptance.PlayMode
             ScrollRect hand = null;
             yield return OpenAHandOfEight(scene, (first, itsMenu, list) => (card, miniMenu, hand) = (first, itsMenu, list));
             LiftEveryFingerAtTheEnd();
+            HurryUp(hand);
             var length = 0.15f * Screen.width;
             var expected = length / hand.transform.lossyScale.x;
             float Place() => hand.content.anchoredPosition.x;
@@ -2692,7 +2707,7 @@ namespace JDG.Acceptance.PlayMode
                 var place = list.content.anchoredPosition.x;
                 var outwards = end == 0f ? 1f : -1f;
                 yield return Drag(list, outwards * 0.3f * Screen.width);
-                yield return new WaitForSecondsRealtime(seconds);
+                yield return new WaitForSecondsRealtime(seconds / Hurry);
                 var left = list.content.anchoredPosition.x - place;
                 yield return FlickOnTheGlass(list, inwards ? -outwards * length : outwards * length, framesOfTheMove);
 
@@ -2713,6 +2728,7 @@ namespace JDG.Acceptance.PlayMode
             ScrollRect hand = null;
             yield return OpenAHandOfEight(scene, (_, itsMenu, list) => (miniMenu, hand) = (itsMenu, list));
             LiftEveryFingerAtTheEnd();
+            HurryUp(hand);
             yield return FlickAfterAPushPastEachEnd(hand, framesOfTheMove,
                 when => Assert.IsFalse(miniMenu.activeSelf, "the flick opened the menu of the card under it: " + when));
         }
@@ -2725,6 +2741,7 @@ namespace JDG.Acceptance.PlayMode
             ShowCards(CardsOf("GetCurrentPlayerCards", "Deck").Take(12));
             yield return new WaitForSecondsRealtime(0.5f);
             var list = ((Component)OpenWindows().Single()).GetComponentInChildren<ScrollRect>();
+            HurryUp(list);
             yield return FlickAfterAPushPastEachEnd(list, framesOfTheMove, when => Assert.IsFalse(
                 WindowCards().Any(card => (bool)card.GetType().GetProperty("IsSelected").GetValue(card)), "a flick chose the card under it: " + when));
             yield return PressOk();
