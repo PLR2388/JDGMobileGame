@@ -198,7 +198,8 @@ namespace JDG.Infrastructure.Services
                 showNegativeButton: options.ShowNegativeButton,
                 negativeAction: options.OnNegative != null ? new UnityEngine.Events.UnityAction(options.OnNegative) : null,
                 positiveButtonText: options.PositiveButtonText,
-                negativeButtonText: options.NegativeButtonText
+                negativeButtonText: options.NegativeButtonText,
+                ignoresDoubleTap: options.IgnoresDoubleTap
             );
 
             // Phase 144: Add null check for MessageBox

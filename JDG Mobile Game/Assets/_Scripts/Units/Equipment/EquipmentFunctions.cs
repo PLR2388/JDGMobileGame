@@ -119,7 +119,7 @@ namespace Cards.EquipmentCards
                     if (card is InGameInvocationCard selectedInvocationCard)
                     {
                         _reactionGate.DeclarePlay(_cardPlacementService, equipmentCard,
-                            play: () => Equip(equipmentCard, selectedInvocationCard),
+                            play: _ => Equip(equipmentCard, selectedInvocationCard),
                             cancelled: () => miniCardMenu.SetActive(false));
                     }
                 },

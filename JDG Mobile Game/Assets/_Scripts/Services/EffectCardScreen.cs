@@ -427,7 +427,7 @@ public class EffectCardScreen : IEffectCardScreen
                 var cards = chosen.OfType<InGameCard>().ToList();
                 if (cards.Count != excess) return;
 
-                foreach (var card in cards) Discard(side, card);
+                Discard(side, cards.ToArray());
                 next?.Invoke();
             }
         });
@@ -760,10 +760,14 @@ public class EffectCardScreen : IEffectCardScreen
             .ToList();
     }
 
-    internal static void Discard(PlayerCards side, InGameCard card)
+    /// <summary>
+    /// Cards discarded together leave the hand together: an invocation that reaches the yellow bin offers a reaction at
+    /// once, which must not count the others.
+    /// </summary>
+    internal static void Discard(PlayerCards side, params InGameCard[] cards)
     {
-        side.HandCards.Remove(card);
-        side.YellowCards.Add(card);
+        foreach (var card in cards) side.HandCards.Remove(card);
+        foreach (var card in cards) side.YellowCards.Add(card);
     }
 
     /// <summary>The invocation changes side; its new holder can attack with it.</summary>

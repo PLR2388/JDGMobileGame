@@ -35,6 +35,7 @@ namespace _Scripts.Cards.InvocationCards
         private IDisposable _invocationCancelledSubscription;
         // Phase 36: EventBus subscription for card play request
         private IDisposable _invocationPlayRequestedSubscription;
+        private IDisposable _refusalToTell;
 
         protected ICardCollectionService _cardCollectionService;
 
@@ -100,6 +101,7 @@ namespace _Scripts.Cards.InvocationCards
         {
             _invocationCancelledSubscription?.Dispose();
             _invocationPlayRequestedSubscription?.Dispose();
+            _refusalToTell?.Dispose();
         }
 
         /// <summary>
@@ -112,7 +114,7 @@ namespace _Scripts.Cards.InvocationCards
             {
                 // Nothing to do when it is cancelled: the menu that asked for the play hides itself
                 _reactionGate.DeclarePlay(_cardPlacementService, invocationCard,
-                    play: () => PutInvocationCard(invocationCard),
+                    play: afterReaction => PutInvocationCard(invocationCard, afterReaction),
                     cancelled: () => { });
             }
         }
@@ -136,11 +138,12 @@ namespace _Scripts.Cards.InvocationCards
         /// Phase 144: Publishes CardPlayedEvent for OnSummon ability triggers.
         /// </summary>
         /// <param name="invocationCard">The invocation card to place on the field.</param>
-        private void PutInvocationCard(InGameInvocationCard invocationCard)
+        /// <param name="afterReaction">The other player was asked first: the player is told when the card is refused.</param>
+        private void PutInvocationCard(InGameInvocationCard invocationCard, bool afterReaction)
         {
             // The answers of both players may have taken what the card needs since the menu offered it: it stays in the hand
-            bool success = invocationCard.CanBeSummoned(_cardCollectionService.GetCurrentPlayerCards(), _cardCollectionService.GetOpponentPlayerCards())
-                && _cardPlacementService.PlaceInvocationCard(invocationCard, canvas);
+            var canBeSummoned = invocationCard.CanBeSummoned(_cardCollectionService.GetCurrentPlayerCards(), _cardCollectionService.GetOpponentPlayerCards());
+            bool success = canBeSummoned && _cardPlacementService.PlaceInvocationCard(invocationCard, canvas);
 
             if (success)
             {
@@ -153,6 +156,10 @@ namespace _Scripts.Cards.InvocationCards
                     CardTitle = invocationCard.Title,
                     Card = invocationCard
                 });
+            }
+            else if (afterReaction && !canBeSummoned)
+            {
+                _refusalToTell = _eventBus.TellItStaysInTheHand(_cardPlacementService, _dialogService, _localizationService, canvas, invocationCard);
             }
             else if (_cardCollectionService.GetCurrentPlayerCards().InvocationCards.Count >= CardPlacementService.MaxInvocations)
             {

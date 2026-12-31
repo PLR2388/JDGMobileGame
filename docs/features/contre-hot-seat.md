@@ -17,7 +17,7 @@ Updated 2026-12-31, branch `agent/v2.2`. The first part says how the game works 
 7. The return screen gives the phone back ("Continuer"). A reaction of the player whose turn it is comes then, without a phone to pass, and the screen that ends it says "à toi de jouer" instead of asking for the phone.
 8. After the last window, what was waiting (the attack, the card being played, the end of the turn) goes on, or stops. `ContreReactionWindowClosedEvent.IsAnotherNext` tells it to wait longer.
 
-These screens do not take a tap in the first 0.4 s after they appear or change: the second tap of a double tap would land on the next screen.
+These screens do not take a tap in the first 0.4 s after they appear or change: the second tap of a double tap would land on the next screen. The message that says a card stays in the hand, opened by "Continuer", does the same.
 
 ### A card about to be played
 
@@ -29,7 +29,7 @@ The invocation, effect, equipment and field components announce the card through
 | Crotte de nez | same, after the loss of life |
 | Le cancer, Clochette, Mauvaise traduction, Injonction, Slime | the card is not put down, does nothing, and does not count as played this turn |
 | The phase, the turn or the game ended meanwhile | the card stays in the hand |
-| The condition or the cost of an effect card or of an invocation can no longer be met (Feuille, once Claquement de doigts was the last card to discard; Dictateur Sympa, once no invocation of 3 stars is left) | the card stays in the hand, nothing is paid (since 2026-12-31) |
+| The condition or the cost of an effect card or of an invocation can no longer be met (Feuille, once Claquement de doigts was the last card to discard; Dictateur Sympa, once no invocation of 3 stars is left) | the card stays in the hand, nothing is paid (since 2026-12-31). A message tells its player so after "Continuer", never under the return screen (`ContrePlayDeclaration.TellItStaysInTheHand`) |
 
 `CardPlayedEvent` is published only for a card that was really put down. A card that cannot be put down is refused with its usual warning, and no window opens.
 
@@ -132,6 +132,7 @@ The first five were listed as untested in September. None has been tested since;
 | The Contre is the last card of the hand | handled: an effect card that needs a card of that hand stays in the hand of its player (since 2026-12-31): the one that looks at the opponent's hand, or Feuille and Croisement des effluves when the last card to discard was the Contre |
 | The scene is left with a window open | handled: the services of the scene stop listening, the gate included since 2026-12-23 |
 | A Contre with no valid target closes the window | unchanged: the card goes back to the hand, and the player waits for the next trigger. To confirm in play |
+| The Contre is discarded with the invocation that dies (Bloue touche) | handled (since 2026-12-31): the cards of one discard leave the hand together, so it is not offered. A Contre no longer in the hand is never played: its player passes |
 | The card that died left the yellow bin by itself (Jean-Marc Soul) | handled: Repop finds nothing and goes back to the hand |
 | An attacker with two attacks gets Écran de fin nul | handled: the attack button of the open menu is turned off |
 

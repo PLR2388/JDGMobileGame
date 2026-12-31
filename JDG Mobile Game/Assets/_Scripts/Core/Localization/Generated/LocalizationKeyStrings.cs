@@ -156,6 +156,7 @@ namespace JDG.Core
             { LocalizationKeys.CONTRE_REASON_LAST_LIFE, "CONTRE_REASON_LAST_LIFE" },
             { LocalizationKeys.CONTRE_REASON_PROTECTOR_CHOICE, "CONTRE_REASON_PROTECTOR_CHOICE" },
             { LocalizationKeys.CONTRE_HANDOFF_YOUR_TURN, "CONTRE_HANDOFF_YOUR_TURN" },
+            { LocalizationKeys.WARNING_CARD_STAYS_IN_HAND_MESSAGE, "WARNING.CARD_STAYS_IN_HAND_MESSAGE" },
         };
     }
 }

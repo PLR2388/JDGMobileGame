@@ -104,6 +104,19 @@ namespace JDG.Application.Tests.Abilities.Contre
         }
 
         [Test]
+        public void PlayingContre_ThatIsInTheYellowBin_DoesNothing()
+        {
+            var card = ContreCard("Crotte de nez");
+            _mine.Graveyard.Add(card);
+            _reaction.Summoned[Foe] = 3;
+
+            _bus.Publish(new ContreCardPlayRequestedEvent { ContreCard = card, Owner = Me });
+
+            _playerService.DidNotReceiveWithAnyArgs().ChangeHealth(default, default);
+            CollectionAssert.AreEqual(new[] { card }, _mine.Graveyard);
+        }
+
+        [Test]
         public void PlayingUnmappedContre_DiscardsAndReportsNone()
         {
             var card = ContreCard("Totally Unknown Card");

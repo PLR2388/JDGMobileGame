@@ -92,6 +92,17 @@ namespace JDG.Application.Tests.Abilities.Contre
         }
 
         [Test]
+        public void EligibleCards_ACardThatLeftTheHandUnderTheWindow_IsNotOfferedAnyMore()
+        {
+            var card = GiveContreCard(CardOwner.Player2);
+            _service.Offer(Trigger(ContreTrigger.CardDied));
+
+            GiveEmptyHand(CardOwner.Player2);
+
+            CollectionAssert.DoesNotContain(_service.EligibleCards, card);
+        }
+
+        [Test]
         public void Offer_IgnoresNonContreCards()
         {
             var cards = new FakePlayerCards(CardOwner.Player2);

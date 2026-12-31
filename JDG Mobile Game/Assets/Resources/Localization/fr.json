@@ -161,6 +161,7 @@
   "TYPE_CARD": "Carte {0}",
   "WARNING": {
     "CANNOT_ATTACK_MESSAGE": "Cette carte ne peut pas attaquer : aucune invocation de ton adversaire ne peut être attaquée, et ton adversaire ne peut pas être attaqué tant qu'il a une invocation sur le terrain.",
+    "CARD_STAYS_IN_HAND_MESSAGE": "{0} ne peut plus être jouée : ses conditions ne sont plus remplies. Elle reste dans ta main.",
     "CONTRE_NO_EFFECT_MESSAGE": "Ce contre n'a eu aucun effet.",
     "CONTRE_ONLY_ALLOWED_MESSAGE": "Seule une carte Contre peut être jouée en réaction.",
     "CONTRE_OWN_TURN_MESSAGE": "Une carte Contre ne se pose pas : elle se joue en réaction à ton adversaire. Le jeu te la propose quand elle peut servir.",

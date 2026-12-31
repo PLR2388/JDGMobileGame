@@ -69,9 +69,13 @@ public class MessageBoxConfig : UIConfig
     /// <summary>Text of the negative button; null shows « Non ».</summary>
     public string NegativeButtonText { get; }
 
+    /// <summary>The buttons take no tap just after the window opened, as the screens of a reaction.</summary>
+    public bool IgnoresDoubleTap { get; }
+
     public MessageBoxConfig(string title, string description = null, bool showOkButton = false, UnityAction okAction = null, bool showPositiveButton = false,
         UnityAction positiveAction = null, bool showNegativeButton = false,
-        UnityAction negativeAction = null, string positiveButtonText = null, string negativeButtonText = null)
+        UnityAction negativeAction = null, string positiveButtonText = null, string negativeButtonText = null,
+        bool ignoresDoubleTap = false)
         : base(title, showNegativeButton, showPositiveButton, showOkButton, negativeAction)
     {
         Description = description;
@@ -79,6 +83,7 @@ public class MessageBoxConfig : UIConfig
         PositiveAction = positiveAction;
         PositiveButtonText = positiveButtonText;
         NegativeButtonText = negativeButtonText;
+        IgnoresDoubleTap = ignoresDoubleTap;
     }
 }
 

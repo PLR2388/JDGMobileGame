@@ -218,6 +218,40 @@ namespace JDG.Application.Tests.Abilities.Contre
         }
 
         [Test]
+        public void ACardAlreadyDiscarded_DoesNothing_AndTheAttackGoesOn()
+        {
+            var segpa = Contre("Classe de Segpa");
+            _p2.Hand.Add(segpa);
+            _window.Offer(new ContreTriggerInfo { Kind = ContreTrigger.AttackDeclared, Actor = P1, IsDirect = true });
+            _p2.Hand.Remove(segpa);
+            _p2.Graveyard.Add(segpa);
+
+            _bus.Publish(new ContreCardPlayRequestedEvent { ContreCard = segpa, Owner = P2 });
+
+            Assert.IsFalse(_pending.Cancelled, "no effect");
+            CollectionAssert.AreEqual(new[] { segpa }, _p2.Graveyard);
+            Assert.IsFalse(_window.IsOpen);
+            Assert.AreEqual(1, _closed);
+        }
+
+        [Test]
+        public void AnAnswerAlreadyDiscarded_DoesNothing_AndTheCardUnderItActs()
+        {
+            var claquement = Contre("Claquement de doigts");
+            var segpa = OpenAttackWindowAndPlaySegpa(claquement);
+            _p1.Hand.Remove(claquement);
+            _p1.Graveyard.Add(claquement);
+
+            _bus.Publish(new ContreCardPlayRequestedEvent { ContreCard = claquement, Owner = P1 });
+
+            Assert.IsTrue(_pending.Cancelled, "Classe de Segpa acts");
+            CollectionAssert.AreEqual(new[] { claquement }, _p1.Graveyard);
+            CollectionAssert.AreEqual(new[] { segpa }, _p2.Graveyard);
+            Assert.IsFalse(_window.IsOpen);
+            Assert.AreEqual(1, _closed);
+        }
+
+        [Test]
         public void Cancelled_PublishesResolvedNotExecuted_ForTheCancelledCard()
         {
             var claquement = Contre("Claquement de doigts");

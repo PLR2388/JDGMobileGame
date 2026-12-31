@@ -68,7 +68,7 @@ namespace Cards.InvocationCards
             if (evt.InvocationCard is InGameInvocationCard invocationCard)
             {
                 _reactionGate.DeclarePlay(_cardPlacementService, invocationCard,
-                    play: () =>
+                    play: _ =>
                     {
                         PutInvocationCard(invocationCard);
                         GoOnAfterLElfette(invocationCard);

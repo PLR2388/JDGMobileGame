@@ -1,3 +1,4 @@
+using Cards.ContreCards;
 using TMPro;
 using UnityEngine;
 using UnityEngine.Events;
@@ -25,13 +26,16 @@ public class MessageBox : MonoBehaviour, IMessageBoxBaseComponent
     /// <param name="button">The button to assign the action to.</param>
     /// <param name="action">The action to be performed on button click.</param>
     /// <param name="objectToDestroy">The object to be destroyed on button click.</param>
-    private void AssignButtonAction(Button button, UnityAction action, GameObject objectToDestroy)
+    /// <param name="nextPressAllowedAt">A click before this unscaled time is not taken.</param>
+    private void AssignButtonAction(Button button, UnityAction action, GameObject objectToDestroy, float nextPressAllowedAt)
     {
         if (button != null)
         {
             button.onClick.RemoveAllListeners();
             button.onClick.AddListener(() =>
             {
+                if (Time.unscaledTime < nextPressAllowedAt) return;
+
                 action?.Invoke();
                 Destroy(objectToDestroy);
             });
@@ -81,9 +85,12 @@ public class MessageBox : MonoBehaviour, IMessageBoxBaseComponent
         var okBtn = GetButton(newGameObject, OkButton);
         var positiveBtn = GetButton(newGameObject, PositiveButton);
         var negativeBtn = GetButton(newGameObject, NegativeButton);
-        AssignButtonAction(okBtn, messageBoxConfig?.OkAction, newGameObject);
-        AssignButtonAction(positiveBtn, messageBoxConfig?.PositiveAction, newGameObject);
-        AssignButtonAction(negativeBtn, messageBoxConfig?.NegativeAction, newGameObject);
+        var nextPressAllowedAt = messageBoxConfig?.IgnoresDoubleTap == true
+            ? Time.unscaledTime + ContreReactionPromptPresenter.DoubleTapSeconds
+            : 0f;
+        AssignButtonAction(okBtn, messageBoxConfig?.OkAction, newGameObject, nextPressAllowedAt);
+        AssignButtonAction(positiveBtn, messageBoxConfig?.PositiveAction, newGameObject, nextPressAllowedAt);
+        AssignButtonAction(negativeBtn, messageBoxConfig?.NegativeAction, newGameObject, nextPressAllowedAt);
     }
 
     /// <summary>

@@ -148,7 +148,7 @@ namespace Cards.FieldCards
         private void Lay(InGameFieldCard fieldCard, bool onOpponentSide)
         {
             _reactionGate.DeclarePlay(_cardPlacementService, fieldCard,
-                play: () => AfterLay(fieldCard, _cardPlacementService.PlaceFieldCardOnSide(fieldCard, onOpponentSide)),
+                play: _ => AfterLay(fieldCard, _cardPlacementService.PlaceFieldCardOnSide(fieldCard, onOpponentSide)),
                 cancelled: () => miniCardMenu.SetActive(false),
                 onOpponentSide);
         }

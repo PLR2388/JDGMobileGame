@@ -103,11 +103,18 @@ namespace JDG.Application.Abilities.Contre
             var isAsked = _window != null && _window.IsOpen && _window.WaitingPlayer == evt.Owner;
             if (_held.Count > 0 && !isAsked) return;
 
-            if (isAsked && evt.ContreCard is IInGameCard played)
+            // Out of the hand while it waits: it can be neither discarded nor played a second time
+            var played = evt.ContreCard as IInGameCard;
+            var ownerCards = _zones.GetCards(evt.Owner);
+            if (played != null && ownerCards?.RemoveFromHand(played) == false)
             {
-                // Out of the hand while it waits: it can be neither discarded nor played a second time
-                var ownerCards = _zones.GetCards(evt.Owner);
-                ownerCards?.RemoveFromHand(played);
+                // It has left the hand since it was offered: not played, as when its player passes
+                if (isAsked) _window.Close();
+                return;
+            }
+
+            if (isAsked && played != null)
+            {
                 if (_window.OfferChain(new ContreTriggerInfo
                     {
                         Kind = ContreTrigger.ContrePlayed,
@@ -215,7 +222,6 @@ namespace JDG.Application.Abilities.Contre
                 {
                     if (ability.CanActivate(context))
                     {
-                        ownerCards.RemoveFromHand(card); // played: what counts the hand (Cassette VHS) does not count it
                         var result = ability.Execute(context);
                         executed = result.IsSuccess;
                         message = result.Message;
@@ -241,17 +247,11 @@ namespace JDG.Application.Abilities.Contre
             else
             {
                 // Contre cards are single-use: discard to the owner's graveyard once played.
-                DiscardContreCard(ownerCards, card);
+                ownerCards.AddToGraveyard(card);
             }
 
             Publish(card, owner, abilityName, executed, message);
             return executed;
-        }
-
-        private static void DiscardContreCard(IPlayerCardCollectionMutable ownerCards, IInGameCard card)
-        {
-            ownerCards.RemoveFromHand(card); // no-op if already gone
-            ownerCards.AddToGraveyard(card);
         }
 
         private void Publish(IInGameCard card, CardOwner owner, ContreAbilityName ability, bool executed, string message, bool cancelled = false)

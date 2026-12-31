@@ -56,7 +56,11 @@ namespace JDG.Application.Abilities.Contre
         public CardOwner? WaitingPlayer { get; private set; }
         public ContreTriggerInfo CurrentTrigger { get; private set; }
         public bool IsLastChance => _isLastChance || (_kept.Count > 0 && _kept[0].IsLethal);
-        public System.Collections.Generic.IReadOnlyList<IInGameCard> EligibleCards => _eligible;
+        /// <summary>Without the cards that left the hand since the window opened. A protector is on the board, not in a hand.</summary>
+        public System.Collections.Generic.IReadOnlyList<IInGameCard> EligibleCards =>
+            CurrentTrigger.Kind == ContreTrigger.ProtectorChoice || !WaitingPlayer.HasValue
+                ? _eligible
+                : _eligible.Where(_zones.GetCards(WaitingPlayer.Value).HandCards.Contains).ToList();
 
         /// <param name="accepts">
         /// The triggers that may open a window, every one when null. The tutorial only takes the one of its script:

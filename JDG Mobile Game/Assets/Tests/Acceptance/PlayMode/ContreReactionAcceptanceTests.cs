@@ -777,7 +777,7 @@ namespace JDG.Acceptance.PlayMode
         // ------------------------------------------------------------------------------------------------------------
 
         [UnityTest, Timeout(240000)]
-        public IEnumerator test_17_Feuille_WhoseDiscardWasTheClaquement_StaysInTheHand_NoWindow_TheTurnGoesOn()
+        public IEnumerator test_17_Feuille_WhoseDiscardWasTheClaquement_StaysInTheHand_ToldAfterContinuer_TheTurnGoesOn()
         {
             yield return EnterGame();
             var invocation = Board(Vanilla, true);
@@ -794,7 +794,16 @@ namespace JDG.Acceptance.PlayMode
             CheckReactScreen(1);
             yield return SeeCards();
             yield return Tap(Claquement);
-            yield return Continue();
+            CheckReturnScreen(1);
+            Assert.IsFalse(AnyWindow(), "a window under the return screen");
+            const string stays = "Feuille ne peut plus être jouée : ses conditions ne sont plus remplies. Elle reste dans ta main.";
+            yield return PastTheDoubleTap();
+            ((GameObject)Field(_prompt, "_overlay")).GetComponentsInChildren<Button>().First(each => each.name == "Primary").onClick.Invoke();
+            OkOf(stays).onClick.Invoke(); // the second tap of a double tap on "Continuer"
+            yield return Frames(5);
+            Assert.AreEqual(1, Messages(stays).Count, "a double tap on \"Continuer\" closes the message before it is read");
+            yield return PastTheDoubleTap();
+            yield return PressOk(stays);
             yield return Frames(5);
 
             Assert.IsFalse(AnyWindow(), "a window asks to discard a card of an empty hand");
@@ -892,6 +901,31 @@ namespace JDG.Acceptance.PlayMode
             Assert.IsFalse(IsTurnOfPlayerOne());
         }
 
+        [UnityTest, Timeout(240000)]
+        public IEnumerator test_22_BloueTouche_RepopDiscardedWithAnInvocation_NobodyIsAsked_TheTurnGoesOn()
+        {
+            yield return EnterGame();
+            foreach (var side in new[] { _one, _two })
+            {
+                var hand = List(side, "HandCards");
+                while (hand.Count > 0) hand.RemoveAt(hand.Count - 1);
+            }
+            var discarded = new[] { ToHand("Professeur Rogue-Like", false), Hold("Repop", false), ToHand("Sceaux magiques", false, "Effect") };
+            for (var kept = 0; kept < 5; kept++) ToHand(Vanilla, false);
+            foreach (var card in List(_two, "HandCards").Cast<object>().ToList()) ShowInPool(card);
+
+            yield return PutDown(ToHand("Bloue touche", true, "Effect"));
+            yield return WaitUntil(() => FindWindow() != null);
+            yield return Choose(FindWindow(), discarded);
+            yield return Frames(5);
+
+            Assert.IsFalse(OverlayVisible(), "Repop is offered from the yellow bin");
+            CollectionAssert.AreEquivalent(discarded, List(_two, "YellowCards"));
+            Assert.AreEqual(5, List(_two, "HandCards").Count);
+            Assert.AreEqual(0, List(_two, "InvocationCards").Count);
+            Assert.IsTrue(CanPressNext(), "the turn goes on");
+        }
+
         private IEnumerator LastLifeTakenByHitbox()
         {
             yield return PlayerTwoAttackPhase();
@@ -941,12 +975,16 @@ namespace JDG.Acceptance.PlayMode
             yield return Choose(window, target);
         }
 
-        private IEnumerator Choose(Component window, object card)
+        private IEnumerator Choose(Component window, params object[] cards)
         {
-            var slot = Slots(window).FirstOrDefault(each => ReferenceEquals(each.Card, card) || TitleOf(each.Card) == TitleOf(card)).Slot;
-            Assert.IsNotNull(slot, $"setup: {TitleOf(card)} not listed");
-            ExecuteEvents.Execute<IPointerClickHandler>(slot, new PointerEventData(EventSystem.current), ExecuteEvents.pointerClickHandler);
-            yield return Frames(2);
+            foreach (var card in cards)
+            {
+                var slot = Slots(window).FirstOrDefault(each => ReferenceEquals(each.Card, card) || TitleOf(each.Card) == TitleOf(card)).Slot;
+                Assert.IsNotNull(slot, $"setup: {TitleOf(card)} not listed");
+                ExecuteEvents.Execute<IPointerClickHandler>(slot, new PointerEventData(EventSystem.current), ExecuteEvents.pointerClickHandler);
+                yield return Frames(2);
+            }
+
             var buttons = OkButtonOf(window).transform.parent.GetComponentsInChildren<Button>();
             buttons.First(button => button.name is "OkButton" or "PositiveButton").onClick.Invoke();
             yield return Frames(3);
@@ -1056,14 +1094,19 @@ namespace JDG.Acceptance.PlayMode
                 method.ReturnType == typeof(bool) ? false : method.Name == "GetTouchedFaceDownCard" ? null : Card;
         }
 
-        private IEnumerator PressOk(string message)
+        private static Button OkOf(string message)
         {
             var description = Messages(message).FirstOrDefault();
             Assert.IsNotNull(description, $"no message \"{message}\"");
             Button ok = null;
             for (var parent = description.transform.parent; parent != null && ok == null; parent = parent.parent)
                 ok = parent.GetComponentsInChildren<Button>(true).FirstOrDefault(button => button.name == "OkButton");
-            ok.onClick.Invoke();
+            return ok;
+        }
+
+        private IEnumerator PressOk(string message)
+        {
+            OkOf(message).onClick.Invoke();
             yield return WaitUntil(() => Messages(message).Count == 0);
             yield return Frames(3);
         }

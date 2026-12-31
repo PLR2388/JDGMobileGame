@@ -36,6 +36,7 @@ namespace JDG.Infrastructure.Tests.Services
         private const string Damage = "Bolossage gratuit";   // 2.5 life per invocation of the player who puts it down
         private const string Feather = "Plume de phénix";    // special summons an invocation of the yellow bin
         private const string Rice = "Petite portion de « riz »"; // the invocations of its owner attack twice this turn
+        private const string Rogue = "Professeur Rogue-Like";
         private const string Seals = "Sceaux magiques";      // three shields, with no invocation on the board of its owner
         private const string Scar = "Cicatrice maudite";     // the invocations of the opponent cannot attack in the turn they are invoked
         private const string Cassette = "Cassette VHS";      // 0.25 attack for each card in the hand
@@ -1142,6 +1143,67 @@ namespace JDG.Infrastructure.Tests.Services
             Assert.AreEqual(1, _opened);
         }
 
+        // Player two holds eight cards when Bloue touche is put down: three of them leave together
+        private void DiscardThree(params string[] titles)
+        {
+            StartTurnThree(Of("Bloue touche"), Of(Rogue, "Repop", Seals, Karim, Voisin, Jdg, Papy, Remi));
+            foreach (var title in _game.Hand(1).Except(Of("Bloue touche")).ToList()) ToThePile(1, title);
+            foreach (var title in Of(Rogue, "Repop", Seals, Karim, Voisin, Jdg, Papy, Remi).Except(_game.Hand(2)).ToList())
+                Cards(2).HandCards.Add(Take(2, title));
+            foreach (var title in _game.Hand(2).Except(Of(Rogue, "Repop", Seals, Karim, Voisin, Jdg, Papy, Remi)).ToList()) ToThePile(2, title);
+            Assert.AreEqual(8, _game.Hand(2).Length, "setup");
+            _game.Choose(titles);
+
+            PutDown("Bloue touche");
+
+            Assert.AreEqual(5, _game.Hand(2).Length);
+            CollectionAssert.IsSubsetOf(titles, _game.YellowBin(2));
+        }
+
+        [Test]
+        public void BloueTouche_RepopDiscardedWithTheInvocation_IsNotOffered()
+        {
+            DiscardThree(Rogue, "Repop", Seals);
+
+            CollectionAssert.DoesNotContain(_window.EligibleCards.Select(card => card.Title), "Repop");
+            Assert.AreEqual(0, _opened, "nobody is asked: no card can answer");
+            CollectionAssert.AreEquivalent(Of(Rogue, "Repop", Seals), _game.YellowBin(2));
+            CollectionAssert.IsEmpty(_game.Misplaced());
+        }
+
+        [Test]
+        public void CroisementDesEffluves_TwoInvocationsDestroyed_RepopIsOfferedForEachInTurn()
+        {
+            StartTurnThree(Of("Croisement des effluves", Seb), Of("Repop", Karim, Voisin));
+            Board(1, Seb);
+            Board(2, Karim, Voisin);
+
+            PutDown("Croisement des effluves");
+            Assert.AreEqual(Karim, ((IInGameCard)_window.CurrentTrigger.Target).Title);
+            _window.Close(); // "Passer"
+            Assert.AreEqual(Voisin, ((IInGameCard)_window.CurrentTrigger.Target).Title);
+            var card = Play("Repop");
+
+            Resolved(card);
+            Assert.AreEqual(2, _opened);
+            CollectionAssert.AreEqual(Of(Voisin), _game.Invocations(2));
+            CollectionAssert.AreEquivalent(Of(Karim, "Repop"), _game.YellowBin(2));
+            CollectionAssert.IsEmpty(_game.Misplaced());
+        }
+
+        [Test]
+        public void BloueTouche_RepopKept_BringsTheDiscardedInvocationBack()
+        {
+            DiscardThree(Rogue, Seals, Karim);
+
+            var card = Play("Repop");
+
+            Resolved(card);
+            CollectionAssert.AreEqual(Of(Rogue), _game.Invocations(2));
+            CollectionAssert.AreEquivalent(Of(Karim, "Repop", Seals), _game.YellowBin(2));
+            CollectionAssert.IsEmpty(_game.Misplaced());
+        }
+
         [Test]
         public void Cependant_TwiceTheLifeJustLostIsAdded()
         {
@@ -1901,6 +1963,33 @@ namespace JDG.Infrastructure.Tests.Services
             CollectionAssert.IsEmpty(_game.EffectCards(1));
             CollectionAssert.AreEqual(Of(Jdg), _game.Invocations(1));
             CollectionAssert.AreEqual(pile, _game.Pile(1));
+            IsToldOnceThatItStaysInTheHand(effect);
+        }
+
+        /// <summary>Not under the return screen: once the phone is back ("Continuer").</summary>
+        private void IsToldOnceThatItStaysInTheHand(string title)
+        {
+            var message = "message \"Attention\": \"" + title + " ne peut plus être jouée : ses conditions ne sont plus remplies. Elle reste dans ta main.\"";
+            CollectionAssert.DoesNotContain(_game.Shown, message, "under the return screen");
+            _bus.Publish(new ContreHandoffEndedEvent());
+            _bus.Publish(new ContreHandoffEndedEvent());
+            Assert.AreEqual(1, _game.Shown.Count(line => line == message), string.Join("\n", _game.Shown));
+        }
+
+        [Test]
+        public void ARefusedCard_IsNotToldOverTheResultOfTheDuel()
+        {
+            _game.Start(Of("Feuille", "Claquement de doigts", Jdg), Of("Mauvaise traduction"));
+            Board(1, Jdg);
+            foreach (var title in _game.Hand(1).Except(Of("Feuille", "Claquement de doigts")).ToList()) ToThePile(1, title);
+            PutDown("Feuille");
+            Play("Mauvaise traduction");
+            Play("Claquement de doigts");
+
+            _game.Resolve<JDG.Infrastructure.Services.GameStateService>().SetPhase(Phase.GameOver); // the return screen goes away by itself
+            _bus.Publish(new ContreHandoffEndedEvent());
+
+            CollectionAssert.IsEmpty(_game.Shown);
         }
 
         [Test]
@@ -2094,6 +2183,7 @@ namespace JDG.Infrastructure.Tests.Services
 
             CollectionAssert.AreEqual(Of(Karim), _game.Invocations(1));
             CollectionAssert.Contains(_game.Hand(1), Dictateur);
+            IsToldOnceThatItStaysInTheHand(Dictateur);
         }
 
         // ---- the game ---------------------------------------------------------------------------------------------

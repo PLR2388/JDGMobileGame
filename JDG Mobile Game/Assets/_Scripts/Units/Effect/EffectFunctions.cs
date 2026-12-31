@@ -38,6 +38,7 @@ namespace Cards.EffectCards
         // Phase 36: EventBus for static UnityEvent migration
         private IEventBus _eventBus;
         private IDisposable _effectPlayRequestedSubscription;
+        private IDisposable _refusalToTell;
 
         // F58: the effects carried out on the screen, and the two players they work on
         private IEffectCardScreen _effectCardScreen;
@@ -83,6 +84,7 @@ namespace Cards.EffectCards
         private void OnDestroy()
         {
             _effectPlayRequestedSubscription?.Dispose();
+            _refusalToTell?.Dispose();
         }
 
         /// <summary>
@@ -94,7 +96,7 @@ namespace Cards.EffectCards
             if (evt.EffectCard is InGameEffectCard effectCard)
             {
                 _reactionGate.DeclarePlay(_cardPlacementService, effectCard,
-                    play: () => PutEffectCard(effectCard),
+                    play: afterReaction => PutEffectCard(effectCard, afterReaction),
                     cancelled: () => miniCardMenu.SetActive(false));
             }
         }
@@ -131,12 +133,15 @@ namespace Cards.EffectCards
         /// Phase 144: Publishes CardPlayedEvent for ability triggers.
         /// </summary>
         /// <param name="effectCard">The effect card the user put on the field.</param>
-        private void PutEffectCard(InGameEffectCard effectCard)
+        /// <param name="afterReaction">The other player was asked first: the player is told when the card is refused.</param>
+        private void PutEffectCard(InGameEffectCard effectCard, bool afterReaction)
         {
             // The answers of both players may have taken what the card needs since the menu offered it: it stays in the hand
             if (!CanBeUsed(effectCard))
             {
                 miniCardMenu.SetActive(false);
+                if (afterReaction)
+                    _refusalToTell = _eventBus.TellItStaysInTheHand(_cardPlacementService, _dialogService, _localizationService, canvas, effectCard);
                 return;
             }
 
