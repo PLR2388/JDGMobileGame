@@ -42,7 +42,11 @@ namespace JDG.Acceptance.PlayMode
         public void SetUp() => LogAssert.ignoreFailingMessages = true;  // the scenes log errors of their own at start
 
         [TearDown]
-        public void TearDown() => LogAssert.ignoreFailingMessages = false;
+        public void TearDown()
+        {
+            Time.captureDeltaTime = 0f;  // a set-up that failed may have left the fast time on
+            LogAssert.ignoreFailingMessages = false;
+        }
 
         [UnityTest, Timeout(180000)]
         public IEnumerator test_PlayerAtZeroLife_NamesTheOtherPlayer_AndLeavesOnlyOnOk()
@@ -415,15 +419,21 @@ namespace JDG.Acceptance.PlayMode
 
         private IEnumerator EnterBoardWithTouches()
         {
-            yield return EnterTwoPlayerGame();
-            yield return PressNextPhaseUntil(() => PhaseAndPlayer() == ("Choose", "Player1"));
-            var finger = typeof(DispatchProxy).GetMethod("Create")
-                .MakeGenericMethod(FindType("JDG.Application.Services.IInputService"), typeof(FingerSpy))
-                .Invoke(null, null);
-            _finger = (FingerSpy)finger;
-            var raycasts = Get(Find("GameLoop"), "GameLoop", "_raycastService");
-            FindType("RaycastService").GetField("_inputService", AnyInstance).SetValue(raycasts, finger);
-            _deck = DeckOfTheCurrentPlayer();
+            var previousDelta = Time.captureDeltaTime;
+            Time.captureDeltaTime = 1f / 30f;  // experiment: the waits of the set-up count frames, not real seconds
+            try
+            {
+                yield return EnterTwoPlayerGame();
+                yield return PressNextPhaseUntil(() => PhaseAndPlayer() == ("Choose", "Player1"));
+                var finger = typeof(DispatchProxy).GetMethod("Create")
+                    .MakeGenericMethod(FindType("JDG.Application.Services.IInputService"), typeof(FingerSpy))
+                    .Invoke(null, null);
+                _finger = (FingerSpy)finger;
+                var raycasts = Get(Find("GameLoop"), "GameLoop", "_raycastService");
+                FindType("RaycastService").GetField("_inputService", AnyInstance).SetValue(raycasts, finger);
+                _deck = DeckOfTheCurrentPlayer();
+            }
+            finally { Time.captureDeltaTime = previousDelta; }
         }
 
         private IList DeckOfTheCurrentPlayer()
@@ -586,11 +596,17 @@ namespace JDG.Acceptance.PlayMode
 
         private IEnumerator EnterTwoPlayerGame()
         {
-            yield return EnterMainScreen();
-            foreach (var label in new[] { "Jouer", "Deux joueurs" }) yield return Click(label);
-            UnityEngine.Random.InitState(20261216);
-            yield return Click("Aléatoire");
-            yield return WaitForGame("Game");
+            var previousDelta = Time.captureDeltaTime;
+            Time.captureDeltaTime = 1f / 30f;  // experiment: the waits of the set-up count frames, not real seconds
+            try
+            {
+                yield return EnterMainScreen();
+                foreach (var label in new[] { "Jouer", "Deux joueurs" }) yield return Click(label);
+                UnityEngine.Random.InitState(20261216);
+                yield return Click("Aléatoire");
+                yield return WaitForGame("Game");
+            }
+            finally { Time.captureDeltaTime = previousDelta; }
         }
 
         private IEnumerator PressNextPhaseUntil(Func<bool> reached)
@@ -605,8 +621,14 @@ namespace JDG.Acceptance.PlayMode
 
         private static IEnumerator EnterMainScreen()
         {
-            yield return SceneManager.LoadSceneAsync("_preload", LoadSceneMode.Single);  // goes to the menu by itself
-            yield return WaitForScene("MainScreen");
+            var previousDelta = Time.captureDeltaTime;
+            Time.captureDeltaTime = 1f / 30f;  // experiment: the waits of the set-up count frames, not real seconds
+            try
+            {
+                yield return SceneManager.LoadSceneAsync("_preload", LoadSceneMode.Single);  // goes to the menu by itself
+                yield return WaitForScene("MainScreen");
+            }
+            finally { Time.captureDeltaTime = previousDelta; }
         }
 
         private IEnumerator WaitForGame(string scene)

@@ -32,6 +32,7 @@ namespace JDG.Acceptance.PlayMode
         [UnityTearDown]
         public IEnumerator TearDown()
         {
+            Time.captureDeltaTime = 0f;  // a set-up that failed may have left the fast time on
             foreach (var window in Object.FindObjectsByType(FindType("OpenDialogWindow"), FindObjectsSortMode.None))
             {
                 ((Component)window).GetComponentsInChildren<Button>().First().onClick.Invoke();
@@ -967,10 +968,16 @@ namespace JDG.Acceptance.PlayMode
 
         private static IEnumerator EnterDeckChoice(string from = "_preload")  // goes to the menu by itself
         {
-            yield return SceneManager.LoadSceneAsync(from, LoadSceneMode.Single);
-            yield return WaitForScene("MainScreen");
-            yield return Click("Jouer", "Deux joueurs", "Choix des cartes");
-            Assert.Greater(Cards().Length, 30, "setup: the list of cards is not shown");
+            var previousDelta = Time.captureDeltaTime;
+            Time.captureDeltaTime = 1f / 30f;  // experiment: the waits of the set-up count frames, not real seconds
+            try
+            {
+                yield return SceneManager.LoadSceneAsync(from, LoadSceneMode.Single);
+                yield return WaitForScene("MainScreen");
+                yield return Click("Jouer", "Deux joueurs", "Choix des cartes");
+                Assert.Greater(Cards().Length, 30, "setup: the list of cards is not shown");
+            }
+            finally { Time.captureDeltaTime = previousDelta; }
         }
 
         private static IEnumerator WaitForScene(string name)
@@ -1006,13 +1013,19 @@ namespace JDG.Acceptance.PlayMode
 
         private static IEnumerator EnterRandomGame()
         {
-            yield return SceneManager.LoadSceneAsync("_preload", LoadSceneMode.Single);
-            yield return WaitForScene("MainScreen");
-            yield return Click("Jouer", "Deux joueurs");
-            UnityEngine.Random.InitState(20261226);
-            yield return Click("Aléatoire");
-            yield return WaitForScene("Game");
-            yield return new WaitForSeconds(3f);  // the cards are dealt
+            var previousDelta = Time.captureDeltaTime;
+            Time.captureDeltaTime = 1f / 30f;  // experiment: the waits of the set-up count frames, not real seconds
+            try
+            {
+                yield return SceneManager.LoadSceneAsync("_preload", LoadSceneMode.Single);
+                yield return WaitForScene("MainScreen");
+                yield return Click("Jouer", "Deux joueurs");
+                UnityEngine.Random.InitState(20261226);
+                yield return Click("Aléatoire");
+                yield return WaitForScene("Game");
+                yield return new WaitForSeconds(3f);  // the cards are dealt
+            }
+            finally { Time.captureDeltaTime = previousDelta; }
         }
 
         /// <summary>The cards one of the two players of the game has not drawn yet.</summary>

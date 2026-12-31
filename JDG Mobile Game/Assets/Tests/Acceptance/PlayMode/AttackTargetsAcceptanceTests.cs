@@ -79,6 +79,7 @@ namespace JDG.Acceptance.PlayMode
         [TearDown]
         public void TearDown()
         {
+            Time.captureDeltaTime = 0f;  // a set-up that failed may have left the fast time on
             LogAssert.ignoreFailingMessages = false;
         }
 
@@ -415,60 +416,66 @@ namespace JDG.Acceptance.PlayMode
         /// <summary>Enters Game as a player does and binds the services; _game stays null when that fails.</summary>
         private IEnumerator EnterGame(List<string> failures)
         {
-            _game = null;
-            yield return SceneManager.LoadSceneAsync("_preload", LoadSceneMode.Single);  // goes to the menu by itself
-            yield return WaitForScene("MainScreen");
-            var entered = SceneManager.GetActiveScene().name == "MainScreen";
-            foreach (var label in new[] { "Jouer", "Deux joueurs" })
+            var previousDelta = Time.captureDeltaTime;
+            Time.captureDeltaTime = 1f / 30f;  // experiment: the waits of the set-up count frames, not real seconds
+            try
             {
-                if (!entered) break;
-                yield return Click(label);
-                entered = _clicked;
+                _game = null;
+                yield return SceneManager.LoadSceneAsync("_preload", LoadSceneMode.Single);  // goes to the menu by itself
+                yield return WaitForScene("MainScreen");
+                var entered = SceneManager.GetActiveScene().name == "MainScreen";
+                foreach (var label in new[] { "Jouer", "Deux joueurs" })
+                {
+                    if (!entered) break;
+                    yield return Click(label);
+                    entered = _clicked;
+                }
+
+                if (entered)
+                {
+                    UnityEngine.Random.InitState(20261216);  // the same random decks at each run
+                    yield return Click("Aléatoire");
+                    entered = _clicked;
+                }
+
+                if (entered)
+                {
+                    yield return WaitForScene("Game");
+                    entered = SceneManager.GetActiveScene().name == "Game";
+                }
+
+                if (!entered)
+                {
+                    failures.Add("Game: scene did not load");
+                    yield break;
+                }
+
+                yield return new WaitForSeconds(3f);  // the cards are dealt
+
+                var presses = 0;
+                while (RoundText() != PosePhase && presses < MaxNextRoundPresses && PressNextRound())
+                {
+                    presses++;
+                    yield return new WaitForSeconds(1f);
+                }
+
+                if (RoundText() != PosePhase)
+                {
+                    failures.Add($"Game: not in \"{PosePhase}\" after {MaxNextRoundPresses} presses");
+                    yield break;
+                }
+
+                var game = new Game();
+                if (!Bind(game, failures)) yield break;
+
+                _game = game;
+                if (!IsTurnOf(true))
+                {
+                    yield return GoToTurn(true, "turn of player one", failures);
+                    if (!_turnReached) _game = null;
+                }
             }
-
-            if (entered)
-            {
-                UnityEngine.Random.InitState(20261216);  // the same random decks at each run
-                yield return Click("Aléatoire");
-                entered = _clicked;
-            }
-
-            if (entered)
-            {
-                yield return WaitForScene("Game");
-                entered = SceneManager.GetActiveScene().name == "Game";
-            }
-
-            if (!entered)
-            {
-                failures.Add("Game: scene did not load");
-                yield break;
-            }
-
-            yield return new WaitForSeconds(3f);  // the cards are dealt
-
-            var presses = 0;
-            while (RoundText() != PosePhase && presses < MaxNextRoundPresses && PressNextRound())
-            {
-                presses++;
-                yield return new WaitForSeconds(1f);
-            }
-
-            if (RoundText() != PosePhase)
-            {
-                failures.Add($"Game: not in \"{PosePhase}\" after {MaxNextRoundPresses} presses");
-                yield break;
-            }
-
-            var game = new Game();
-            if (!Bind(game, failures)) yield break;
-
-            _game = game;
-            if (!IsTurnOf(true))
-            {
-                yield return GoToTurn(true, "turn of player one", failures);
-                if (!_turnReached) _game = null;
-            }
+            finally { Time.captureDeltaTime = previousDelta; }
         }
 
         private static bool Bind(Game game, List<string> failures)

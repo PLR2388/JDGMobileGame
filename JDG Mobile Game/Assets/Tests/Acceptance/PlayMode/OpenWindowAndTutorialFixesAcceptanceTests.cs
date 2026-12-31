@@ -3845,11 +3845,17 @@ namespace JDG.Acceptance.PlayMode
 
         private IEnumerator EnterTwoPlayerGame()
         {
-            yield return EnterMainScreen();
-            foreach (var label in new[] { "Jouer", "Deux joueurs" }) yield return Click(label);
-            UnityEngine.Random.InitState(20261216);
-            yield return Click("Aléatoire");
-            yield return WaitForGame("Game");
+            var previousDelta = Time.captureDeltaTime;
+            Time.captureDeltaTime = 1f / 30f;  // experiment: the waits of the set-up count frames, not real seconds
+            try
+            {
+                yield return EnterMainScreen();
+                foreach (var label in new[] { "Jouer", "Deux joueurs" }) yield return Click(label);
+                UnityEngine.Random.InitState(20261216);
+                yield return Click("Aléatoire");
+                yield return WaitForGame("Game");
+            }
+            finally { Time.captureDeltaTime = previousDelta; }
         }
 
         private IEnumerator PressNextPhaseUntil(Func<bool> reached)
@@ -3938,9 +3944,15 @@ namespace JDG.Acceptance.PlayMode
 
         private IEnumerator EnterTutorial()
         {
-            yield return EnterMainScreen();
-            Invoke(Find("SceneLoader"), "GoToTutorial");
-            yield return WaitForGame("TutoPlayerGame");
+            var previousDelta = Time.captureDeltaTime;
+            Time.captureDeltaTime = 1f / 30f;  // experiment: the waits of the set-up count frames, not real seconds
+            try
+            {
+                yield return EnterMainScreen();
+                Invoke(Find("SceneLoader"), "GoToTutorial");
+                yield return WaitForGame("TutoPlayerGame");
+            }
+            finally { Time.captureDeltaTime = previousDelta; }
         }
 
         /// <summary>
@@ -3949,47 +3961,65 @@ namespace JDG.Acceptance.PlayMode
         /// </summary>
         private IEnumerator EnterTutorialWithShortLines()
         {
-            yield return EnterTutorial();
-            var ui = (MonoBehaviour)Find("DialogueUI");
-            var writer = (MonoBehaviour)Find("TypewriterEffect");
-            var dialogue = Object.Instantiate((Object)Get(ui, "DialogueUI", "testDialogue"));
-            var triggers = (Array)Get(dialogue, "DialogueObject", "nextDialogueTriggers");
-            var lines = new string[triggers.Length];
-            for (var line = 0; line < lines.Length; line++)
+            var previousDelta = Time.captureDeltaTime;
+            Time.captureDeltaTime = 1f / 30f;  // experiment: the waits of the set-up count frames, not real seconds
+            try
             {
-                var trigger = triggers.GetValue(line).ToString();
-                if (trigger == "Tap") triggers.SetValue(Enum.Parse(triggers.GetType().GetElementType(), "Automatic"), line);
-                lines[line] = new string('a', trigger is "PutCard" or "NextPhase" or "PutEffectCard" ? 50 : 10);
-            }
-            Set(dialogue, "dialogue", lines);
-            Set(dialogue, "soundDialogueIndex", Array.Empty<int>());
+                yield return EnterTutorial();
+                var ui = (MonoBehaviour)Find("DialogueUI");
+                var writer = (MonoBehaviour)Find("TypewriterEffect");
+                var dialogue = Object.Instantiate((Object)Get(ui, "DialogueUI", "testDialogue"));
+                var triggers = (Array)Get(dialogue, "DialogueObject", "nextDialogueTriggers");
+                var lines = new string[triggers.Length];
+                for (var line = 0; line < lines.Length; line++)
+                {
+                    var trigger = triggers.GetValue(line).ToString();
+                    if (trigger == "Tap") triggers.SetValue(Enum.Parse(triggers.GetType().GetElementType(), "Automatic"), line);
+                    lines[line] = new string('a', trigger is "PutCard" or "NextPhase" or "PutEffectCard" ? 50 : 10);
+                }
+                Set(dialogue, "dialogue", lines);
+                Set(dialogue, "soundDialogueIndex", Array.Empty<int>());
 
-            foreach (var video in new[] { "tutoVideo", "contreVideo" })
-                ((GameObject)Get(Find("TutoPlayerGameLoop"), "TutoPlayerGameLoop", video)).GetComponent<VideoPlayer>().clip = null;  // ends by itself
-            ui.StopAllCoroutines();
-            writer.StopAllCoroutines();
-            Set(writer, "currentTypewriterSpeed", 25f);
-            Invoke(ui, "ShowDialogue", dialogue);
+                foreach (var video in new[] { "tutoVideo", "contreVideo" })
+                    ((GameObject)Get(Find("TutoPlayerGameLoop"), "TutoPlayerGameLoop", video)).GetComponent<VideoPlayer>().clip = null;  // ends by itself
+                ui.StopAllCoroutines();
+                writer.StopAllCoroutines();
+                Set(writer, "currentTypewriterSpeed", 25f);
+                Invoke(ui, "ShowDialogue", dialogue);
+            }
+            finally { Time.captureDeltaTime = previousDelta; }
         }
 
         private IEnumerator EnterTutorialUpToTheAttack()
         {
-            yield return EnterTutorialWithShortLines();
-            yield return PutTheFirstCardsDown();
-            yield return WaitForLine(16);
-            Press(NextPhaseButton());
-            yield return WaitForLine(19);
+            var previousDelta = Time.captureDeltaTime;
+            Time.captureDeltaTime = 1f / 30f;  // experiment: the waits of the set-up count frames, not real seconds
+            try
+            {
+                yield return EnterTutorialWithShortLines();
+                yield return PutTheFirstCardsDown();
+                yield return WaitForLine(16);
+                Press(NextPhaseButton());
+                yield return WaitForLine(19);
+            }
+            finally { Time.captureDeltaTime = previousDelta; }
         }
 
         private IEnumerator EnterTutorialUpToLElfette()
         {
-            yield return EnterTutorialUpToTheAttack();
-            yield return AttackIfTheGameLetsIt();
-            Press(NextPhaseButton());
-            yield return WaitForLine(38);
-            yield return PutCardDown("Musique de Mega Drive");
-            Press(HandButton());
-            yield return WaitForLine(41);
+            var previousDelta = Time.captureDeltaTime;
+            Time.captureDeltaTime = 1f / 30f;  // experiment: the waits of the set-up count frames, not real seconds
+            try
+            {
+                yield return EnterTutorialUpToTheAttack();
+                yield return AttackIfTheGameLetsIt();
+                Press(NextPhaseButton());
+                yield return WaitForLine(38);
+                yield return PutCardDown("Musique de Mega Drive");
+                Press(HandButton());
+                yield return WaitForLine(41);
+            }
+            finally { Time.captureDeltaTime = previousDelta; }
         }
 
         private int Line() =>
@@ -4197,8 +4227,14 @@ namespace JDG.Acceptance.PlayMode
 
         private static IEnumerator EnterMainScreen()
         {
-            yield return SceneManager.LoadSceneAsync("_preload", LoadSceneMode.Single);  // goes to the menu by itself
-            yield return WaitForScene("MainScreen");
+            var previousDelta = Time.captureDeltaTime;
+            Time.captureDeltaTime = 1f / 30f;  // experiment: the waits of the set-up count frames, not real seconds
+            try
+            {
+                yield return SceneManager.LoadSceneAsync("_preload", LoadSceneMode.Single);  // goes to the menu by itself
+                yield return WaitForScene("MainScreen");
+            }
+            finally { Time.captureDeltaTime = previousDelta; }
         }
 
         private IEnumerator WaitForGame(string scene)

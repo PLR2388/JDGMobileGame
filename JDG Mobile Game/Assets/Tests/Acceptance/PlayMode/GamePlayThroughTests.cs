@@ -17,17 +17,26 @@ namespace JDG.Acceptance.PlayMode
     {
         private const float SceneTimeoutSeconds = 30f;
 
+        [TearDown]
+        public void PutRealTimeBack() => Time.captureDeltaTime = 0f;  // a set-up that failed may have left the fast time on
+
         [UnityTest, Timeout(180000)]
         public IEnumerator TwoPlayerRandomGame_ShowsTheHandOfPlayerOne()
         {
-            yield return SceneManager.LoadSceneAsync("_preload", LoadSceneMode.Single);  // goes to the menu by itself
-            yield return WaitForScene("MainScreen");
-            yield return Click("Jouer");
-            yield return Click("Deux joueurs");
-            Random.InitState(20261216);  // the same random decks at each run
-            yield return Click("Aléatoire");
-            yield return WaitForScene("Game");
-            yield return new WaitForSeconds(3f);  // the cards are dealt
+            var previousDelta = Time.captureDeltaTime;
+            Time.captureDeltaTime = 1f / 30f;  // experiment: the waits of the set-up count frames, not real seconds
+            try
+            {
+                yield return SceneManager.LoadSceneAsync("_preload", LoadSceneMode.Single);  // goes to the menu by itself
+                yield return WaitForScene("MainScreen");
+                yield return Click("Jouer");
+                yield return Click("Deux joueurs");
+                Random.InitState(20261216);  // the same random decks at each run
+                yield return Click("Aléatoire");
+                yield return WaitForScene("Game");
+                yield return new WaitForSeconds(3f);  // the cards are dealt
+            }
+            finally { Time.captureDeltaTime = previousDelta; }
 
             yield return Click("Cartes en main");
 

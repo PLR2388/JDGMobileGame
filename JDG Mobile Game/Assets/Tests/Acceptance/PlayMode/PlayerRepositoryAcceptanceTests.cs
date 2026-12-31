@@ -77,6 +77,7 @@ namespace JDG.Acceptance.PlayMode
         [TearDown]
         public void TearDown()
         {
+            Time.captureDeltaTime = 0f;  // a set-up that failed may have left the fast time on
             LogAssert.ignoreFailingMessages = false;
         }
 
@@ -332,38 +333,44 @@ namespace JDG.Acceptance.PlayMode
         /// <summary>Enters Game from _preload through its menu, waits 3 s, and sets _game (null when it failed).</summary>
         private IEnumerator EnterGame(List<string> failures)
         {
-            _game = null;
-            yield return SceneManager.LoadSceneAsync("_preload", LoadSceneMode.Single);  // goes to the menu by itself
-            yield return WaitForScene("MainScreen");
-            var entered = SceneManager.GetActiveScene().name == "MainScreen";
-            foreach (var label in new[] { "Jouer", "Deux joueurs" })
+            var previousDelta = Time.captureDeltaTime;
+            Time.captureDeltaTime = 1f / 30f;  // experiment: the waits of the set-up count frames, not real seconds
+            try
             {
-                if (!entered) break;
-                yield return Click(label);
-                entered = _clicked;
-            }
+                _game = null;
+                yield return SceneManager.LoadSceneAsync("_preload", LoadSceneMode.Single);  // goes to the menu by itself
+                yield return WaitForScene("MainScreen");
+                var entered = SceneManager.GetActiveScene().name == "MainScreen";
+                foreach (var label in new[] { "Jouer", "Deux joueurs" })
+                {
+                    if (!entered) break;
+                    yield return Click(label);
+                    entered = _clicked;
+                }
 
-            if (entered)
-            {
-                UnityEngine.Random.InitState(20261216);  // the same random decks at each run
-                yield return Click("Aléatoire");
-                entered = _clicked;
-            }
+                if (entered)
+                {
+                    UnityEngine.Random.InitState(20261216);  // the same random decks at each run
+                    yield return Click("Aléatoire");
+                    entered = _clicked;
+                }
 
-            if (entered)
-            {
-                yield return WaitForScene("Game");
-                entered = SceneManager.GetActiveScene().name == "Game";
-            }
+                if (entered)
+                {
+                    yield return WaitForScene("Game");
+                    entered = SceneManager.GetActiveScene().name == "Game";
+                }
 
-            if (!entered)
-            {
-                failures.Add("Game: scene did not load");
-                yield break;
-            }
+                if (!entered)
+                {
+                    failures.Add("Game: scene did not load");
+                    yield break;
+                }
 
-            yield return new WaitForSeconds(3f);  // the cards are dealt
-            _game = Capture(failures);
+                yield return new WaitForSeconds(3f);  // the cards are dealt
+                _game = Capture(failures);
+            }
+            finally { Time.captureDeltaTime = previousDelta; }
         }
 
         private static Game Capture(List<string> failures)

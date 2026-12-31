@@ -29,6 +29,9 @@ namespace JDG.Acceptance.PlayMode
             public bool Ended;
         }
 
+        [TearDown]
+        public void PutRealTimeBack() => Time.captureDeltaTime = 0f;  // a set-up that failed may have left the fast time on
+
         /// <summary>F62.R1 (guard): the label reads "Joueur 1" once a game has started.</summary>
         [UnityTest, Timeout(180000)]
         public IEnumerator test_f62_1_GameStart_LabelNamesPlayerOne()
@@ -112,16 +115,22 @@ namespace JDG.Acceptance.PlayMode
         /// <summary>From _preload through the menu to a two-player random game, then waits until the cards are dealt.</summary>
         private static IEnumerator EnterGame(List<string> failures)
         {
-            yield return SceneManager.LoadSceneAsync("_preload", LoadSceneMode.Single);  // goes to the menu by itself
-            yield return WaitForScene("MainScreen");
-            yield return Click("Jouer");
-            yield return Click("Deux joueurs");
-            UnityEngine.Random.InitState(20261216);  // the same random decks at each run
-            yield return Click("Aléatoire");
-            yield return WaitForScene("Game");
-            yield return new WaitForSeconds(3f);
+            var previousDelta = Time.captureDeltaTime;
+            Time.captureDeltaTime = 1f / 30f;  // experiment: the waits of the set-up count frames, not real seconds
+            try
+            {
+                yield return SceneManager.LoadSceneAsync("_preload", LoadSceneMode.Single);  // goes to the menu by itself
+                yield return WaitForScene("MainScreen");
+                yield return Click("Jouer");
+                yield return Click("Deux joueurs");
+                UnityEngine.Random.InitState(20261216);  // the same random decks at each run
+                yield return Click("Aléatoire");
+                yield return WaitForScene("Game");
+                yield return new WaitForSeconds(3f);
 
-            if (SceneManager.GetActiveScene().name != "Game") failures.Add("Game: scene did not load");
+                if (SceneManager.GetActiveScene().name != "Game") failures.Add("Game: scene did not load");
+            }
+            finally { Time.captureDeltaTime = previousDelta; }
         }
 
         private static IEnumerator WaitForScene(string name)

@@ -29,7 +29,11 @@ namespace JDG.Acceptance.PlayMode
         public void SetUp() => LogAssert.ignoreFailingMessages = true;
 
         [TearDown]
-        public void TearDown() => LogAssert.ignoreFailingMessages = false;
+        public void TearDown()
+        {
+            Time.captureDeltaTime = 0f;  // a set-up that failed may have left the fast time on
+            LogAssert.ignoreFailingMessages = false;
+        }
 
         [UnityTest, Timeout(180000)]
         public IEnumerator test_Photo_KeepsItsProportions_AndCoversTheScreen()
@@ -128,11 +132,17 @@ namespace JDG.Acceptance.PlayMode
 
         private static IEnumerator EnterMainScreen()
         {
-            yield return SceneManager.LoadSceneAsync("_preload");  // it goes on to the menus by itself
-            var limit = Time.realtimeSinceStartup + 30f;
-            while (SceneManager.GetActiveScene().name != "MainScreen" && Time.realtimeSinceStartup < limit) yield return null;
-            Assert.AreEqual("MainScreen", SceneManager.GetActiveScene().name, "setup: the menus did not open");
-            yield return null;
+            var previousDelta = Time.captureDeltaTime;
+            Time.captureDeltaTime = 1f / 30f;  // experiment: the waits of the set-up count frames, not real seconds
+            try
+            {
+                yield return SceneManager.LoadSceneAsync("_preload");  // it goes on to the menus by itself
+                var limit = Time.realtimeSinceStartup + 30f;
+                while (SceneManager.GetActiveScene().name != "MainScreen" && Time.realtimeSinceStartup < limit) yield return null;
+                Assert.AreEqual("MainScreen", SceneManager.GetActiveScene().name, "setup: the menus did not open");
+                yield return null;
+            }
+            finally { Time.captureDeltaTime = previousDelta; }
         }
 
         private static Rect OnScreen(Transform place)

@@ -52,7 +52,11 @@ namespace JDG.Acceptance.PlayMode
         public void SetUp() => LogAssert.ignoreFailingMessages = true; // only the state of the game is judged
 
         [TearDown]
-        public void TearDown() => LogAssert.ignoreFailingMessages = false;
+        public void TearDown()
+        {
+            Time.captureDeltaTime = 0f;  // a set-up that failed may have left the fast time on
+            LogAssert.ignoreFailingMessages = false;
+        }
 
         // ------------------------------------------------------------------------------------------------------------
         // Attack declared
@@ -992,28 +996,40 @@ namespace JDG.Acceptance.PlayMode
 
         private IEnumerator EnterGame()
         {
-            yield return SceneManager.LoadSceneAsync("_preload", LoadSceneMode.Single); // goes to the menu by itself
-            yield return EnterFromMenu();
+            var previousDelta = Time.captureDeltaTime;
+            Time.captureDeltaTime = 1f / 30f;  // experiment: the waits of the set-up count frames, not real seconds
+            try
+            {
+                yield return SceneManager.LoadSceneAsync("_preload", LoadSceneMode.Single); // goes to the menu by itself
+                yield return EnterFromMenu();
+            }
+            finally { Time.captureDeltaTime = previousDelta; }
         }
 
         private IEnumerator EnterFromMenu()
         {
-            yield return WaitForStableScene("MainScreen");
-            foreach (var label in new[] { "Jouer", "Deux joueurs" }) yield return Click(label);
-            UnityEngine.Random.InitState(20261216); // the same random decks at each run
-            yield return Click("Aléatoire");
-            yield return WaitForScene("Game");
-            yield return new WaitForSeconds(3f); // the cards are dealt
-            for (var press = 0; press < 4 && RoundText() != PosePhase; press++)
+            var previousDelta = Time.captureDeltaTime;
+            Time.captureDeltaTime = 1f / 30f;  // experiment: the waits of the set-up count frames, not real seconds
+            try
             {
-                PressNextRound();
-                yield return new WaitForSeconds(1f);
-            }
+                yield return WaitForStableScene("MainScreen");
+                foreach (var label in new[] { "Jouer", "Deux joueurs" }) yield return Click(label);
+                UnityEngine.Random.InitState(20261216); // the same random decks at each run
+                yield return Click("Aléatoire");
+                yield return WaitForScene("Game");
+                yield return new WaitForSeconds(3f); // the cards are dealt
+                for (var press = 0; press < 4 && RoundText() != PosePhase; press++)
+                {
+                    PressNextRound();
+                    yield return new WaitForSeconds(1f);
+                }
 
-            Assert.AreEqual(PosePhase, RoundText(), "setup: pose phase");
-            Bind();
-            if (!IsTurnOfPlayerOne()) yield return GoToTurn(true);
-            RemoveContres();
+                Assert.AreEqual(PosePhase, RoundText(), "setup: pose phase");
+                Bind();
+                if (!IsTurnOfPlayerOne()) yield return GoToTurn(true);
+                RemoveContres();
+            }
+            finally { Time.captureDeltaTime = previousDelta; }
         }
 
         private void Bind()

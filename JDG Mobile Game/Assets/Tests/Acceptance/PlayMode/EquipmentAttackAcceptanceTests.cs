@@ -31,6 +31,9 @@ namespace JDG.Acceptance.PlayMode
 
         private bool _clicked;
 
+        [TearDown]
+        public void PutRealTimeBack() => Time.captureDeltaTime = 0f;  // a set-up that failed may have left the fast time on
+
         [UnityTest, Timeout(180000)]
         public IEnumerator test_f56_2_LeSalami_Gives2AttackStars_ToFantomeDeJaponaise()
         {
@@ -46,51 +49,57 @@ namespace JDG.Acceptance.PlayMode
 
         private IEnumerator PlayUntilFailure(List<string> failures)
         {
-            // Enter the game as a player does: two players, random decks.
-            yield return SceneManager.LoadSceneAsync("_preload", LoadSceneMode.Single);  // goes to the menu by itself
-            yield return WaitForScene("MainScreen");
-            var entered = SceneManager.GetActiveScene().name == "MainScreen";
-            foreach (var label in new[] { "Jouer", "Deux joueurs" })
+            var previousDelta = Time.captureDeltaTime;
+            Time.captureDeltaTime = 1f / 30f;  // experiment: the waits of the set-up count frames, not real seconds
+            try
             {
-                if (!entered) break;
-                yield return Click(label);
-                entered = _clicked;
-            }
+                // Enter the game as a player does: two players, random decks.
+                yield return SceneManager.LoadSceneAsync("_preload", LoadSceneMode.Single);  // goes to the menu by itself
+                yield return WaitForScene("MainScreen");
+                var entered = SceneManager.GetActiveScene().name == "MainScreen";
+                foreach (var label in new[] { "Jouer", "Deux joueurs" })
+                {
+                    if (!entered) break;
+                    yield return Click(label);
+                    entered = _clicked;
+                }
 
-            if (entered)
-            {
-                UnityEngine.Random.InitState(20261216);  // the same random decks at each run
-                yield return Click("Aléatoire");
-                entered = _clicked;
-            }
+                if (entered)
+                {
+                    UnityEngine.Random.InitState(20261216);  // the same random decks at each run
+                    yield return Click("Aléatoire");
+                    entered = _clicked;
+                }
 
-            if (entered)
-            {
-                yield return WaitForScene("Game");
-                entered = SceneManager.GetActiveScene().name == "Game";
-            }
+                if (entered)
+                {
+                    yield return WaitForScene("Game");
+                    entered = SceneManager.GetActiveScene().name == "Game";
+                }
 
-            if (!entered)
-            {
-                failures.Add("Game: scene did not load");
-                yield break;
-            }
+                if (!entered)
+                {
+                    failures.Add("Game: scene did not load");
+                    yield break;
+                }
 
-            yield return new WaitForSeconds(3f);  // the cards are dealt
+                yield return new WaitForSeconds(3f);  // the cards are dealt
 
-            // Go to the phase where cards are put on the board.
-            var presses = 0;
-            while (RoundText() != PosePhase && presses < MaxNextRoundPresses && PressNextRound())
-            {
-                presses++;
-                yield return new WaitForSeconds(1f);
-            }
+                // Go to the phase where cards are put on the board.
+                var presses = 0;
+                while (RoundText() != PosePhase && presses < MaxNextRoundPresses && PressNextRound())
+                {
+                    presses++;
+                    yield return new WaitForSeconds(1f);
+                }
 
-            if (RoundText() != PosePhase)
-            {
-                failures.Add($"Game: not in \"{PosePhase}\" after {MaxNextRoundPresses} presses");
-                yield break;
+                if (RoundText() != PosePhase)
+                {
+                    failures.Add($"Game: not in \"{PosePhase}\" after {MaxNextRoundPresses} presses");
+                    yield break;
+                }
             }
+            finally { Time.captureDeltaTime = previousDelta; }
 
             // The services of the scene and the two cards.
             var scopeType = FindType("GameSceneScope");

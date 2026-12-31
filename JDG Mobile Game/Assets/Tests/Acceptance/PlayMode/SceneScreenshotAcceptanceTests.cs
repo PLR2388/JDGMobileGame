@@ -59,6 +59,7 @@ namespace JDG.Acceptance.PlayMode
         [TearDown]
         public void TearDown()
         {
+            Time.captureDeltaTime = 0f;  // a set-up that failed may have left the fast time on
             SceneManager.sceneLoaded -= _onLoaded;
             LogAssert.ignoreFailingMessages = false;
         }
@@ -132,65 +133,71 @@ namespace JDG.Acceptance.PlayMode
         // assembly of the game), waits for the scene it opens and saves its picture.
         private IEnumerator EnterFromMainScreenAndCapture(string componentTypeName, string methodName, string sceneName)
         {
-            _loaded.Clear();
-            var menu = SceneManager.LoadSceneAsync("MainScreen", LoadSceneMode.Single);
-            if (menu == null)
-            {
-                Fail(sceneName, $"{sceneName}: scene did not load");
-                yield break;
-            }
-            yield return menu;
-            for (var i = 0; i < SettleFrames; i++) yield return null;
-
-            MonoBehaviour entry = null;
-            foreach (var behaviour in Object.FindObjectsByType<MonoBehaviour>(FindObjectsInactive.Include, FindObjectsSortMode.None))
-            {
-                if (behaviour == null || behaviour.GetType().Name != componentTypeName) continue;
-                entry = behaviour;
-                break;
-            }
-            System.Reflection.MethodInfo method = null;
-            if (entry != null)
-            {
-                method = entry.GetType().GetMethod(methodName,
-                    System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public, null, System.Type.EmptyTypes, null);
-            }
-            if (method == null)
-            {
-                TestContext.Progress.WriteLine($"{componentTypeName}.{methodName}() was not found on MainScreen.");
-                Fail(sceneName, $"{sceneName}: scene did not load");
-                yield break;
-            }
-
-            _loaded.Clear();
-            UnityEngine.Random.InitState(RandomSeed);  // the same random decks at each run
-            var invoked = true;
+            var previousDelta = Time.captureDeltaTime;
+            Time.captureDeltaTime = 1f / 30f;  // experiment: the waits of the set-up count frames, not real seconds
             try
             {
-                method.Invoke(entry, null);
-            }
-            catch (System.Exception exception)
-            {
-                invoked = false;
-                TestContext.Progress.WriteLine($"{componentTypeName}.{methodName}() threw: {exception}");
-            }
-            if (!invoked)
-            {
-                Fail(sceneName, $"{sceneName}: scene did not load");
-                yield break;
-            }
+                _loaded.Clear();
+                var menu = SceneManager.LoadSceneAsync("MainScreen", LoadSceneMode.Single);
+                if (menu == null)
+                {
+                    Fail(sceneName, $"{sceneName}: scene did not load");
+                    yield break;
+                }
+                yield return menu;
+                for (var i = 0; i < SettleFrames; i++) yield return null;
 
-            var start = Time.realtimeSinceStartup;
-            while (!_loaded.Contains(sceneName) && Time.realtimeSinceStartup - start < BootHopTimeoutSeconds)
-            {
-                yield return null;
+                MonoBehaviour entry = null;
+                foreach (var behaviour in Object.FindObjectsByType<MonoBehaviour>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+                {
+                    if (behaviour == null || behaviour.GetType().Name != componentTypeName) continue;
+                    entry = behaviour;
+                    break;
+                }
+                System.Reflection.MethodInfo method = null;
+                if (entry != null)
+                {
+                    method = entry.GetType().GetMethod(methodName,
+                        System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public, null, System.Type.EmptyTypes, null);
+                }
+                if (method == null)
+                {
+                    TestContext.Progress.WriteLine($"{componentTypeName}.{methodName}() was not found on MainScreen.");
+                    Fail(sceneName, $"{sceneName}: scene did not load");
+                    yield break;
+                }
+
+                _loaded.Clear();
+                UnityEngine.Random.InitState(RandomSeed);  // the same random decks at each run
+                var invoked = true;
+                try
+                {
+                    method.Invoke(entry, null);
+                }
+                catch (System.Exception exception)
+                {
+                    invoked = false;
+                    TestContext.Progress.WriteLine($"{componentTypeName}.{methodName}() threw: {exception}");
+                }
+                if (!invoked)
+                {
+                    Fail(sceneName, $"{sceneName}: scene did not load");
+                    yield break;
+                }
+
+                var start = Time.realtimeSinceStartup;
+                while (!_loaded.Contains(sceneName) && Time.realtimeSinceStartup - start < BootHopTimeoutSeconds)
+                {
+                    yield return null;
+                }
+                if (!_loaded.Contains(sceneName))
+                {
+                    Fail(sceneName, $"{sceneName}: scene did not load");
+                    yield break;
+                }
+                yield return new WaitForSeconds(SceneSettleSeconds);  // the cards are dealt and the first messages are shown
             }
-            if (!_loaded.Contains(sceneName))
-            {
-                Fail(sceneName, $"{sceneName}: scene did not load");
-                yield break;
-            }
-            yield return new WaitForSeconds(SceneSettleSeconds);  // the cards are dealt and the first messages are shown
+            finally { Time.captureDeltaTime = previousDelta; }
             yield return CaptureIfStillActive(sceneName);
         }
 
